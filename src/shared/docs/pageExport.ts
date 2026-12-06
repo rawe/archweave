@@ -35,6 +35,9 @@ export function pageMarkdown(model: Model, doc: Document, options: PageMarkdownO
   for (const block of doc.blocks) {
     if (block.embed) {
       const md = embedMarkdown(model, block.embed.item, block.embed.view, { assetDir: options.assetDir });
+      // A drawn diagram carries its name as the image's text; other embeds get it as a line above them.
+      const info = describeRef(model, block.embed.item, docs);
+      if (block.embed.item.type !== 'diagram' && info.exists) parts.push(`**${info.name}**`);
       parts.push(md.markdown);
       if (block.embed.caption?.trim()) parts.push(`_${block.embed.caption.trim()}_`);
       Object.assign(assets, md.assets);
