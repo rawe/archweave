@@ -417,7 +417,7 @@
 }
 
 /* Narrow screens: the margin keeps only the icons; each still names its source on hover and to screen readers. */
-@media (max-width: 1240px) {
+@media (max-width: 1420px) {
   .page-margin {
     left: calc(100% + 8px);
     width: 30px;
