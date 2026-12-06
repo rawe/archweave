@@ -612,7 +612,7 @@ describe('Store journal coalescing', () => {
     expect(store.snapshot().model.documents).toEqual([]);
   });
 
-  it('starts a new undo step when typing goes on for longer than the merge window', () => {
+  it('closes a page\'s journal entry and undo step together when typing goes on for longer than the merge window', () => {
     const { store, advance } = clocked();
     store.apply({ summary: 'Write', documents: [{ id: 'guide', name: 'Guide', markdown: 'Hello' }] }, 'agent');
     const block = store.snapshot().model.documents[0]!.blocks[0]!.id;
@@ -622,9 +622,11 @@ describe('Store journal coalescing', () => {
     type('ab');
     advance(40_000);
     type('abc');
-    expect(store.journal({ actor: 'human' })).toHaveLength(1);
+    expect(store.journal({ actor: 'human' })).toHaveLength(2);
     store.undo();
     expect(store.snapshot().model.documents[0]!.blocks[0]!.md).toBe('ab');
+    store.undo();
+    expect(store.snapshot().model.documents[0]!.blocks[0]!.md).toBe('Hello');
   });
 
   it('names a relation by its ends', () => {

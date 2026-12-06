@@ -105,12 +105,13 @@ export class Store {
     if (applied.modelChanged) {
       const summary = changes.summary?.trim();
       const target = summary ? undefined : onlyUpdated({ created, updated, removed });
-      const merge = !!target && this.mergesInto(actor, target);
-      // A page editor sends typing as many small patches; merged into one journal entry they share an undo
-      // step, so Undo reverts what the entry names. The step is at most COALESCE_MS long, so one Undo never
-      // takes back a whole writing session. Other items keep a step per edit.
-      const sameStep = merge && target?.collection === 'documents' && this.now().getTime() - this.undoStepAt < COALESCE_MS;
-      if (!sameStep) this.pushUndo();
+      // A page editor sends typing as many small patches. They merge into one journal entry that is one undo
+      // step too, so Undo reverts what the entry names; the entry is closed COALESCE_MS after its first patch,
+      // so one Undo never takes back a whole writing session. Other items merge while the edits keep coming
+      // and keep an undo step per edit.
+      const page = target?.collection === 'documents';
+      const merge = !!target && this.mergesInto(actor, target) && (!page || this.now().getTime() - this.undoStepAt < COALESCE_MS);
+      if (!(merge && page)) this.pushUndo();
       this.revision += 1;
       entry = target
         ? this.recordEdit(actor, target, { created, updated, removed }, applied.model, merge)
