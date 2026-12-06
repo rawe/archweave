@@ -48,9 +48,9 @@ Milkdown (ProseMirror + remark): WYSIWYG over the Markdown text, the file conten
 
 - An image node whose `src` is an `archweave:` URI renders as `EmbedFrame` with the view from `?view=`; the view switcher rewrites the URI. Other images stay images.
 - A link whose `href` is an `archweave:` URI renders as a reference chip and opens the item; a relative `.md` link opens that document.
-- Slash menu, block handle and selection toolbar come from Milkdown's Crepe preset, restyled with the ArchWeave tokens; entries added for the embed kinds and "Link to…".
-- Saving: 600 ms after the last edit, `PUT` with `baseHash`. On 409 or on a `docs` event for the open file while it has unsaved edits: a bar "Changed on disk" with "Reload theirs" and "Keep mine"; never a silent overwrite. Without unsaved edits the editor reloads in place and keeps the caret by text position.
-- **Round trip.** Opening a file must not rewrite it. The file is only written after a human edit, and the serializer is configured to keep the common styles (`-` bullets, `#` headings, fenced code). The first save of a hand-written file may still normalize it; that is one diff, once.
+- Slash menu and selection toolbar are small React overlays of ArchWeave's own over headless `@milkdown/kit`, with entries for the embed kinds and "Link to…". (Crepe was the first idea; see the prototype status for why it was not used.)
+- Saving: 600 ms after the last edit, `PUT` with `baseHash`. On 409 or on a `docs` event for the open file while it has unsaved edits: a bar "Changed on disk" with "Reload theirs" and "Keep mine"; never a silent overwrite. Without unsaved edits the editor reloads in place: only the range that differs is replaced, so the caret and the embeds outside it stay.
+- **Round trip.** Opening a file must not rewrite it. The file is only written after a human edit, and the serializer is configured to keep the common styles (`-` bullets, `#` headings, fenced code). A save writes only the top-level blocks that changed; every other block is copied from the file byte for byte, so a hand-written file is not normalized as a whole on its first save.
 - A "Source" toggle shows the raw Markdown (CodeMirror) for what WYSIWYG cannot express.
 
 ## Management
@@ -89,3 +89,52 @@ Two doors, same files:
 - Front matter `id` to survive outside renames.
 - A configurable docs folder outside `.archweave/` (the repository's own `docs/`).
 - Publish on change; a CI command `archweave publish`.
+
+## Prototype status
+
+Built on `feature/documents-markdown`. Demo data: `.local/docs-demo` with `docs/overview.md` and `docs/guides/checkout.md`.
+
+### Implemented
+
+- **Server.** `DocFiles` (`src/server/docFiles.ts`): list, read, write with `baseHash` (409 with the current content), move of a file or folder with relative links rewritten in every other document, delete, `mkdir`, atomic writes, path confinement (also through symlinks), a recursive watcher with a `docs` event to browsers, and the reference index (embeds, links and sources comments per file; mentions of an item; broken references). REST in `src/server/routes.ts`, pure helpers in `src/shared/docs/markdownFiles.ts`, publishing in `src/server/publish.ts`.
+- **Editor.** Docs perspective with a folder-tree rail (new document, new folder, rename or move, delete, filter, broken references at the foot) and a Milkdown editor in a centered column: headings, lists, task lists, quotes, code, dividers, tables, Markdown shortcuts, slash menu, selection toolbar, `@` and Cmd-K links through `TargetPicker`, link card (open, change, unlink), live embeds with view switch and "Open", relative document links that open in place, sources comments as a quiet "Sources" line.
+- **Round trip and conflicts.** Opening never writes. Autosave 600 ms after the last edit with `baseHash`; an outside change reloads in place, or shows "Changed on disk" with "Reload theirs" and "Keep mine" while there are unsaved edits; a deleted file offers "Restore mine". `tests/web/doc-roundtrip.test.ts` checks untouched files byte for byte, edits that touch only their block, stability on a second save, and embeds, links and comments surviving.
+- **Inspector.** A "Documents" section on elements lists the files that embed, link or cite them.
+- **Agent.** `get_context` in Docs returns `document` and `docSelection` (saved-file lines, `occurrence`, `before`/`after`, a hint how to edit exactly that text); `docUnsaved` warns when the human has edits in flight. Tools: `list_documents`, `read_document` (content, hash, references with names, document links, broken ones), `edit_document`, `write_document`, `move_document`, `publish_documents`; `get_element` lists documents; guide topic `documents`.
+- **Export and publish.** Document menu: copy as rich text, export HTML (self-contained, static embeds), print / PDF, export Markdown (resolved), publish all to `published/` (also by MCP).
+
+### Verified in a browser (port 4422)
+
+Keyboard-only creation of a document with a heading, two paragraphs and a list, clean Markdown on disk after reload; embeds of a diagram, a flow in both views (the URI gets `?view=steps`, the default view drops it) and a data structure; a flow step renamed through `POST /api/changes` shows in the embed at once; "Open" and Back; selected text linked to an element with Cmd-K and to a document with `@`; renaming that document in the rail rewrote the links in both other files; the inspector section; `get_context` with a selection, `edit_document` of exactly that text and a `sed` edit of the file, both reloaded in place; the same sentence twice with the second selected gives `occurrence: 2` and the right line; context follows the tab the human clicks or types in; a human edit between the agent's read and write makes `edit_document` fail with the reason and writes nothing; an ambiguous `find` is refused with the lines; the changed-on-disk bar and "Keep mine"; exported HTML loads with no network request and shows the embeds; publish writes resolved Markdown (Mermaid, tables, an SVG asset); both themes.
+
+### Deviations from this note, and why
+
+- **`@milkdown/kit` instead of Crepe.** Crepe pulls in Vue, CodeMirror and KaTeX and renders its menus with Vue inside a React app; restyling it means overriding its own theme. The headless kit (MIT, as are ProseMirror and remark) plus about 500 lines of React overlays and commands is smaller and uses the ArchWeave tokens directly.
+- **Block-preserving save.** Milkdown's serializer alone rewrites the whole file (escapes, list markers, emphasis style). The save compares top-level blocks with the loaded file and copies the unchanged ones from the source, so a hand edit stays a small diff.
+- **No block handle, no "Source" toggle, no drag-and-drop in the rail.** Cut for time; rename or move takes a full path instead.
+- **Front matter** is split off before the editor and put back on save (Milkdown does not parse it).
+- **`archweave:` hrefs** are kept in `data-href`, because Milkdown's link `toDOM` blanks non-web schemes.
+- **API details.** The 409 body is `{ error, current, details: { current } }`; `GET /api/docs` also returns folders and broken references; `POST /api/docs/folder` and `POST /api/docs/publish` exist; `write_document` requires `baseHash` to overwrite an existing file (`null` means create only); `move_document` is an MCP tool too, because an agent without file access has no other way to rename.
+- **Several tabs.** The browser reports the UI from the tab the human last clicked or typed in (tabs tell each other over a `BroadcastChannel`), not only on window focus, which does not fire reliably.
+
+### Known defects
+
+- Empty paragraphs are dropped on save (Markdown has no empty paragraph); an Enter at the end of a document leaves nothing in the file until text is typed.
+- Raw HTML other than a sources comment shows as quiet monospace text and cannot be edited in place.
+- Hard line breaks, footnotes, reference-style links and HTML blocks survive only as long as their block is not edited; an edited block is serialized in Milkdown's style.
+- Picking the default view writes no `?view=`; a hand-written `?view=` naming the default stays until the view is switched.
+- In the `@` picker, documents rank below model items with similar names.
+- A sources comment applies to "the next block" only by convention; nothing checks it.
+- Element cards (non-data elements as embeds) are implemented through the existing `Embed` but were not checked in the browser.
+- Writes follow symlinks inside `docs/` and `published/`.
+- A file edited by another program between the hash check and the rename is overwritten: there is no lock (the window is small for a write, wider for link repair on move).
+- `get_context` can locate a selection at an earlier passage when two passages differ only in Markdown escaping.
+- Link repair on move also rewrites link-shaped text inside code fences.
+
+### What a clean implementation should do differently
+
+- Keep `DocFiles`, the shared Markdown helpers and the MCP tools largely as they are; they are small and tested.
+- Make the block-preserving save a first-class, tested module with an explicit "normalize this block" path, and give tables, footnotes and HTML blocks their own round-trip tests.
+- Decide early whether a "Source" mode is required; if so, CodeMirror over the same text with the same save, not a second editor state.
+- Replace the module-level hand-offs in the rail (`focusOnOpen`, `renameDocument`) with a small docs UI store.
+- Record document writes in the journal (actor, path) so the activity feed shows them; keep undo per editor.
