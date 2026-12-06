@@ -1,0 +1,341 @@
+/* ─── Docs perspective ─────────────────────────────────────────────────── */
+
+.docs-view {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+/* The page: a 760 px text column on the canvas. */
+.doc-page {
+  width: min(100% - 2 * var(--gutter), 856px);
+  margin: calc(var(--top-h) + 8px) auto 96px;
+  padding: 36px 48px 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.doc-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.doc-title {
+  flex: 1;
+  font-size: var(--fs-24);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.doc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.doc-empty {
+  margin: 16px 0;
+  color: var(--ink-2);
+}
+
+.doc-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.doc-add:hover {
+  border-style: solid;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* What exports render into, in the app (hidden) and as the exported page. */
+.doc-export {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+
+.doc-export > .doc-title {
+  margin-bottom: 8px;
+}
+
+/* ─── Embeds ───────────────────────────────────────────────────────────── */
+
+.embed {
+  margin: 20px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.embed.is-missing {
+  border-style: dashed;
+  background: transparent;
+}
+
+.embed-cap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+}
+
+.embed-cap > svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.embed-name {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+.embed-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: none;
+}
+
+.embed-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-open:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.embed-views {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+
+.embed-view {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-view:hover {
+  color: var(--ink);
+}
+
+.embed-view.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.embed-body {
+  padding: 14px 16px;
+}
+
+.embed-body:has(> .embed-diagram, > .embed-sequence) {
+  padding: 0;
+}
+
+.embed-empty {
+  color: var(--ink-3);
+}
+
+/* Diagrams: the drawing at its own size, shrinking to the column; on screen to 60% at most, then it scrolls. */
+.embed-diagram {
+  overflow-x: auto;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--canvas);
+}
+
+.embed-diagram.is-still {
+  overflow: visible;
+  background: #fff;
+}
+
+.embed-diagram svg {
+  display: block;
+  width: max(min(100%, var(--w)), calc(var(--w) * 0.6));
+  height: auto;
+  margin: 0 auto;
+}
+
+.embed-diagram.is-still svg {
+  width: min(100%, var(--w));
+}
+
+/* Sequences: the Flows drawing without its controls; wide ones scroll sideways on screen. */
+.embed-sequence .seq-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0;
+}
+
+.embed-sequence .seq-heads {
+  position: relative;
+  background: none;
+}
+
+.seq-scroll.is-read-only .seq-num {
+  cursor: default;
+}
+
+.seq-scroll.is-read-only .seq-label,
+.seq-scroll.is-read-only .seq-label:hover {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.seq-scroll.is-read-only .seq-part:hover {
+  border-color: var(--line);
+}
+
+/* Tables: fields, steps, children, relations. */
+.embed-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.embed-table th {
+  padding: 0 12px 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.embed-table td {
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  /* Whole words set the column widths; only a word longer than its column breaks. */
+  overflow-wrap: break-word;
+}
+
+.embed-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.embed-table .embed-num {
+  width: 32px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.embed-quiet {
+  color: var(--ink-2);
+}
+
+.embed-named svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--ink-2);
+}
+
+.embed-field-name {
+  font-weight: 500;
+}
+
+.embed-opt {
+  margin-left: 1px;
+  color: var(--ink-3);
+}
+
+.embed-field-type {
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-ref svg {
+  color: var(--ink-3);
+}
+
+.embed-code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Cards. */
+.embed-card > * + * {
+  margin-top: 10px;
+}
+
+.embed-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-status {
+  padding: 0 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 5px;
+}
+
+.embed-status.is-deprecated {
+  border-style: solid;
+  text-decoration: line-through;
+}
+
+.embed-summary {
+  color: var(--ink);
+}
+
+.embed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

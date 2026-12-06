@@ -10,6 +10,8 @@ export interface PickItem {
   detail?: string;
   icon?: ReactNode;
   mono?: boolean;
+  /** Items with a group are listed under its title, groups in the order they first appear in `items`. */
+  group?: string;
 }
 
 /** A small anchored search list: type to filter, arrows to move, Enter to pick. */
@@ -22,6 +24,7 @@ export function Picker({
   placeholder,
   emptyText = 'Nothing matches',
   header,
+  limit = 60,
 }: {
   anchor: RefObject<HTMLElement | null>;
   items?: PickItem[];
@@ -31,6 +34,7 @@ export function Picker({
   placeholder: string;
   emptyText?: string;
   header?: ReactNode;
+  limit?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
@@ -59,7 +63,7 @@ export function Picker({
     };
   }, [query, load]);
 
-  const list = load ? loaded : fuzzyFilter(items ?? [], query, (i) => `${i.label} ${i.detail ?? ''}`, 60);
+  const list = load ? loaded : grouped(fuzzyFilter(items ?? [], query, (i) => `${i.label} ${i.detail ?? ''}`, limit), items ?? []);
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
     ref.current?.querySelector('.pick-item.is-active')?.scrollIntoView({ block: 'nearest' });
@@ -97,6 +101,7 @@ export function Picker({
       <ul className="picker-list" id="picker-list" role="listbox">
         {list.map((item, i) => (
           <li key={item.id} role="option" aria-selected={i === active}>
+            {item.group && item.group !== list[i - 1]?.group && <div className="pick-group">{item.group}</div>}
             <button
               type="button"
               className={cx('pick-item', i === active && 'is-active')}
@@ -117,4 +122,12 @@ export function Picker({
     </div>,
     document.body,
   );
+}
+
+/** Keeps the matches' order within each group and puts the groups in the order of `all`. */
+function grouped(matches: PickItem[], all: PickItem[]): PickItem[] {
+  if (!matches.some((m) => m.group)) return matches;
+  const rank = new Map<string | undefined, number>();
+  for (const item of all) if (!rank.has(item.group)) rank.set(item.group, rank.size);
+  return matches.map((item, i) => ({ item, i })).sort((a, b) => rank.get(a.item.group)! - rank.get(b.item.group)! || a.i - b.i).map((x) => x.item);
 }

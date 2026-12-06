@@ -3,6 +3,7 @@ import { StructureCanvas } from './canvas/StructureCanvas.tsx';
 import { DataView } from './data/DataView.tsx';
 import { FlowsView } from './flows/FlowsView.tsx';
 import { DiagramsView } from './diagrams/DiagramsView.tsx';
+import { DocsView } from './docs/DocsView.tsx';
 import { Inspector } from './inspector/Inspector.tsx';
 import { CodeDrawer } from './code/CodeDrawer.tsx';
 import { TopBar } from './chrome/TopBar.tsx';
@@ -37,6 +38,7 @@ export function App() {
           {loaded && perspective === 'data' && <DataView />}
           {loaded && perspective === 'flows' && <FlowsView />}
           {loaded && perspective === 'diagrams' && <DiagramsView />}
+          {loaded && perspective === 'docs' && <DocsView />}
           {!loaded && <div className="loading">{connection === 'offline' ? 'Waiting for the ArchWeave server…' : ''}</div>}
           {empty && perspective === 'structure' && <EmptyState />}
         </main>

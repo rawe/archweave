@@ -1,4 +1,6 @@
-:root {
+/* The light values also apply under an explicit light theme inside a dark page (what exports render into). */
+:root,
+[data-theme='light'] {
   --canvas: #edf0f3;
   --surface: #ffffff;
   --surface-2: #f5f7f9;
