@@ -227,7 +227,7 @@ Agent activity: elements the agent created or changed get a saffron ring that fa
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ← → ◈ shop › Orders › Checkout  [Structure Data Flows Diagrams]  ⌕  ● ⤓ ◐ ?  │
+│ ← → ◈ shop › Orders › Checkout [Structure Data Flows Diagrams Docs] ⌕ ● ⤓ ◐ ?│
 │                                                                ┌───────────┐ │
 │                                                                │ Inspector │ │
 │                     canvas                                     │ (only on  │ │
@@ -239,7 +239,7 @@ Agent activity: elements the agent created or changed get a saffron ring that fa
 
 - **Top left:** Back and Forward, then the mark and a breadcrumb of the current scope (or the open flow or diagram). Each crumb is clickable. The model name is the root crumb.
 - **Back and Forward** move through the views and selections the human went through, never through changes (that is undo). The address holds the view (perspective, scope, flow, open diagram, focused data structure); each history entry holds the selection (elements, relations, diagram shapes and lines, the flow step), so Back restores both. A new view and a deliberate jump (following a link, a relation row, an activity entry, a linked shape, a palette result, the agent's `focus_ui`) add an entry; selecting on the canvas only updates the current one. Alt+← / Alt+→ and the browser's own buttons do the same. The buttons stay in place, quiet when there is nowhere to go; they know that from the entry's position and the furthest position reachable, both kept in each entry's history state, so a reload keeps them right. A restored selection drops what no longer exists.
-- **Top center:** the perspective switch, a four-segment control: Structure, Data, Flows, Diagrams. Keys `1`, `2`, `3`, `4`.
+- **Top center:** the perspective switch, a five-segment control: Structure, Data, Flows, Diagrams, Docs. Keys `1` to `5`. Docs holds documents that embed model items as live views (`shared/docs`, `web/docs`); its address is `#/docs/<encoded document id>`.
 - **Top right:** search (`⌘K`), agent presence, export, theme, help. Icon buttons with tooltips.
 - **Bottom left:** zoom out, zoom level, zoom in, fit. Undo appears here after a change.
 - **Right:** the inspector, 360 px, slides in on selection, closes with `Esc`.

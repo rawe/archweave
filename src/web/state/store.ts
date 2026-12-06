@@ -98,6 +98,10 @@ export interface State {
   diagramId?: string;
   /** Diagrams perspective: selected shapes and connectors of the open diagram (one id namespace). */
   selectedShapeIds: string[];
+  /** The document open in the Docs perspective. Its meaning belongs to the document concept: an id or a file path. */
+  docId?: string;
+  /** The open document's name for the breadcrumb, set by the docs view, which is the only one that knows it. */
+  docTitle?: string;
   /** Bumped to ask the active canvas to center on the selection. */
   revealToken: number;
   /** Bumped by a deliberate jump (a link followed, the agent showing something): it gets its own Back entry. */
@@ -389,6 +393,11 @@ export function setPerspective(perspective: Perspective) {
   });
   set({ perspective, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (perspective === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
+}
+
+/** Opens a document in the Docs perspective, or the Docs perspective without one. */
+export function openDoc(docId: string | undefined) {
+  set({ perspective: 'docs', docId, selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [] });
 }
 
 export function enterScope(scopeId: string | undefined, selectAfter?: string[]) {

@@ -133,6 +133,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
           ...(reportedAt ? { reportedAt } : {}),
           scope: scope ? compact(scope) : ui.scopeId ? { id: ui.scopeId, missing: true } : 'top level',
           breadcrumb: scope ? [...ancestorsOf(scope.id, v.byId), scope].map((e) => ({ id: e.id, name: e.name })) : [],
+          ...(ui.perspective === 'docs' && ui.docId ? { docId: ui.docId } : {}),
           ...(flow ? { flow: { id: flow.id, name: flow.name, summary: flow.summary || undefined, steps: flow.steps.map((s, i) => ({ step: i + 1, from: s.from, to: s.to, label: s.label, dataIds: s.dataIds.length ? s.dataIds : undefined })) } } : {}),
           ...visibleIn(v, ui, scope?.id),
         },
@@ -375,7 +376,7 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
         'Asks the browser to navigate to and highlight these elements, optionally in a given perspective, scope or flow, or to open a diagram and highlight shapes and connectors on it, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
       inputSchema: {
         elementIds: z.array(Id).default([]).describe('Elements to highlight. May be empty when only navigating.'),
-        perspective: Perspective.optional().describe('structure, data, flows or diagrams. Omit to let the browser choose; with `diagramId` it is diagrams.'),
+        perspective: Perspective.optional().describe('structure, data, flows, diagrams or docs. Omit to let the browser choose; with `diagramId` it is diagrams.'),
         scopeId: Id.nullable().optional().describe('Structure scope to open; null for the top level. Omit to let the browser pick a scope that shows the elements.'),
         flowId: Id.optional().describe('Flow to open in the flows perspective.'),
         diagramId: Id.optional().describe('Diagram to open in the diagrams perspective.'),

@@ -482,7 +482,7 @@ export interface JournalEntry {
 
 // ─── Session ────────────────────────────────────────────────────────────────
 
-export const PERSPECTIVES = ['structure', 'data', 'flows', 'diagrams'] as const;
+export const PERSPECTIVES = ['structure', 'data', 'flows', 'diagrams', 'docs'] as const;
 export const Perspective = z.enum(PERSPECTIVES);
 export type Perspective = z.infer<typeof Perspective>;
 
@@ -494,6 +494,8 @@ export const UiState = z.object({
   flowId: Id.optional(),
   /** Diagrams perspective: the diagram that is open. */
   diagramId: Id.optional(),
+  /** Docs perspective: the document that is open. Not an `Id`: a document may be addressed by a file path. */
+  docId: z.string().min(1).max(200).optional(),
   selectedElementIds: z.array(Id).default([]),
   selectedRelationIds: z.array(Id).default([]),
   /** Diagrams perspective: selected shapes and connectors of the open diagram. */
