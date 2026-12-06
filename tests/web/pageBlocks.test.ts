@@ -1,9 +1,11 @@
 import { Editor, getSchema } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
+import { CellSelection } from '@tiptap/pm/tables';
 import { MarkdownManager } from '@tiptap/markdown';
 import { describe, expect, it } from 'vitest';
 import { blockToNodes, loadedForm, nodeToBlock, type Block } from '../../src/web/docs/editor/blocks.ts';
 import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
+import { inHeaderRow } from '../../src/web/docs/editor/menus.tsx';
 import { selectionReport } from '../../src/web/docs/editor/selection.ts';
 import { diffBlocks, planMerge } from '../../src/web/docs/editor/syncPlan.ts';
 
@@ -225,5 +227,19 @@ describe('splitting a block', () => {
       expect(halves.find((h) => h.id !== 'b-1')?.sources).toBeNull();
     }
     editor.destroy();
+  });
+});
+
+describe('the table bar', () => {
+  it('knows when the selection touches the header row', () => {
+    const doc = schema.nodeFromJSON({ type: 'doc', content: blockToNodes({ id: 'b-t', md: '| Head | Col |\n| --- | --- |\n| one | two |' }, markdown) });
+    const cells: number[] = [];
+    doc.descendants((node, pos) => void (node.type.name.startsWith('table') && node.type.name !== 'table' && node.type.name !== 'tableRow' && cells.push(pos)));
+    const [head, , body] = cells as [number, number, number, number];
+    const at = (pos: number) => EditorState.create({ doc, selection: TextSelection.create(doc, pos + 2) });
+    expect(inHeaderRow(at(head))).toBe(true);
+    expect(inHeaderRow(at(body))).toBe(false);
+    expect(inHeaderRow(EditorState.create({ doc, selection: CellSelection.create(doc, head, body) }))).toBe(true);
+    expect(inHeaderRow(EditorState.create({ doc, selection: CellSelection.create(doc, body, cells[3]!) }))).toBe(false);
   });
 });

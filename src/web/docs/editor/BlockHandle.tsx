@@ -4,12 +4,12 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
-import { NodeSelection } from '@tiptap/pm/state';
 import { GripVertical, Link2 } from 'lucide-react';
 import { formatLink } from '../../../shared/docs/refs.ts';
 import { Menu } from '../../chrome/primitives.tsx';
 import { copyText } from '../../lib/dom.ts';
 import { getState, toast } from '../../state/store.ts';
+import { dragBlock } from './moveBlocks.ts';
 
 const HANDLE = 24;
 
@@ -35,6 +35,7 @@ export function BlockHandle({ editor, docId }: { editor: Editor; docId: string }
   const [hovered, setHovered] = useState<Hovered | null>(null);
   const [menu, setMenu] = useState<{ block: string; at: { x: number; y: number } } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const dragging = useRef(false);
 
   useEffect(() => {
     const host = editor.view.dom.parentElement?.parentElement;
@@ -45,6 +46,8 @@ export function BlockHandle({ editor, docId }: { editor: Editor; docId: string }
       frame = requestAnimationFrame(() => !editor.isDestroyed && setHovered(blockAt(editor, host, e.clientY)));
     };
     const leave = () => {
+      // The handle is the drag's source: removed mid-drag, the browser would not tell it the drag ended.
+      if (dragging.current) return;
       cancelAnimationFrame(frame);
       setHovered(null);
     };
@@ -65,14 +68,14 @@ export function BlockHandle({ editor, docId }: { editor: Editor; docId: string }
     const node = hovered && view.state.doc.nodeAt(hovered.pos);
     const dom = hovered && (view.nodeDOM(hovered.pos) as HTMLElement | null);
     if (!hovered || !node || !dom) return e.preventDefault();
-    const selection = NodeSelection.create(view.state.doc, hovered.pos);
-    const dragging = { slice: selection.content(), move: true, node: selection };
-    view.dragging = dragging;
+    const end = dragBlock(view, hovered.pos);
+    dragging.current = true;
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', node.textContent);
     e.dataTransfer.setDragImage(dom, 0, 0);
     const done = () => {
-      if (view.dragging === dragging) view.dragging = null;
+      dragging.current = false;
+      end();
     };
     e.currentTarget.addEventListener('dragend', done, { once: true });
   };

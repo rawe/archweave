@@ -19,8 +19,8 @@ export interface DocChannel {
   send(patch: DocumentPatch): Promise<SendResult>;
   /** Tells the human something went wrong. */
   warn(text: string, detail?: string): void;
-  /** Registers edits not on the server yet; `settle` sends them and resolves once they are there. Returns the unregister function. */
-  hold(settle: () => Promise<void>): () => void;
+  /** Registers edits not on the server yet; `settle` sends them and resolves whether they got there. Returns the unregister function. */
+  hold(settle: () => Promise<boolean>): () => void;
 }
 
 export const docChannel: DocChannel = {
@@ -34,7 +34,13 @@ export const docChannel: DocChannel = {
     return useStore.subscribe((s) => {
       if (s.server === last) return;
       last = s.server;
-      listener();
+      // A store listener that throws keeps the listeners after it (the rest of the app) from hearing of the
+      // snapshot, so a merge that fails in one editor must not get out of here.
+      try {
+        listener();
+      } catch (error) {
+        console.error('Page sync failed to follow the server', error);
+      }
     });
   },
 

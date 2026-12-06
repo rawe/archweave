@@ -1,9 +1,10 @@
 import { Editor } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
-import { describe, expect, it } from 'vitest';
+import type { EditorView } from '@tiptap/pm/view';
+import { describe, expect, it, vi } from 'vitest';
 import { editorBlocks } from '../../src/web/docs/editor/blocks.ts';
 import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
-import { blockStart, moveBlock, moveBlockBy, MoveBlocks } from '../../src/web/docs/editor/moveBlocks.ts';
+import { blockStart, dragBlock, moveBlock, moveBlockBy, MoveBlocks } from '../../src/web/docs/editor/moveBlocks.ts';
 import { diffBlocks } from '../../src/web/docs/editor/syncPlan.ts';
 
 const para = (id: string, text?: string) => ({ type: 'paragraph', attrs: { id }, content: text ? [{ type: 'text', text }] : [] });
@@ -61,6 +62,22 @@ describe('moving blocks', () => {
     expect(ids(editor)).toEqual(['e', 'a', 'b']);
     expect(editor.state.selection).toBeInstanceOf(NodeSelection);
     expect((editor.state.selection as NodeSelection).node.attrs.id).toBe('e');
+    editor.destroy();
+  });
+
+  it('ends a block drag even when ProseMirror replaced the drag meanwhile', () => {
+    vi.useFakeTimers();
+    const editor = page(para('a', 'A'), para('b', 'B'));
+    // A headless editor has no view; the drag only needs the state and the \`dragging\` slot.
+    const view = { state: editor.state, dragging: null } as unknown as EditorView;
+    const end = dragBlock(view, blockStart(editor.state.doc, 1));
+    expect(view.dragging?.move).toBe(true);
+    // As \`updateDraggedNode\` does when the document changes during the drag (a remote change).
+    view.dragging = { ...view.dragging! };
+    end();
+    vi.runAllTimers();
+    expect(view.dragging).toBeNull();
+    vi.useRealTimers();
     editor.destroy();
   });
 });

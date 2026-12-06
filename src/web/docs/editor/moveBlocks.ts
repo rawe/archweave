@@ -6,7 +6,7 @@
  */
 import { Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { type EditorState, type NodeSelection, Plugin, PluginKey, Selection, type Transaction } from '@tiptap/pm/state';
+import { type EditorState, NodeSelection, Plugin, PluginKey, Selection, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 
 /** Where the top-level node number `index` starts (the document's end for `index` = child count). */
@@ -48,6 +48,24 @@ export function moveBlockBy(state: EditorState, dir: -1 | 1): Transaction | unde
 }
 
 const isTrailing = (doc: PMNode) => doc.lastChild?.type.name === 'paragraph' && !doc.lastChild.content.size;
+
+/**
+ * Starts dragging the top-level node at `pos` as a move, for a drag that starts outside the editor (the handle);
+ * returns what to call when that drag ends. ProseMirror does not hear the end of a drag it did not start.
+ */
+export function dragBlock(view: EditorView, pos: number): () => void {
+  const node = NodeSelection.create(view.state.doc, pos);
+  const dragging = { slice: node.content(), move: true, node };
+  view.dragging = dragging;
+  return () => {
+    // Not the object set above: ProseMirror replaces it when the document changes during the drag. Later, as
+    // ProseMirror's own dragend does, in case the drop comes after the end.
+    const now = view.dragging;
+    setTimeout(() => {
+      if (view.dragging === now) view.dragging = null;
+    }, 50);
+  };
+}
 
 /** The top-level node being dragged as a whole (from the handle, or an embed itself), when it is moved, not copied. */
 function draggedBlock(view: EditorView): number | undefined {

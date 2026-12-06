@@ -264,24 +264,26 @@ function dropPending(target: number) {
 
 // ─── Unsaved edits ──────────────────────────────────────────────────────────
 
-/** Edits not on the server yet (open pages); each entry sends them and resolves once they are there. */
-const unsaved = new Set<() => Promise<void>>();
+/** Edits not on the server yet (open pages); each entry sends them and resolves whether they got there. */
+const unsaved = new Set<() => Promise<boolean>>();
 
 /** Registers edits not on the server yet; returns the function that unregisters them. */
-export function holdUnsaved(settle: () => Promise<void>): () => void {
+export function holdUnsaved(settle: () => Promise<boolean>): () => void {
   unsaved.add(settle);
   return () => void unsaved.delete(settle);
 }
 
-/** Sends every edit not on the server yet; resolves once the server has them (or refused them). */
-export async function settleUnsaved(): Promise<void> {
-  await Promise.all([...unsaved].map((settle) => settle().catch(() => undefined)));
+/** Sends every edit not on the server yet; resolves true once the server has them all. */
+export async function settleUnsaved(): Promise<boolean> {
+  const settled = await Promise.all([...unsaved].map((settle) => settle().catch(() => false)));
+  return settled.every(Boolean);
 }
 
 export async function undo() {
   // Undo reverts what the human sees as their last change: typing not sent yet goes first, so the undo takes
-  // it back with the rest instead of meeting it afterwards as a conflict.
-  await settleUnsaved();
+  // it back with the rest instead of meeting it afterwards as a conflict. Typing the server would not take
+  // stops it: the server's last step may be someone else's change, undone under the human's draft.
+  if (!(await settleUnsaved())) return toast({ tone: 'error', text: 'Undo skipped: the page has changes that could not be saved' });
   try {
     await api.undo();
     toast({ tone: 'info', text: 'Undone' });

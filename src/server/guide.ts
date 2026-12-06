@@ -217,7 +217,7 @@ Use the smallest patch that does the job; the human may be typing in the same pa
 - \`replaceText: [{block, find, replace, occurrence?, expect?}]\`: change words inside one block. The way to edit what the human selected; \`expect\` (the block as read) makes it fail instead of hitting the wrong match when the block changed since.
 - \`setBlocks: [{id, md, expect}]\`: rewrite a whole block. Pass the \`md\` you read as \`expect\`; if the human changed it since, nothing is applied and the error shows the block as it reads now.
 - \`insertBlocks: [{after, blocks: [{md}, {embed: …}]}]\`: \`after\` a block id, \`null\` for the top, left out for the end. A text with several Markdown blocks is split into several blocks.
-- \`removeBlocks: [id]\` (or \`{id, expect}\` to remove only what you read), \`moveBlocks: [{id, after}]\`.
+- \`removeBlocks: [id]\` (or \`{id, expect}\` to remove only what you read; for an embed, \`expect\` is its embed line as the body shows it), \`moveBlocks: [{id, after}]\`.
 - \`markdown\`: replace the whole body. Unchanged blocks keep their ids and sources. Use it to create a page, not to edit one the human works in.
 An embed written in Markdown is a paragraph of its own: \`![Checkout as steps](archweave:flow/checkout?view=steps)\`.
 

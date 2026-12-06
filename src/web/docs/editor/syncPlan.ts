@@ -6,6 +6,7 @@
  * `form` gives a stored block as the editor writes it (`loadedForm`); the editor's blocks are compared with that,
  * so a block the editor merely writes differently does not count as edited.
  */
+import { blockMarkdown } from '../../../shared/docs/pages.ts';
 import type { DocumentPatch } from '../../../shared/model.ts';
 import { type Block, sameBlock } from './blocks.ts';
 
@@ -39,8 +40,8 @@ const asStored: BlockForm = (block) => block;
 /**
  * The patch that turns `known` into `current`, or undefined when they agree. Blocks in `hold` (in conflict)
  * are left as they are on the server. A changed block sends only what changed (its text or its sources), and a
- * changed text or a removal carries `expect`, the stored text it replaces or removes, so an edit never
- * overwrites or deletes a change the editor has not seen.
+ * changed text or a removal carries `expect`, the stored text it replaces or removes (a removed embed: its embed
+ * line), so an edit never overwrites or deletes a change the editor has not seen.
  */
 export function diffBlocks(id: string, known: readonly Block[], current: readonly Block[], hold: ReadonlySet<string> = new Set(), form: BlockForm = asStored): DocumentPatch | undefined {
   const before = new Map(known.map((b) => [b.id, b]));
@@ -48,7 +49,7 @@ export function diffBlocks(id: string, known: readonly Block[], current: readonl
   // An empty page shows one empty paragraph; that is not a block yet.
   if (!known.length && current.length === 1 && !current[0]!.embed && !current[0]!.md?.trim() && !current[0]!.sources?.length) return undefined;
 
-  const removeBlocks = known.filter((b) => !now.has(b.id) && !hold.has(b.id)).map((b) => ({ id: b.id, expect: b.md ?? '' }));
+  const removeBlocks = known.filter((b) => !now.has(b.id) && !hold.has(b.id)).map((b) => ({ id: b.id, expect: blockMarkdown(b) }));
   const setBlocks: NonNullable<DocumentPatch['setBlocks']> = [];
   for (const block of current) {
     const was = before.get(block.id);
@@ -181,4 +182,17 @@ export function planMerge(known: readonly Block[], server: readonly Block[], cur
     }
   }
   return { ops, order, known: nextKnown, conflicts };
+}
+
+/** The plan applied to a list of blocks as `PageSync` applies it to the editor; for a closed page, whose draft has no editor. */
+export function applyToBlocks(blocks: readonly Block[], plan: MergePlan, form: BlockForm = asStored): Block[] {
+  let out = [...blocks];
+  for (const op of plan.ops) {
+    if (op.op === 'remove') out = out.filter((b) => b.id !== op.id);
+    else if (op.op === 'replace') out = out.map((b) => (b.id === op.block.id ? form(op.block) : b));
+    else out.splice(op.after ? out.findIndex((b) => b.id === op.after) + 1 : 0, 0, form(op.block));
+  }
+  if (!plan.order) return out;
+  const rank = new Map(plan.order.map((id, i) => [id, i]));
+  return out.sort((a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size));
 }

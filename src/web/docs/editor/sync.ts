@@ -14,7 +14,7 @@ import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { type Selection, TextSelection } from '@tiptap/pm/state';
 import type { DocChannel, SendResult } from '../../state/docChannel.ts';
 import { type Block, blockToNodes, editorBlocks, loadedForm, sameBlock } from './blocks.ts';
-import { type Conflict, diffBlocks, type MergePlan, planMerge } from './syncPlan.ts';
+import { applyToBlocks, type Conflict, diffBlocks, type MergePlan, planMerge } from './syncPlan.ts';
 
 export const FLUSH_MS = 400;
 
@@ -116,12 +116,13 @@ export class PageSync {
     void this.settle().finally(this.release);
   }
 
-  /** Sends unsent edits now and resolves once the server has them (or refused them). */
-  async settle(): Promise<void> {
+  /** Sends unsent edits now; resolves true once the server has them, false when some are still not there. */
+  async settle(): Promise<boolean> {
     // A few rounds: a refused patch is sent once more, and edits made meanwhile go along.
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; ; round++) {
       if (this.inFlight) await new Promise<void>((resolve) => this.waiters.push(resolve));
-      if (!this.diff(this.current())) return;
+      if (!this.diff(this.current())) return true;
+      if (round === 3) return false;
       await this.flush();
     }
   }
@@ -138,8 +139,8 @@ export class PageSync {
     return new Set([...this.conflicts].filter(([, c]) => !c.deleted || this.closed).map(([id]) => id));
   }
 
-  private diff(current: readonly Block[]) {
-    return diffBlocks(this.docId, this.known, current, this.held(), this.form);
+  private diff(current: readonly Block[], held = this.held()) {
+    return diffBlocks(this.docId, this.known, current, held, this.form);
   }
 
   async flush(): Promise<void> {
@@ -149,7 +150,9 @@ export class PageSync {
       return;
     }
     const current = this.current();
-    const patch = this.diff(current);
+    // Taken now: a conflict settled while the patch is out was not in it, whatever the conflicts are by the acknowledgement.
+    const held = this.held();
+    const patch = this.diff(current, held);
     if (!patch) {
       this.setStatus({ unsaved: false });
       return;
@@ -163,7 +166,6 @@ export class PageSync {
       // What was sent is what the server holds now (the same patch code runs on both sides); blocks not sent
       // and blocks in conflict keep what was known of them.
       const before = new Map(this.known.map((b) => [b.id, b]));
-      const held = this.held();
       this.known = current
         .filter((b) => !held.has(b.id) || before.has(b.id))
         .map((b) => {
@@ -197,13 +199,19 @@ export class PageSync {
     const server = this.channel.latest(this.docId);
     if (!server?.doc || server.revision < this.ackRevision) return;
     const plan = planMerge(this.known, server.doc.blocks, this.current(), this.form);
-    // Once closed, only `known` and the conflicts follow the server; the editor is left alone.
-    if (!this.closed) this.applyPlan(plan);
+    // Once closed, the editor is left alone; the draft follows the server where the human did not touch it.
+    if (this.closed) this.draft = applyToBlocks(this.draft!, plan, this.form);
+    else this.applyPlan(plan);
     this.known = plan.known;
-    // Conflicts settle themselves when both sides end up with the same text; a deleted block that came back
-    // waits for the human (or, on a closed page, stays as the server has it).
+    // Conflicts settle themselves when both sides end up with the same text, and go when the server is back at
+    // the ancestor (the other change was undone; the human's edit is an ordinary unsent one again). A deleted
+    // block that came back waits for the human (or, on a closed page, stays as the server has it).
     const after = new Map(this.current().map((b) => [b.id, b]));
-    const next = new Map([...this.conflicts].filter(([id, c]) => after.has(id) || (c.deleted && this.closed)));
+    const remote = new Map(server.doc.blocks.map((b) => [b.id, b]));
+    const ancestor = new Map(plan.known.map((b) => [b.id, b]));
+    const next = new Map(
+      [...this.conflicts].filter(([id, c]) => (c.deleted ? after.has(id) || this.closed : after.has(id) && !sameBlock(remote.get(id), ancestor.get(id)))),
+    );
     for (const [id, conflict] of plan.conflicts) next.set(id, conflict);
     for (const [id, c] of next) if (!c.deleted && sameBlock(after.get(id), this.form(c.theirs))) next.delete(id);
     if (next.size !== this.conflicts.size || [...next].some(([id, c]) => this.conflicts.get(id) !== c)) {
@@ -235,8 +243,14 @@ export class PageSync {
         const at = find(op.id);
         if (at) tr.delete(at.pos, at.pos + at.node.nodeSize);
       } else {
-        const anchor = op.after ? find(op.after) : undefined;
-        tr.insert(anchor ? anchor.pos + anchor.node.nodeSize : 0, nodes(op.block));
+        // The editor may hold the id without counting it as a block (the empty paragraph at the end): that node
+        // becomes the block, so the id is not there twice.
+        const at = find(op.block.id);
+        if (at) tr.replaceWith(at.pos, at.pos + at.node.nodeSize, nodes(op.block));
+        else {
+          const anchor = op.after ? find(op.after) : undefined;
+          tr.insert(anchor ? anchor.pos + anchor.node.nodeSize : 0, nodes(op.block));
+        }
       }
     }
     if (plan.order) {

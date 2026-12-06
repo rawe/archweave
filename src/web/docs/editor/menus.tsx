@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/core';
+import type { EditorState } from '@tiptap/pm/state';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, FileText, Italic, Link2, Link2Off, Quote, Trash2 } from 'lucide-react';
 import { describeRef, type ItemRef, parseLink } from '../../../shared/docs/refs.ts';
@@ -101,7 +102,8 @@ export function Bubble({ editor, ask }: { editor: Editor; ask: (request: Omit<Pi
   );
 }
 
-function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickRequest, 'at'>) => void }) {
+/** Renders again on every change of the editor's state, for a menu that reads it. */
+function useEditorRender(editor: Editor) {
   const [, force] = useState(0);
   useLayoutEffect(() => {
     const update = () => force((n) => n + 1);
@@ -112,6 +114,10 @@ function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickR
       editor.off('transaction', update);
     };
   }, [editor]);
+}
+
+function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickRequest, 'at'>) => void }) {
+  useEditorRender(editor);
   const model = useStore((s) => s.model);
   const href = editor.getAttributes('link').href as string | undefined;
   const link = href ? parseLink(href) : undefined;
@@ -174,15 +180,16 @@ function tableAround(editor: Editor): HTMLElement | null {
   return null;
 }
 
+/** Whether the selection takes in the table's header row; a Markdown table has exactly one, the first. */
+export function inHeaderRow(state: EditorState): boolean {
+  // The selection's first range is not always the topmost cell of a cell selection.
+  const $from = state.doc.resolve(Math.min(...state.selection.ranges.map((r) => r.$from.pos)));
+  for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.name === 'tableRow') return $from.index(d - 1) === 0;
+  return false;
+}
+
 /** Above a table with the caret in it: rows and columns added and removed beside the caret's cell. */
 export function TableBar({ editor }: { editor: Editor }) {
-  const button = (label: string, Icon: typeof Bold, run: () => boolean, text?: string) => (
-    <button type="button" className={cx('page-bubble-btn', text && 'is-wide')} aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={run}>
-      <Icon {...ICON} />
-      {text}
-    </button>
-  );
-  const chain = () => editor.chain().focus();
   return (
     <BubbleMenu
       editor={editor}
@@ -195,17 +202,42 @@ export function TableBar({ editor }: { editor: Editor }) {
       }}
       shouldShow={({ editor: e, state }) => e.isEditable && e.isFocused && e.isActive('table') && (state.selection.empty || '$anchorCell' in state.selection)}
     >
-      <div className="page-bubble-row">
-        {button('Row above', BetweenHorizontalStart, () => chain().addRowBefore().run())}
-        {button('Row below', BetweenHorizontalEnd, () => chain().addRowAfter().run())}
-        {button('Column left', BetweenVerticalStart, () => chain().addColumnBefore().run())}
-        {button('Column right', BetweenVerticalEnd, () => chain().addColumnAfter().run())}
-        <span className="page-bubble-sep" />
-        {button('Delete row', Trash2, () => chain().deleteRow().run(), 'Row')}
-        {button('Delete column', Trash2, () => chain().deleteColumn().run(), 'Column')}
-        {button('Delete table', Trash2, () => chain().deleteTable().run(), 'Table')}
-      </div>
+      <TableBarRow editor={editor} />
     </BubbleMenu>
+  );
+}
+
+function TableBarRow({ editor }: { editor: Editor }) {
+  useEditorRender(editor);
+  // A body row above the header, or a table without one, is not a Markdown table: loading it again invents a header.
+  const header = inHeaderRow(editor.state) ? 'The header row stays at the top of the table' : undefined;
+  /** `blocked`: why the command is off here, shown as its title. */
+  const button = (label: string, Icon: typeof Bold, run: () => boolean, text?: string, blocked?: string) => (
+    <button
+      type="button"
+      className={cx('page-bubble-btn', text && 'is-wide')}
+      aria-label={label}
+      title={blocked ?? label}
+      disabled={!!blocked}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={run}
+    >
+      <Icon {...ICON} />
+      {text}
+    </button>
+  );
+  const chain = () => editor.chain().focus();
+  return (
+    <div className="page-bubble-row">
+      {button('Row above', BetweenHorizontalStart, () => chain().addRowBefore().run(), undefined, header)}
+      {button('Row below', BetweenHorizontalEnd, () => chain().addRowAfter().run())}
+      {button('Column left', BetweenVerticalStart, () => chain().addColumnBefore().run())}
+      {button('Column right', BetweenVerticalEnd, () => chain().addColumnAfter().run())}
+      <span className="page-bubble-sep" />
+      {button('Delete row', Trash2, () => chain().deleteRow().run(), 'Row', header)}
+      {button('Delete column', Trash2, () => chain().deleteColumn().run(), 'Column')}
+      {button('Delete table', Trash2, () => chain().deleteTable().run(), 'Table')}
+    </div>
   );
 }
 

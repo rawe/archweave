@@ -31,7 +31,7 @@ DocumentPatch = {
   markdown?: string,            // replaces the body: split into blocks; a block whose text is unchanged keeps its id
   setBlocks?:    [{ id, md?, embed?, sources?, expect? }],   // expect: the md the writer read; a mismatch rejects the change set
   insertBlocks?: [{ after?: Id | null, blocks: [{ id?, md? | embed?, sources? }] }],   // after null = at the start, omitted = at the end
-  removeBlocks?: (Id | { id, expect })[],                   // expect as in setBlocks: removes only the block the writer read
+  removeBlocks?: (Id | { id, expect })[],                   // expect as in setBlocks (an embed: its embed line): removes only the block the writer read
   moveBlocks?:   [{ id, after: Id | null }],
   replaceText?:  [{ block: Id, find: string, replace: string, occurrence?: number }],
 }
