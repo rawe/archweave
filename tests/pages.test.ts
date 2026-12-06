@@ -8,6 +8,7 @@ import {
   embedLine,
   headingOutline,
   mentionIndex,
+  movePage,
   parseEmbedLine,
   splitMarkdown,
 } from '../src/shared/docs/pages.ts';
@@ -113,7 +114,11 @@ describe('applyDocumentPatch', () => {
 
   it('removes a block given with `expect` only while it reads as expected', () => {
     expect(texts(apply({ removeBlocks: [{ id: 'b-list', expect: '- one\n- two' }, 'b-head'] }).document)).toEqual(['The order service saves the order. Then the order service answers.', '[buy]']);
-    expect(apply({ removeBlocks: [{ id: 'b-flow', expect: '' }] }).errors).toEqual([]);
+    // An embed reads as its embed line, so a changed view or caption is not removed unseen.
+    expect(apply({ removeBlocks: [{ id: 'b-flow', expect: '![](archweave:flow/buy?view=steps)' }] }).errors).toEqual([]);
+    expect(apply({ removeBlocks: [{ id: 'b-flow', expect: '![](archweave:flow/buy)' }] }).errors).toEqual([
+      'document `guide` block `b-flow`: it changed since it was read (`expect` does not match). Nothing was applied. The block reads now:\n    ![](archweave:flow/buy?view=steps)',
+    ]);
     const { document, errors } = apply({ removeBlocks: [{ id: 'b-list', expect: '- one' }], setBlocks: [{ id: 'b-head', md: '# Paying' }] });
     expect(document).toBeUndefined();
     expect(errors).toEqual(['document `guide` block `b-list`: it changed since it was read (`expect` does not match). Nothing was applied. The block reads now:\n    - one\n    - two']);
@@ -206,6 +211,89 @@ describe('the conflict rules', () => {
   });
 });
 
+describe('moving pages in the tree', () => {
+  const pages = (...list: { id: string; parent?: string; order?: number }[]) => list.map((d) => Document.parse({ name: d.id.toUpperCase(), ...d }));
+  const ordered = pages({ id: 'a', order: 1 }, { id: 'b', order: 2 }, { id: 'c', order: 3 });
+  /** The tree after the patches, as "id" or "parent/id" in page order. */
+  const treeAfter = (documents: Document[], patches: DocumentPatch[] | undefined) => {
+    const next = documents.map((d) => {
+      const patch = patches?.find((p) => p.id === d.id);
+      return patch ? applyDocumentPatch(d, patch, { id: d.id }).document! : d;
+    });
+    const walk = (parent: string | undefined): string[] => childPages(next, parent).flatMap((d) => [parent ? `${parent}/${d.id}` : d.id, ...walk(d.id)]);
+    return walk(undefined);
+  };
+
+  it('places a page before or after a sibling at the midpoint of the neighbours, rewriting only that page', () => {
+    expect(movePage(ordered, 'c', { target: 'b', place: 'before' })).toEqual([{ id: 'c', order: 1.5 }]);
+    expect(movePage(ordered, 'a', { target: 'b', place: 'after' })).toEqual([{ id: 'a', order: 2.5 }]);
+    expect(movePage(ordered, 'c', { target: 'a', place: 'before' })).toEqual([{ id: 'c', order: 0 }]);
+    expect(movePage(ordered, 'a', { target: 'c', place: 'after' })).toEqual([{ id: 'a', order: 4 }]);
+  });
+
+  it('does nothing when the page already sits there', () => {
+    expect(movePage(ordered, 'b', { target: 'a', place: 'after' })).toEqual([]);
+    expect(movePage(ordered, 'b', { target: 'c', place: 'before' })).toEqual([]);
+  });
+
+  it('nests a page as the last child of the target', () => {
+    const documents = [...ordered, ...pages({ id: 'x', parent: 'a', order: 5 })];
+    expect(movePage(documents, 'c', { target: 'a', place: 'inside' })).toEqual([{ id: 'c', parent: 'a', order: 6 }]);
+    expect(movePage(ordered, 'c', { target: 'b', place: 'inside' })).toEqual([{ id: 'c', parent: 'b', order: 1 }]);
+    expect(treeAfter(documents, movePage(documents, 'c', { target: 'a', place: 'inside' }))).toEqual(['a', 'a/x', 'a/c', 'b']);
+  });
+
+  it('moves a page to another parent, and back to the top level', () => {
+    const documents = [...ordered, ...pages({ id: 'x', parent: 'a', order: 1 }, { id: 'y', parent: 'b', order: 1 }, { id: 'z', parent: 'b', order: 2 })];
+    expect(movePage(documents, 'x', { target: 'z', place: 'before' })).toEqual([{ id: 'x', parent: 'b', order: 1.5 }]);
+    expect(movePage(documents, 'x', { target: 'a', place: 'after' })).toEqual([{ id: 'x', parent: null, order: 1.5 }]);
+    expect(treeAfter(documents, movePage(documents, 'x', { target: 'a', place: 'after' }))).toEqual(['a', 'x', 'b', 'b/y', 'b/z', 'c']);
+  });
+
+  it('numbers unordered siblings (sorted by name) only up to the moved page on the first manual ordering', () => {
+    const documents = pages({ id: 'c' }, { id: 'a' }, { id: 'b' });
+    expect(movePage(documents, 'c', { target: 'a', place: 'before' })).toEqual([{ id: 'c', order: 1 }]);
+    expect(movePage(documents, 'a', { target: 'b', place: 'after' })).toEqual([
+      { id: 'b', order: 1 },
+      { id: 'a', order: 2 },
+    ]);
+    expect(movePage(documents, 'a', { target: 'c', place: 'after' })).toEqual([
+      { id: 'b', order: 1 },
+      { id: 'c', order: 2 },
+      { id: 'a', order: 3 },
+    ]);
+    expect(treeAfter(documents, movePage(documents, 'a', { target: 'b', place: 'after' }))).toEqual(['b', 'a', 'c']);
+    const mixed = pages({ id: 'a', order: 1 }, { id: 'b' }, { id: 'c' }, { id: 'd' });
+    expect(movePage(mixed, 'b', { target: 'c', place: 'after' })).toEqual([
+      { id: 'c', order: 2 },
+      { id: 'b', order: 3 },
+    ]);
+    expect(treeAfter(mixed, movePage(mixed, 'b', { target: 'c', place: 'after' }))).toEqual(['a', 'c', 'b', 'd']);
+  });
+
+  it('numbers the ordered siblings afresh when there is no room between the neighbours', () => {
+    const documents = pages({ id: 'a', order: 1 }, { id: 'b', order: 1 }, { id: 'c', order: 2 }, { id: 'd' });
+    // a and b share order 1; numbering a, c, b as 1, 2, 3 only changes b.
+    expect(movePage(documents, 'c', { target: 'b', place: 'before' })).toEqual([{ id: 'b', order: 3 }]);
+    expect(treeAfter(documents, movePage(documents, 'c', { target: 'b', place: 'before' }))).toEqual(['a', 'c', 'b', 'd']);
+    const tight = pages({ id: 'a', order: 1 }, { id: 'b', order: 1 + 1 / 2048 }, { id: 'c', order: 5 });
+    expect(movePage(tight, 'c', { target: 'b', place: 'before' })).toEqual([
+      { id: 'c', order: 2 },
+      { id: 'b', order: 3 },
+    ]);
+  });
+
+  it('refuses a drop onto the page itself or into its own subtree', () => {
+    const documents = [...ordered, ...pages({ id: 'x', parent: 'a', order: 1 }, { id: 'y', parent: 'x', order: 1 })];
+    expect(movePage(documents, 'a', { target: 'a', place: 'inside' })).toBeUndefined();
+    expect(movePage(documents, 'a', { target: 'a', place: 'before' })).toBeUndefined();
+    expect(movePage(documents, 'a', { target: 'x', place: 'after' })).toBeUndefined();
+    expect(movePage(documents, 'a', { target: 'y', place: 'inside' })).toBeUndefined();
+    expect(movePage(documents, 'y', { target: 'a', place: 'before' })).toEqual([{ id: 'y', parent: null, order: 0 }]);
+    expect(movePage(documents, 'a', { target: 'missing', place: 'inside' })).toBeUndefined();
+  });
+});
+
 describe('documents in the store', () => {
   it('creates, journals, undoes and removes documents; children move up to the removed page’s parent', () => {
     const store = new Store();
@@ -227,6 +315,16 @@ describe('documents in the store', () => {
     const store = new Store({ model: { documents: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', parent: 'a' }] } });
     expect(() => store.apply({ documents: [{ id: 'a', parent: 'nowhere' }] }, 'human')).toThrow(/unknown parent `nowhere`/);
     expect(() => store.apply({ documents: [{ id: 'a', parent: 'b' }] }, 'human')).toThrow(/page cycle/);
+  });
+
+  it('applies a page move through the store', () => {
+    const store = new Store({ model: { documents: [{ id: 'a', name: 'A', order: 1 }, { id: 'b', name: 'B', order: 2 }, { id: 'c', name: 'C', order: 3 }] } });
+    const tree = () => childPages(store.snapshot().model.documents, undefined).map((d) => d.id);
+    store.apply({ documents: movePage(store.snapshot().model.documents, 'c', { target: 'a', place: 'before' }) }, 'human');
+    expect(tree()).toEqual(['c', 'a', 'b']);
+    store.apply({ documents: movePage(store.snapshot().model.documents, 'c', { target: 'b', place: 'inside' }) }, 'human');
+    expect(tree()).toEqual(['a', 'b']);
+    expect(childPages(store.snapshot().model.documents, 'b').map((d) => d.id)).toEqual(['c']);
   });
 
   it('keeps links and embeds whose targets are removed', () => {

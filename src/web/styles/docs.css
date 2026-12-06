@@ -649,7 +649,7 @@
   padding: 0 8px;
 }
 
-.page-bubble-btn:hover,
+.page-bubble-btn:hover:not(:disabled),
 .page-bubble-btn.is-on {
   background: var(--surface-2);
   color: var(--ink);
@@ -742,6 +742,40 @@
 .page-tree-more:hover {
   background: var(--surface);
   color: var(--ink);
+}
+
+/* Where a dragged page lands: a line among the siblings (under the whole subtree for "after"), or the row it nests in. */
+.page-tree li {
+  position: relative;
+}
+
+.page-tree-row.is-dragging {
+  opacity: 0.45;
+}
+
+.page-tree-row.is-drop-inside {
+  background: var(--human-soft);
+  box-shadow: inset 0 0 0 1.5px var(--human);
+}
+
+.page-tree li.is-drop-before::before,
+.page-tree li.is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--indent, 0px) + 18px);
+  right: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--human);
+  pointer-events: none;
+}
+
+.page-tree li.is-drop-before::before {
+  top: -1px;
+}
+
+.page-tree li.is-drop-after::after {
+  bottom: -1px;
 }
 
 /* Static pages (exports). */

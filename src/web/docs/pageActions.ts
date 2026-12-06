@@ -1,4 +1,4 @@
-import { childPages } from '../../shared/docs/pages.ts';
+import { childPages, movePage, type PageDrop } from '../../shared/docs/pages.ts';
 import { type Document, slugify, uniqueId } from '../../shared/model.ts';
 import { confirmAction } from '../chrome/Confirm.tsx';
 import { commit, getState, openDoc, setState } from '../state/store.ts';
@@ -26,6 +26,12 @@ export async function deletePage(doc: Document) {
   if (!ok) return;
   if (getState().docId === doc.id) openDoc(doc.parent);
   void commit({ summary: `Deleted page ${doc.name}`, remove: { documents: [doc.id] } });
+}
+
+/** Moves a page in the tree (see `movePage`); a refused or empty move sends nothing. */
+export function movePageTo(doc: Document, drop: PageDrop) {
+  const patches = movePage(getState().model.documents, doc.id, drop);
+  if (patches?.length) void commit({ summary: `Moved page ${doc.name}`, documents: patches });
 }
 
 export function renamePage(doc: Document, name: string) {

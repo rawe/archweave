@@ -126,7 +126,8 @@ export function applyDocumentPatch(existing: Document | undefined, patch: Docume
   for (const entry of patch.removeBlocks ?? []) {
     const { id, expect } = typeof entry === 'string' ? { id: entry, expect: undefined } : entry;
     const i = index(id);
-    const md = blocks[i]?.md ?? '';
+    // An embed is compared as its embed line: its text is empty, and a changed view or caption must not go unseen.
+    const md = blocks[i] ? blockMarkdown(blocks[i]) : '';
     if (i < 0) errors.push(noBlock('removeBlocks', id));
     else if (expect !== undefined && expect !== md) errors.push(`${at} block \`${id}\`: it changed since it was read (\`expect\` does not match). Nothing was applied. The block reads now:${quoteBlock(md)}`);
     else blocks.splice(i, 1);
@@ -388,6 +389,65 @@ export function sortPages<T extends Pick<Document, 'name' | 'order'>>(pages: rea
 export function childPages<T extends Pick<Document, 'id' | 'name' | 'order' | 'parent'>>(documents: readonly T[], parent: string | undefined): T[] {
   const ids = new Set(documents.map((d) => d.id));
   return sortPages(documents.filter((d) => (parent ? d.parent === parent : !d.parent || !ids.has(d.parent))));
+}
+
+/** Where a page is dropped: before or after `target` among its siblings, or as the last child of `target`. */
+export interface PageDrop {
+  target: string;
+  place: 'before' | 'after' | 'inside';
+}
+
+/** Below this gap between two neighbours' orders the siblings are numbered afresh rather than halved again. */
+const MIN_ORDER_GAP = 1 / 1024;
+
+/**
+ * The patches that move page `id` to `drop`: `[]` when it already sits there, undefined when the drop is
+ * refused (onto the page itself or into its own subtree). The moved page takes the midpoint of its new
+ * neighbours' orders, so a move usually rewrites one page; siblings are numbered only where they have to be:
+ * the unordered ones (sorted by name) up to the moved page, or all ordered ones when there is no room left.
+ */
+export function movePage(documents: readonly Document[], id: string, drop: PageDrop): DocumentPatch[] | undefined {
+  const byId = new Map(documents.map((d) => [d.id, d]));
+  const page = byId.get(id);
+  const target = byId.get(drop.target);
+  if (!page || !target) return undefined;
+  const treeParent = (d: Document) => (d.parent && byId.has(d.parent) ? d.parent : undefined);
+  const seen = new Set<string>();
+  for (let at: string | undefined = target.id; at && !seen.has(at); at = treeParent(byId.get(at)!)) {
+    if (at === id) return undefined;
+    seen.add(at);
+  }
+
+  const parent = drop.place === 'inside' ? target.id : treeParent(target);
+  const siblings = childPages(documents, parent).filter((d) => d.id !== id);
+  if (drop.place !== 'inside' && !siblings.includes(target)) return undefined; // a page in a parent cycle sits in no list
+  const index = drop.place === 'inside' ? siblings.length : siblings.indexOf(target) + (drop.place === 'after' ? 1 : 0);
+  const list = [...siblings.slice(0, index), page, ...siblings.slice(index)];
+  const current = childPages(documents, treeParent(page));
+  if (treeParent(page) === parent && current.every((d, i) => d === list[i])) return [];
+
+  // Siblings come sorted with the ordered ones first, so an ordered page after the gap means all before it are ordered.
+  const orders = new Map<Document, number>();
+  const ordered = (d: Document | undefined): d is Document & { order: number } => !!d && d !== page && d.order !== undefined;
+  const prev = list[index - 1];
+  const next = list[index + 1];
+  const number = (from: number, to: number, start: number) => list.slice(from, to + 1).forEach((d, i) => orders.set(d, start + i));
+  if (ordered(next)) {
+    if (!prev) orders.set(page, next.order - 1);
+    else if (next.order - prev.order! > MIN_ORDER_GAP) orders.set(page, (prev.order! + next.order) / 2);
+    else number(0, list.findLastIndex(ordered), 1);
+  } else {
+    const first = list.findIndex((d) => !ordered(d));
+    number(first, index, (list[first - 1]?.order ?? 0) + 1);
+  }
+
+  return list.flatMap((d) => {
+    const patch: DocumentPatch = { id: d.id };
+    if (d === page && d.parent !== parent) patch.parent = parent ?? null;
+    const order = orders.get(d);
+    if (order !== undefined && order !== d.order) patch.order = order;
+    return Object.keys(patch).length > 1 ? [patch] : [];
+  });
 }
 
 /** Parent problems: unknown parents and cycles. */
