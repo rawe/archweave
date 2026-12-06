@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import type { Flow, FlowStep } from '../../shared/model.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
@@ -66,11 +66,15 @@ function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, da
   });
 }
 
-export function SequenceDiagram({ flow }: { flow: Flow }) {
+/**
+ * `readOnly` draws the flow for a document: nothing to select, step through, reorder or add, and the canvas
+ * export target stays with the Flows perspective. `maxWidth` scales a read-only diagram down to fit a column.
+ */
+export function SequenceDiagram({ flow, readOnly = false, maxWidth }: { flow: Flow; readOnly?: boolean; maxWidth?: number }) {
   const index = useIndex();
-  const stepIndex = useStore((s) => s.stepIndex);
-  const selected = useStore((s) => s.selection.elementIds);
-  const unseen = useStore((s) => s.unseen);
+  const stepIndex = useStore((s) => (readOnly ? null : s.stepIndex));
+  const selected = useStore((s) => (readOnly ? NONE : s.selection.elementIds));
+  const unseen = useStore((s) => (readOnly ? NO_MARKS : s.unseen));
   const diagram = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ from: number; to: number; startY: number } | null>(null);
@@ -103,11 +107,12 @@ export function SequenceDiagram({ flow }: { flow: Flow }) {
   const active = stepIndex;
 
   useEffect(() => {
+    if (readOnly) return;
     registerCanvasTarget({
       capture: async () => (diagram.current ? { node: diagram.current, width: diagram.current.scrollWidth, height: diagram.current.scrollHeight } : null),
     });
     return () => registerCanvasTarget(null);
-  }, []);
+  }, [readOnly]);
 
   // Keep the active step in view while stepping.
   useEffect(() => {
@@ -139,6 +144,8 @@ export function SequenceDiagram({ flow }: { flow: Flow }) {
     return Math.max(0, Math.min(flow.steps.length - 1, to));
   };
   const dropY = drag && drag.to !== drag.from ? (drag.to > drag.from ? rows[drag.to]!.top + rows[drag.to]!.h : rows[drag.to]!.top) : null;
+
+  if (readOnly) return <ReadOnlySequence {...{ flow, participants, rows, col, width, height, headH, headBox, maxWidth }} />;
 
   return (
     <div className="seq-scroll" ref={scroller}>
@@ -246,6 +253,80 @@ export function SequenceDiagram({ flow }: { flow: Flow }) {
         })}
 
         <AddStep flow={flow} participants={participants} top={bodyBottom + 18} left={SIDE} />
+      </div>
+    </div>
+  );
+}
+
+const NONE: string[] = [];
+const NO_MARKS: Record<string, true> = {};
+
+/** The same drawing as the editable diagram, in plain elements without handlers, so it also serves a static export. */
+function ReadOnlySequence(props: {
+  flow: Flow;
+  participants: string[];
+  rows: Row[];
+  col: (id: string) => number;
+  width: number;
+  height: number;
+  headH: number;
+  headBox: number;
+  maxWidth?: number;
+}) {
+  const { flow, participants, rows, col, width, headH, headBox, maxWidth } = props;
+  const index = useIndex();
+  // No room is kept for "Add step" below the last row.
+  const height = props.height - 40;
+  const zoom = maxWidth && width > maxWidth ? maxWidth / width : undefined;
+  return (
+    <div className="seq-scroll is-read-only">
+      {/* `--fit` lets an exported page's own CSS pick another zoom on screen than on paper. */}
+      <div className="seq" style={{ width, height, zoom, '--fit': zoom } as CSSProperties}>
+        <div className="seq-heads" style={{ height: headH, width }}>
+          {participants.map((id) => {
+            const el = index.byId.get(id);
+            return (
+              <div key={id} className={cx('seq-part', el?.status === 'planned' && 'is-planned')} style={{ left: col(id) - PART_W / 2, top: TOP, width: PART_W, height: headBox }}>
+                <div className="seq-part-main">
+                  {el && <KindIcon kind={el.kind} size={14} />}
+                  <span className="seq-part-name">{el?.name ?? id}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <svg className="seq-svg" width={width} height={height} aria-hidden>
+          {participants.map((id) => (
+            <line key={id} x1={col(id)} x2={col(id)} y1={headH} y2={height - 16} className="seq-lifeline" />
+          ))}
+          {flow.steps.map((s, i) => (
+            <StepArrow key={i} step={s} i={i} x1={col(s.from)} x2={col(s.to)} y={rows[i]!.arrowY} state="" />
+          ))}
+        </svg>
+        {flow.steps.map((s, i) => {
+          const { left, w, labelLeft, labelW, align, top, h, arrowY, self } = rows[i]!;
+          const arrow = arrowY - top;
+          return (
+            <div key={i} className="seq-step" style={{ left, top, width: Math.max(w, 120), height: h }}>
+              <span className="seq-num" style={{ left: self || col(s.to) >= col(s.from) ? -11 : w - 11, top: arrow - 11 }}>
+                {i + 1}
+              </span>
+              <span className="seq-label" style={{ left: labelLeft, width: labelW, top: 10, textAlign: align === 'center' ? 'center' : align === 'start' ? 'left' : 'right' }}>
+                {s.label}
+              </span>
+              {s.dataIds.length > 0 && (
+                <div className="seq-data" style={{ left: labelLeft, width: labelW, top: arrow + (self ? 22 : 6), justifyContent: align === 'center' ? 'center' : `flex-${align}` }}>
+                  {s.dataIds.map((d) => (
+                    <span key={d} className="chip chip-data is-small">
+                      <KindIcon kind="data" size={11} />
+                      <span className="chip-text">{index.byId.get(d)?.name ?? d}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

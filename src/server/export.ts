@@ -1,4 +1,5 @@
-import { type CodeRef, type Element, type Flow, type Layout, type Model, type Perspective, PERSPECTIVES, slugify } from '../shared/model.ts';
+import { cell, codeFence, fieldTable, mermaidFence as fence, mermaidText as text, oneLine, sequenceDiagram } from '../shared/markdown.ts';
+import { type CodeRef, type Element, type Layout, type Model, type Perspective, PERSPECTIVES, slugify } from '../shared/model.ts';
 import { descendantsOf, indexById, projectStructure } from '../shared/projection.ts';
 import { canonicalLayout, explicitModel, formatJson } from './canonical.ts';
 
@@ -159,14 +160,7 @@ class DocumentWriter {
       if (facts.length) this.line(facts.join(' · '));
       if (d.summary) this.line(d.summary);
       if (d.description.trim()) this.line(d.description.trim());
-      if (d.fields.length) {
-        const rows = d.fields.map((f) => {
-          const ref = f.ref ? this.byId.get(f.ref) : undefined;
-          const type = `\`${cell(f.type || '—')}\`${ref ? ` → ${cell(ref.name)}` : ''}`;
-          return `| ${cell(f.name)}${f.optional ? ' (optional)' : ''} | ${type} | ${cell(f.description ?? '')} |`;
-        });
-        this.line(['| Field | Type | Description |', '| --- | --- | --- |', ...rows].join('\n'));
-      }
+      if (d.fields.length) this.line(fieldTable(d.fields, this.byId));
       const users = this.usersOf(d.id);
       if (users.length) this.line(`Used by: ${users.join(', ')}.`);
       if (d.example?.trim()) this.line(`Example:\n\n${codeFence(d.example.trim(), d.format ?? '')}`);
@@ -284,63 +278,9 @@ function dataDiagram(data: Element[], model: Model): string {
   return lines.join('\n');
 }
 
-function sequenceDiagram(flow: Flow, byId: Map<string, Element>): string {
-  const ids = new Map<string, string>();
-  const lines = ['sequenceDiagram'];
-  for (const step of flow.steps) {
-    for (const id of [step.from, step.to]) {
-      if (ids.has(id)) continue;
-      ids.set(id, `p${ids.size}`);
-      const element = byId.get(id);
-      lines.push(`  ${element?.kind === 'actor' ? 'actor' : 'participant'} ${ids.get(id)} as ${text(element?.name ?? id)}`);
-    }
-  }
-  for (const step of flow.steps) {
-    const data = step.dataIds.map((d) => byId.get(d)?.name ?? d);
-    lines.push(`  ${ids.get(step.from)}->>${ids.get(step.to)}: ${text(step.label + (data.length ? ` [${data.join(', ')}]` : ''))}`);
-  }
-  return lines.join('\n');
-}
-
 function formatRef(ref: CodeRef): string {
   const parts = [`\`${ref.path}\``];
   if (ref.symbol) parts.push(`\`${ref.symbol}\``);
   if (ref.startLine) parts.push(ref.endLine && ref.endLine !== ref.startLine ? `lines ${ref.startLine}–${ref.endLine}` : `line ${ref.startLine}`);
   return parts.join(' · ') + (ref.note ? ` — ${oneLine(ref.note)}` : '');
-}
-
-function fence(diagram: string): string {
-  return codeFence(diagram, 'mermaid');
-}
-
-function codeFence(content: string, language: string): string {
-  const ticks = content.includes('```') ? '````' : '```';
-  return `${ticks}${language}\n${content}\n${ticks}`;
-}
-
-function oneLine(text: string): string {
-  return text.replace(/\s*\n\s*/g, ' ').trim();
-}
-
-const MERMAID_ENTITIES: Record<string, string> = {
-  '"': '#quot;',
-  '#': '#35;',
-  ';': '#59;',
-  '<': '#lt;',
-  '>': '#gt;',
-  '&': '#amp;',
-  '{': '#123;',
-  '}': '#125;',
-  '|': '#124;',
-  '`': '#96;',
-  '%': '#37;',
-};
-
-/** One line of Mermaid text with every character that can end a label or start syntax written as an entity code. */
-function text(value: string): string {
-  return oneLine(value).replace(/["#;<>&{}|`%]/g, (c) => MERMAID_ENTITIES[c]!);
-}
-
-function cell(text: string): string {
-  return oneLine(text).replace(/\|/g, '\\|');
 }

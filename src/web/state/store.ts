@@ -9,6 +9,7 @@ import type {
   Perspective,
   Snapshot,
   StaleLink,
+  UiState,
 } from '../../shared/model.ts';
 import { api, ApiError } from '../api.ts';
 import { applyLocal, isLayoutOnly, type PlainChangeSet } from './apply.ts';
@@ -51,7 +52,7 @@ export interface Selection {
 }
 
 const EMPTY_SELECTION: Selection = { elementIds: [], relationIds: [] };
-const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [] };
+const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [], documents: [] };
 const UNSEEN_KEY = 'archweave.unseen';
 const NAMES_ONLY_KEY = 'archweave.namesOnly';
 
@@ -98,6 +99,14 @@ export interface State {
   diagramId?: string;
   /** Diagrams perspective: selected shapes and connectors of the open diagram (one id namespace). */
   selectedShapeIds: string[];
+  /** The document open in the Docs perspective. Its meaning belongs to the document concept: an id or a file path. */
+  docId?: string;
+  /** The open document's name for the breadcrumb, set by the docs view, which is the only one that knows it. */
+  docTitle?: string;
+  /** The selection in the open document (or the block with the caret), reported to the agent. */
+  docSelection?: UiState['docSelection'];
+  /** A block of the open document to scroll to once (a followed link, the agent's focus_ui); bumped with `revealToken`. */
+  docBlockId?: string;
   /** Bumped to ask the active canvas to center on the selection. */
   revealToken: number;
   /** Bumped by a deliberate jump (a link followed, the agent showing something): it gets its own Back entry. */
@@ -110,7 +119,7 @@ export interface State {
 
   /** Element and relation ids recently touched by the agent → time of the change; shapes as "<diagram>/<shape>". */
   fresh: Record<string, number>;
-  /** Ids touched by the agent that the human has not selected since; diagrams as "diagram:<id>". */
+  /** Ids touched by the agent that the human has not selected since; diagrams as "diagram:<id>", documents as "doc:<id>". */
   unseen: Record<string, true>;
   /** Removed by the agent a moment ago; kept briefly so they can fade out. */
   leaving: Record<string, number>;
@@ -253,7 +262,29 @@ function dropPending(target: number) {
   setDocument(current.server, current.pending.filter((q) => q.seq !== target));
 }
 
+// ─── Unsaved edits ──────────────────────────────────────────────────────────
+
+/** Edits not on the server yet (open pages); each entry sends them and resolves whether they got there. */
+const unsaved = new Set<() => Promise<boolean>>();
+
+/** Registers edits not on the server yet; returns the function that unregisters them. */
+export function holdUnsaved(settle: () => Promise<boolean>): () => void {
+  unsaved.add(settle);
+  return () => void unsaved.delete(settle);
+}
+
+/** Sends every edit not on the server yet; resolves true once the server has them all. */
+export async function settleUnsaved(): Promise<boolean> {
+  const settled = await Promise.all([...unsaved].map((settle) => settle().catch(() => false)));
+  return settled.every(Boolean);
+}
+
 export async function undo() {
+  // Undo reverts what the human sees as their last change: typing not sent yet goes first, so the undo takes
+  // it back with the rest instead of meeting it afterwards as a conflict. Typing the server would not take
+  // stops it, as does a draft held back by a conflict: the server's last step may be someone else's change, undone
+  // under the human's draft.
+  if (!(await settleUnsaved())) return toast({ tone: 'error', text: 'Undo skipped: the page has changes that are not saved yet' });
   try {
     await api.undo();
     toast({ tone: 'info', text: 'Undone' });
@@ -273,6 +304,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   const now = Date.now();
   const touched = [...entry.created.elements, ...entry.updated.elements, ...entry.created.relations, ...entry.updated.relations];
   const diagrams = [...entry.created.diagrams, ...entry.updated.diagrams];
+  const documents = [...entry.created.documents, ...entry.updated.documents];
   const { fresh, unseen, leaving } = get();
   const nextFresh = { ...fresh };
   const nextUnseen = { ...unseen };
@@ -282,6 +314,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   }
   for (const id of redrawn) nextFresh[id] = now;
   for (const id of diagrams) if (get().perspective !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
+  for (const id of documents) if (get().perspective !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
   const nextLeaving = { ...leaving };
   for (const id of [...entry.removed.elements, ...entry.removed.relations]) nextLeaving[id] = now;
   set({ fresh: nextFresh, unseen: nextUnseen, leaving: nextLeaving });
@@ -295,7 +328,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
     set({ fresh: f, leaving: l });
   }, FRESH_MS);
 
-  const navigable = touched.length > 0 || diagrams.length > 0 || entry.created.flows.length + entry.updated.flows.length > 0;
+  const navigable = touched.length > 0 || diagrams.length > 0 || documents.length > 0 || entry.created.flows.length + entry.updated.flows.length > 0;
   toast({
     tone: 'agent',
     text: entry.summary,
@@ -389,6 +422,22 @@ export function setPerspective(perspective: Perspective) {
   });
   set({ perspective, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (perspective === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
+  if (perspective === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
+}
+
+/** Opens a document in the Docs perspective, or the Docs perspective without one. */
+export function openDoc(docId: string | undefined, blockId?: string) {
+  set((s) => ({
+    perspective: 'docs',
+    docId,
+    docBlockId: blockId,
+    docSelection: s.docId === docId ? s.docSelection : undefined,
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    revealToken: s.revealToken + (blockId ? 1 : 0),
+  }));
+  if (docId) markSeen([`doc:${docId}`]);
 }
 
 export function enterScope(scopeId: string | undefined, selectAfter?: string[]) {
@@ -478,6 +527,12 @@ export function navigateToEntry(entry: JournalEntry) {
   if (diagramId) {
     const changed = Object.keys(get().fresh).filter((key) => key.startsWith(`${diagramId}/`)).map((key) => key.slice(diagramId.length + 1));
     openDiagram(diagramId, changed);
+    return;
+  }
+  const docId = [...entry.created.documents, ...entry.updated.documents].find((id) => model.documents.some((d) => d.id === id));
+  if (docId) {
+    openDoc(docId);
+    set((s) => ({ navToken: s.navToken + 1 }));
   }
 }
 
@@ -501,6 +556,14 @@ export function handleFocusRequest(req: FocusRequest) {
     markSeen([`diagram:${diagram.id}`]);
     const now = Date.now();
     set((s) => ({ fresh: { ...s.fresh, ...Object.fromEntries(shapeIds.map((id) => [`${diagram.id}/${id}`, now])) } }));
+    toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
+    return;
+  }
+  const doc = req.docId ? model.documents.find((d) => d.id === req.docId) : undefined;
+  if (doc) {
+    const blockId = req.blockId && doc.blocks.some((b) => b.id === req.blockId) ? req.blockId : undefined;
+    openDoc(doc.id, blockId);
+    set((s) => ({ navToken: s.navToken + 1 }));
     toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
     return;
   }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PERSPECTIVES } from '../../shared/model.ts';
 import { deleteSelection } from '../state/actions.ts';
 import {
   clearSelection,
@@ -40,7 +41,8 @@ export function useShortcuts() {
       const s = getState();
       const modal = document.querySelector('[aria-modal="true"]');
       if (mod && e.key.toLowerCase() === 'k') {
-        if (modal && s.overlay !== 'palette') return;
+        // A page editor takes it over a selection (link); with a caret it falls through to here.
+        if ((modal && s.overlay !== 'palette') || e.defaultPrevented) return;
         e.preventDefault();
         setOverlay(s.overlay === 'palette' ? null : 'palette');
         return;
@@ -75,8 +77,9 @@ export function useShortcuts() {
         case '2':
         case '3':
         case '4':
+        case '5':
           if (e.shiftKey) break;
-          setPerspective((['structure', 'data', 'flows', 'diagrams'] as const)[Number(e.key) - 1]!);
+          setPerspective(PERSPECTIVES[Number(e.key) - 1]!);
           return;
         case '+':
         case '=':
@@ -93,7 +96,7 @@ export function useShortcuts() {
           return;
         case 'n':
         case 'N':
-          if (s.perspective === 'flows') return;
+          if (s.perspective === 'flows' || s.perspective === 'docs') return;
           e.preventDefault();
           sendCanvasCommand('compose');
           return;
@@ -106,7 +109,7 @@ export function useShortcuts() {
           return;
         case 'Backspace':
         case 'Delete':
-          if (s.perspective === 'flows') return;
+          if (s.perspective === 'flows' || s.perspective === 'docs') return;
           e.preventDefault();
           if (s.perspective === 'diagrams') removeShapes(s.selectedShapeIds);
           else void deleteSelection();

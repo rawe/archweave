@@ -10,7 +10,7 @@ const SHORTCUTS: { group: string; items: [string, string][] }[] = [
     group: 'Anywhere',
     items: [
       [`${MOD} K`, 'Search and commands'],
-      ['1 2 3 4', 'Structure, Data, Flows, Diagrams'],
+      ['1 2 3 4 5', 'Structure, Data, Flows, Diagrams, Docs'],
       [`${ALT} ← ${ALT} →`, 'Back and Forward through views and selections'],
       [`${MOD} Z`, 'Undo'],
       [`${MOD} E`, 'Export'],

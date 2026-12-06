@@ -1,4 +1,5 @@
 import { applyDiagramPatch, unlinkLost } from '../shared/diagram/patch.ts';
+import { applyDocumentPatch } from '../shared/docs/pages.ts';
 import { descendantsOf } from '../shared/projection.ts';
 import {
   type Actor,
@@ -8,6 +9,8 @@ import {
   type CodeRef,
   type Diagram,
   type DiagramPatch,
+  type Document,
+  type DocumentPatch,
   Element,
   type ElementPatch,
   type Field,
@@ -52,7 +55,7 @@ export interface Applied {
 }
 
 export type Collection = keyof IdLists;
-const COLLECTIONS = ['elements', 'relations', 'flows', 'diagrams'] as const satisfies readonly Collection[];
+const COLLECTIONS = ['elements', 'relations', 'flows', 'diagrams', 'documents'] as const satisfies readonly Collection[];
 
 export function parseChangeSet(input: unknown): ChangeSet {
   const parsed = ChangeSet.safeParse(input);
@@ -89,6 +92,7 @@ class Draft {
   private relations: Map<string, Relation>;
   private flows: Map<string, Flow>;
   private diagrams: Map<string, Diagram>;
+  private documents: Map<string, Document>;
   /** The model before this change set, for the names unlinked diagram shapes keep. */
   private base: Model;
   /** Kinds before this change set, to find elements that stopped being data structures. */
@@ -115,6 +119,7 @@ class Draft {
     this.relations = new Map(this.model.relations.map((r) => [r.id, r]));
     this.flows = new Map(this.model.flows.map((f) => [f.id, f]));
     this.diagrams = new Map(this.model.diagrams.map((d) => [d.id, d]));
+    this.documents = new Map(this.model.documents.map((d) => [d.id, d]));
     this.base = base.model;
     this.baseKinds = new Map(this.model.elements.map((e) => [e.id, e.kind]));
   }
@@ -126,6 +131,7 @@ class Draft {
     changes.relations?.forEach((patch, i) => this.upsertRelation(patch, i));
     changes.flows?.forEach((patch, i) => this.upsertFlow(patch, i));
     changes.diagrams?.forEach((patch, i) => this.upsertDiagram(patch, i));
+    changes.documents?.forEach((patch, i) => this.upsertDocument(patch, i));
     this.failOnErrors();
     this.checkElements();
     this.checkRelations();
@@ -140,6 +146,7 @@ class Draft {
     this.model.relations = [...this.relations.values()];
     this.model.flows = [...this.flows.values()];
     this.model.diagrams = [...this.diagrams.values()];
+    this.model.documents = [...this.documents.values()];
     // The same check the store runs on load: no change set may persist a model that would not load again.
     const problems = integrityProblems(this.model);
     if (problems.length) throw new ChangeError(`Nothing was applied. The change set would leave the model inconsistent:\n${problems.slice(0, 10).map((p) => `- ${p}`).join('\n')}`, problems);
@@ -148,6 +155,7 @@ class Draft {
       relations: [...s.relations],
       flows: [...s.flows],
       diagrams: [...s.diagrams],
+      documents: [...s.documents],
     });
     const created = lists(this.created);
     const updated = lists(this.updated);
@@ -188,6 +196,7 @@ class Draft {
     checkUnknown(remove.relations, 'relations', this.relations, 'relation');
     checkUnknown(remove.flows, 'flows', this.flows, 'flow');
     checkUnknown(remove.diagrams, 'diagrams', this.diagrams, 'diagram');
+    checkUnknown(remove.documents, 'documents', this.documents, 'document');
     this.failOnErrors();
 
     const doomed = new Set<string>();
@@ -215,6 +224,23 @@ class Draft {
     for (const id of remove.diagrams ?? []) {
       this.diagrams.delete(id);
       this.removed.diagrams.add(id);
+    }
+    // A removed page's children move up to its own parent (the nearest one that stays).
+    const goneDocs = new Set(remove.documents ?? []);
+    const keptParent = (id: string | undefined): string | undefined => {
+      while (id && goneDocs.has(id)) id = this.documents.get(id)?.parent;
+      return id;
+    };
+    for (const doc of [...this.documents.values()]) {
+      if (goneDocs.has(doc.id) || !doc.parent || !goneDocs.has(doc.parent)) continue;
+      const { parent: _parent, ...rest } = doc;
+      const parent = keptParent(doc.parent);
+      this.documents.set(doc.id, parent ? { ...rest, parent } : rest);
+      this.markUpdated('documents', doc.id);
+    }
+    for (const id of goneDocs) {
+      this.documents.delete(id);
+      this.removed.documents.add(id);
     }
     if (!doomed.size) return;
     for (const flow of [...this.flows.values()]) {
@@ -505,6 +531,29 @@ class Draft {
     else this.created.diagrams.add(id);
   }
 
+  private upsertDocument(patch: DocumentPatch, index: number): void {
+    const where = entryLabel('documents', index, patch.id, patch.name);
+    const existing = patch.id ? this.documents.get(patch.id) : undefined;
+    if (!existing && !patch.name) {
+      this.errors.push(
+        patch.id
+          ? `${where}: there is no document \`${patch.id}\`. To create it, give \`name\`.${didYouMean(patch.id, this.documents.values())}`
+          : `${where}: a new document needs \`name\`.`,
+      );
+      return;
+    }
+    const id = existing?.id ?? patch.id ?? uniqueId(slugify(patch.name!), new Set(this.documents.keys()));
+    const { document, errors } = applyDocumentPatch(existing, patch, { id });
+    if (!document) {
+      this.errors.push(...errors);
+      return;
+    }
+    if (existing && JSON.stringify(existing) === JSON.stringify(document)) return;
+    this.documents.set(id, document);
+    if (existing) this.markUpdated('documents', id);
+    else this.created.documents.add(id);
+  }
+
   /** What diagram shapes may link to right now. */
   private linkTargets(): Pick<Model, 'elements' | 'flows' | 'diagrams'> {
     return { elements: [...this.elements.values()], flows: [...this.flows.values()], diagrams: [...this.diagrams.values()] };
@@ -710,7 +759,7 @@ export function diffModels(before: Model, after: Model): { created: IdLists; upd
 }
 
 export function emptyLists(): IdLists {
-  return { elements: [], relations: [], flows: [], diagrams: [] };
+  return { elements: [], relations: [], flows: [], diagrams: [], documents: [] };
 }
 
 export function describeChanges(created: IdLists, updated: IdLists, removed: IdLists): string {
@@ -737,7 +786,7 @@ export function onlyUpdated(lists: { created: IdLists; updated: IdLists; removed
   return { collection, id: lists.updated[collection][0]! };
 }
 
-const PROPERTY_WORDS: Record<string, string> = { codeRefs: 'code links', parentId: 'parent', dataIds: 'data', from: 'ends', to: 'ends' };
+const PROPERTY_WORDS: Record<string, string> = { codeRefs: 'code links', parentId: 'parent', dataIds: 'data', from: 'ends', to: 'ends', blocks: 'text' };
 
 /** A generated summary for an update of one item, naming what changed between `before` and `after`: "Edited Order: fields, summary". */
 export function describeEdit(collection: Collection, before: object | undefined, after: object, model: Model): string {
@@ -752,7 +801,7 @@ export function describeEdit(collection: Collection, before: object | undefined,
 }
 
 function sets(): Record<Collection, Set<string>> {
-  return { elements: new Set(), relations: new Set(), flows: new Set(), diagrams: new Set() };
+  return { elements: new Set(), relations: new Set(), flows: new Set(), diagrams: new Set(), documents: new Set() };
 }
 
 function entryLabel(collection: Collection, index: number, id?: string, name?: string): string {

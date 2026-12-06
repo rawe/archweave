@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, Download, Moon
 import type { Perspective } from '../../shared/model.ts';
 import { ancestorsOf, indexById } from '../../shared/projection.ts';
 import { renameModel } from '../state/actions.ts';
-import { enterScope, goBack, goForward, openDiagram, openFlow, setOverlay, setPerspective, useStore } from '../state/store.ts';
+import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, setOverlay, setPerspective, useStore } from '../state/store.ts';
 import { cx } from '../lib/dom.ts';
 import { ALT, MOD } from '../lib/format.ts';
 import { toggleTheme, useTheme } from '../lib/theme.ts';
@@ -24,6 +24,7 @@ const PERSPECTIVES: { id: Perspective; label: string; key: string }[] = [
   { id: 'data', label: 'Data', key: '2' },
   { id: 'flows', label: 'Flows', key: '3' },
   { id: 'diagrams', label: 'Diagrams', key: '4' },
+  { id: 'docs', label: 'Docs', key: '5' },
 ];
 
 export function TopBar() {
@@ -95,6 +96,7 @@ function Breadcrumb() {
   const scopeId = useStore((s) => s.scopeId);
   const flowId = useStore((s) => s.flowId);
   const diagramId = useStore((s) => s.diagramId);
+  const docTitle = useStore((s) => (s.perspective === 'docs' && s.docId ? (s.docTitle ?? s.docId) : undefined));
   const repo = useStore((s) => s.repo);
   const [editing, setEditing] = useState(false);
   const byId = indexById(model.elements);
@@ -103,7 +105,7 @@ function Breadcrumb() {
   const flow = perspective === 'flows' ? model.flows.find((f) => f.id === flowId) : undefined;
   const diagram = perspective === 'diagrams' ? model.diagrams.find((d) => d.id === diagramId) : undefined;
   const rootName = model.name && model.name !== 'Architecture' ? model.name : repo.name || model.name;
-  const atRoot = perspective === 'structure' ? !scopeId : perspective === 'flows' ? !flow : perspective === 'diagrams' ? !diagram : true;
+  const atRoot = perspective === 'structure' ? !scopeId : perspective === 'flows' ? !flow : perspective === 'diagrams' ? !diagram : perspective === 'docs' ? !docTitle : true;
 
   return (
     <nav className="breadcrumb" aria-label="Scope">
@@ -128,7 +130,9 @@ function Breadcrumb() {
         <button
           type="button"
           className={cx('crumb', 'crumb-root', atRoot && 'is-current')}
-          onClick={() => (perspective === 'flows' ? openFlow(undefined) : perspective === 'diagrams' ? openDiagram(diagramId) : enterScope(undefined))}
+          onClick={() =>
+            perspective === 'flows' ? openFlow(undefined) : perspective === 'diagrams' ? openDiagram(diagramId) : perspective === 'docs' ? openDoc(undefined) : enterScope(undefined)
+          }
           onDoubleClick={() => setEditing(true)}
           title={atRoot ? 'Double-click to rename' : undefined}
         >
@@ -148,10 +152,10 @@ function Breadcrumb() {
           </button>
         </span>
       ))}
-      {(flow ?? diagram) && (
+      {(flow ?? diagram ?? docTitle) && (
         <span className="crumb-step">
           <ChevronRight size={13} strokeWidth={1.6} className="crumb-sep" aria-hidden />
-          <span className="crumb is-current">{(flow ?? diagram)!.name}</span>
+          <span className="crumb is-current">{flow?.name ?? diagram?.name ?? docTitle}</span>
         </span>
       )}
     </nav>

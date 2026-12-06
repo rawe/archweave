@@ -1,4 +1,5 @@
 import { type CodeRef, type Diagram, type Element, type ElementKind, type Flow, type Model, type ModelLink, normalizeCodePath, type Relation } from '../shared/model.ts';
+import { mentions } from '../shared/docs/pages.ts';
 import { ancestorsOf, indexById } from '../shared/projection.ts';
 
 /** How many underlying relation ids a merged thread lists. */
@@ -85,7 +86,13 @@ export class ModelView {
       usedBy: element.kind === 'data' ? this.usersOfData(id) : undefined,
       referencedByFields: element.kind === 'data' ? this.fieldRefsTo(id) : undefined,
       diagrams: this.diagramsShowing({ type: 'element', id }),
+      documents: this.documentsMentioning('element', id),
     });
+  }
+
+  /** The documents that mention an item (inline links, embeds, block sources), with the blocks that do. */
+  documentsMentioning(type: 'element' | 'relation' | 'flow' | 'diagram' | 'doc', id: string): { id: string; name: string; blockIds: string[] }[] {
+    return (mentions(this.model.documents).get(`${type}:${id}`) ?? []).map((m) => ({ id: m.docId, name: m.name, blockIds: m.blockIds }));
   }
 
   /** The diagrams with a shape linked to this element, flow or diagram. */
@@ -102,6 +109,7 @@ export class ModelView {
       fromElement: this.ref(relation.from),
       toElement: this.ref(relation.to),
       data: relation.dataIds.map((d) => this.ref(d)),
+      documents: this.documentsMentioning('relation', id),
     });
   }
 
@@ -253,7 +261,15 @@ export class ModelView {
       relations: threads,
       flows: this.model.flows.map((f) => ({ id: f.id, name: f.name, steps: f.steps.length })),
       diagrams: this.model.diagrams.map(diagramEntry),
-      counts: { elements: this.model.elements.length, byKind, relations: this.model.relations.length, flows: this.model.flows.length, diagrams: this.model.diagrams.length },
+      documents: this.model.documents.map((d) => pruned({ id: d.id, name: d.name, summary: d.summary, parent: d.parent, blocks: d.blocks.length })),
+      counts: {
+        elements: this.model.elements.length,
+        byKind,
+        relations: this.model.relations.length,
+        flows: this.model.flows.length,
+        diagrams: this.model.diagrams.length,
+        documents: this.model.documents.length,
+      },
     });
   }
 
@@ -359,6 +375,18 @@ export class ModelView {
             ['shapes', `${texts} ${diagram.connectors.map((c) => c.label).join(' ')}`, 2],
           ],
           () => ({ type: 'diagram', ...diagramEntry(diagram) }),
+        );
+      }
+      for (const doc of this.model.documents) {
+        consider(
+          doc.name,
+          [
+            ['name', doc.name, 10],
+            ['id', doc.id, 6],
+            ['summary', doc.summary, 3],
+            ['text', doc.blocks.map((b) => b.md ?? b.embed?.caption ?? '').join('\n'), 2],
+          ],
+          () => ({ type: 'document', ...pruned({ id: doc.id, name: doc.name, summary: doc.summary, blocks: doc.blocks.length }) }),
         );
       }
     }

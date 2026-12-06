@@ -19,7 +19,7 @@ const FORMATS: { id: Format; label: string; detail: string }[] = [
   { id: 'svg', label: 'SVG', detail: 'Vector image of the canvas' },
 ];
 
-const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', data: 'Data', flows: 'Flows', diagrams: 'Diagrams' };
+const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', data: 'Data', flows: 'Flows', diagrams: 'Diagrams', docs: 'Docs' };
 
 export function ExportDialog() {
   const scopeId = useStore((s) => s.scopeId);
@@ -90,7 +90,8 @@ export function ExportDialog() {
         <fieldset className="field-group">
           <legend>Format</legend>
           <div className="format-grid">
-            {FORMATS.map((f) => (
+            {/* Docs have no canvas to capture; a document exports from its own view. */}
+            {FORMATS.filter((f) => perspective !== 'docs' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
               <label key={f.id} className={cx('format', format === f.id && 'is-active')}>
                 <input type="radio" name="format" value={f.id} checked={format === f.id} onChange={() => setFormat(f.id)} />
                 <span className="format-label">{f.label}</span>

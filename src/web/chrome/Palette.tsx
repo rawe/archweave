@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CircleQuestionMark, Download, FileCheck, FileCode, LayoutGrid, Maximize, Moon, Plus, Rows3, Undo2, Workflow, Network, Braces, Text, Shapes, PenTool } from 'lucide-react';
+import { CircleQuestionMark, Download, FileCheck, FileCode, FileText, LayoutGrid, Maximize, Moon, Plus, Rows3, Undo2, Workflow, Network, Braces, Text, Shapes, PenTool } from 'lucide-react';
 import { fuzzyScore } from '../lib/fuzzy.ts';
 import { cx } from '../lib/dom.ts';
 import { MOD } from '../lib/format.ts';
@@ -73,7 +73,8 @@ export function Palette() {
       cmd('data', 'Go to Data', <Braces {...ICON} />, () => setPerspective('data'), '2'),
       cmd('flows', 'Go to Flows', <Rows3 {...ICON} />, () => setPerspective('flows'), '3'),
       cmd('diagrams', 'Go to Diagrams', <Shapes {...ICON} />, () => setPerspective('diagrams'), '4'),
-      ...(perspective === 'diagrams' ? [] : [cmd('new', perspective === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
+      cmd('docs', 'Go to Docs', <FileText {...ICON} />, () => setPerspective('docs'), '5'),
+      ...(perspective === 'diagrams' || perspective === 'docs' ? [] : [cmd('new', perspective === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
       cmd('new-diagram', 'New diagram', <Plus {...ICON} />, () => {
         setPerspective('diagrams');
         setTimeout(askNewDiagram, 30);

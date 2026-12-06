@@ -1,5 +1,5 @@
 /** Connects the store to the server and to the address bar. Called once from main. */
-import type { Perspective, UiState } from '../../shared/model.ts';
+import { type Perspective, PERSPECTIVES, type UiState } from '../../shared/model.ts';
 import { api, subscribe } from '../api.ts';
 import { refreshStale } from './codeLinks.ts';
 import { NavHistory, restorable, type NavSelection } from './navHistory.ts';
@@ -36,6 +36,20 @@ export function bootstrap(): () => void {
   let uiTimer: ReturnType<typeof setTimeout> | undefined;
   let lastUi = '';
   let sessionSettled = false;
+  // With several tabs open, the one the human last used speaks for them: it claims the report on focus,
+  // click or key, and the others stay quiet until they are used again.
+  let active = true;
+  const tabId = Math.random().toString(36).slice(2);
+  const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('archweave-ui') : undefined;
+  tabs?.addEventListener('message', (event: MessageEvent<{ claim?: string }>) => {
+    if (event.data?.claim && event.data.claim !== tabId) active = false;
+  });
+  const claim = () => {
+    if (active) return;
+    active = true;
+    tabs?.postMessage({ claim: tabId });
+    if (sessionSettled) reportUi();
+  };
   const reportUi = () => {
     clearTimeout(uiTimer);
     const ui = uiStateOf(getState());
@@ -50,7 +64,7 @@ export function bootstrap(): () => void {
       setState({ repo: session.repo ?? { name: '' } });
       if (!fromHash && session.ui) {
         const ui = session.ui;
-        setState({ perspective: ui.perspective ?? 'structure', scopeId: ui.scopeId, flowId: ui.flowId, diagramId: ui.diagramId });
+        setState({ perspective: ui.perspective ?? 'structure', scopeId: ui.scopeId, flowId: ui.flowId, diagramId: ui.diagramId, docId: ui.docId });
       }
     })
     .catch(() => undefined)
@@ -68,6 +82,15 @@ export function bootstrap(): () => void {
       setState({ journal: merged, agentEverSeen: getState().agentEverSeen || merged.some((e) => e.actor === 'agent') });
     })
     .catch(() => undefined);
+
+  tabs?.postMessage({ claim: tabId });
+  const onFocus = () => {
+    if (!active) claim();
+    else if (sessionSettled) reportUi();
+  };
+  window.addEventListener('focus', onFocus);
+  window.addEventListener('pointerdown', claim, true);
+  window.addEventListener('keydown', claim, true);
 
   refreshStale();
   // Code changes in the editor, not here: look again whenever the human comes back to the page.
@@ -87,14 +110,14 @@ export function bootstrap(): () => void {
     focus: handleFocusRequest,
     status: (connection) => {
       setState({ connection });
-      if (connection === 'live' && sessionSettled) reportUi();
+      if (connection === 'live' && sessionSettled && active) reportUi();
     },
   });
 
   const unsubscribeUi = useStore.subscribe((s) => {
     const ui = uiStateOf(s);
     const key = JSON.stringify(ui);
-    if (key === lastUi) return;
+    if (key === lastUi || !active) return;
     lastUi = key;
     clearTimeout(uiTimer);
     uiTimer = setTimeout(() => void api.putUi(ui).catch(() => undefined), 150);
@@ -154,6 +177,10 @@ export function bootstrap(): () => void {
     unsubscribeHash();
     window.removeEventListener('popstate', onPop);
     window.removeEventListener('focus', onReturn);
+    window.removeEventListener('focus', onFocus);
+    window.removeEventListener('pointerdown', claim, true);
+    window.removeEventListener('keydown', claim, true);
+    tabs?.close();
     document.removeEventListener('visibilitychange', onReturn);
   };
 }
@@ -164,15 +191,17 @@ function uiStateOf(s: State): UiState {
     scopeId: s.perspective === 'structure' ? s.scopeId : undefined,
     flowId: s.perspective === 'flows' ? s.flowId : undefined,
     diagramId: s.perspective === 'diagrams' ? s.diagramId : undefined,
+    docId: s.perspective === 'docs' ? s.docId : undefined,
     selectedElementIds: s.selection.elementIds,
     selectedRelationIds: s.selection.relationIds,
     selectedShapeIds: s.perspective === 'diagrams' ? s.selectedShapeIds : [],
+    docSelection: s.perspective === 'docs' && s.docId ? s.docSelection : undefined,
   };
 }
 
-/** `to` is `from`, an empty Flows or Diagrams view, with the item that view opens on its own. */
+/** `to` is `from`, an empty Flows, Diagrams or Docs view, with the item that view opens on its own. */
 function opensFirst(from: string, to: string): boolean {
-  return /^#\/(flows|diagrams)$/.test(from) && to.startsWith(`${from}/`);
+  return /^#\/(flows|diagrams|docs)$/.test(from) && to.startsWith(`${from}/`);
 }
 
 function navSelection(s: State): NavSelection {
@@ -189,6 +218,8 @@ function hashOf(s: State): string {
   if (s.perspective === 'structure') return s.scopeId ? `#/structure/${s.scopeId}` : '#/structure';
   if (s.perspective === 'flows') return s.flowId ? `#/flows/${s.flowId}` : '#/flows';
   if (s.perspective === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
+  // A document id may be a path with slashes; encoded, it stays one segment of the address.
+  if (s.perspective === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
   // The focused structure is part of the address, so Back returns to the previous focus.
   const focus = dataFocusId(s);
   return focus ? `#/data/${focus}` : '#/data';
@@ -196,13 +227,14 @@ function hashOf(s: State): string {
 
 function parseHash(hash: string): Partial<State> | null {
   const [perspective, id] = hash.replace(/^#\/?/, '').split('/') as [string, string | undefined];
-  if (!(['structure', 'data', 'flows', 'diagrams'] as string[]).includes(perspective)) return null;
+  if (!(PERSPECTIVES as readonly string[]).includes(perspective)) return null;
   const p = perspective as Perspective;
   return {
     perspective: p,
     scopeId: p === 'structure' && id ? decodeURIComponent(id) : undefined,
     flowId: p === 'flows' && id ? decodeURIComponent(id) : undefined,
     ...(p === 'diagrams' ? { diagramId: id ? decodeURIComponent(id) : undefined } : {}),
+    ...(p === 'docs' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
     ...(p === 'data' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
   };
 }

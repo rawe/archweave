@@ -14,7 +14,7 @@ import { PROMPTS } from '../lib/prompts.ts';
 import { CodeRefs } from './CodeRefs.tsx';
 import { FieldsEditor } from './FieldsEditor.tsx';
 import { GrowingText, InlineText, MarkdownField, Section, Segmented } from './fields.tsx';
-import { Notes, Relations, TouchedData, UsedBy } from './sections.tsx';
+import { Documents, Notes, Relations, TouchedData, UsedBy } from './sections.tsx';
 
 export const STATUS_OPTIONS: { value: Status; label: string }[] = [
   { value: 'planned', label: 'Planned' },
@@ -104,6 +104,7 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
       )}
 
       <Relations el={el} index={index} />
+      <Documents type="element" id={el.id} />
       <Notes el={el} />
       <Footer el={el} index={index} />
 

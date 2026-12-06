@@ -439,6 +439,12 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.pick-group {
+  padding: 8px 8px 3px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+}
+
 .pick-empty {
   padding: 10px;
   color: var(--ink-3);

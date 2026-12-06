@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, FileText, Plus, X } from 'lucide-react';
 import type { Element, Relation, RelationKind } from '../../shared/model.ts';
 import { Picker } from '../chrome/Picker.tsx';
 import { Tip } from '../chrome/primitives.tsx';
-import { commit, navigateToElement, navigateToRelation, useStore } from '../state/store.ts';
+import { commit, navigateToElement, navigateToRelation, openDoc, useStore } from '../state/store.ts';
+import { mentions } from '../../shared/docs/pages.ts';
 import { scopePath, type ModelIndex } from '../state/selectors.ts';
 import { slugify, uniqueId } from '../../shared/model.ts';
 import { cx } from '../lib/dom.ts';
@@ -322,6 +323,32 @@ export function UsedBy({ el, index }: { el: Element; index: ModelIndex }) {
               <KindIcon kind={r.other.kind} size={13} className="rel-kind" />
               <span className="rel-text">
                 <span className="rel-name">{r.other.name}</span> <span className="rel-verb">{r.verb}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+// ─── Documents ──────────────────────────────────────────────────────────────
+
+/** The pages that link to, embed or cite this item; opening one scrolls to the first block that does. */
+export function Documents({ type, id }: { type: 'element' | 'relation' | 'flow' | 'diagram'; id: string }) {
+  const documents = useStore((s) => s.model.documents);
+  const list = mentions(documents).get(`${type}:${id}`) ?? [];
+  if (!list.length) return null;
+  return (
+    <Section label="Documents">
+      <ul className="rel-list">
+        {list.map((m) => (
+          <li key={m.docId} className="rel-row-wrap">
+            <button type="button" className="rel-row" onClick={() => openDoc(m.docId, m.blockIds[0])} title="Open the page at the first mention">
+              <FileText size={13} strokeWidth={1.8} className="rel-kind" aria-hidden />
+              <span className="rel-text">
+                <span className="rel-name">{m.name}</span>{' '}
+                <span className="rel-verb">{m.blockIds.length === 1 ? '1 mention' : `${m.blockIds.length} mentions`}</span>
               </span>
             </button>
           </li>

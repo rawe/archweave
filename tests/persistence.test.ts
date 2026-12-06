@@ -429,10 +429,10 @@ describe('Persistence', () => {
 
     it('keeps an edit that lands while a reload is still reading the files', async () => {
       const { dir, store, persistence, logs } = await seeded();
-      const internals = persistence as unknown as { readDiagramFiles: () => Promise<unknown> };
-      const read = internals.readDiagramFiles.bind(persistence);
+      const internals = (persistence as unknown as { diagrams: { readFiles: () => Promise<unknown> } }).diagrams;
+      const read = internals.readFiles.bind(internals);
       let landed = false;
-      internals.readDiagramFiles = async () => {
+      internals.readFiles = async () => {
         const files = await read();
         if (!landed) store.apply({ elements: [{ id: 'late', kind: 'store', name: 'Late' }] }, 'human');
         landed = true;
@@ -514,9 +514,62 @@ describe('Persistence', () => {
     );
     const { store, logs } = await boot(dir);
     expect(store.currentRevision).toBe(4);
-    const none = { elements: [], relations: [], flows: [], diagrams: [] };
+    const none = { elements: [], relations: [], flows: [], diagrams: [], documents: [] };
     expect(store.journal()).toEqual([{ ...good, created: { ...none, elements: ['a'] }, updated: none, removed: none }]);
     expect(logs.filter((l) => /journal/.test(l))).toHaveLength(5);
     expect(logs.join('\n')).toMatch(/line 2/);
+  });
+
+  describe('documents', () => {
+    it('writes one canonical file per document, reads it back and takes over outside edits', async () => {
+      const dir = tempDir();
+      const first = await boot(dir);
+      first.store.apply({ documents: [{ id: 'guide', name: 'Guide', insertBlocks: [{ blocks: [{ id: 'b-1', md: '# Guide' }, { id: 'b-2', embed: { item: { type: 'flow', id: 'buy' } } }] }] }] }, 'human');
+      await first.persistence.flush();
+      const file = path.join(dir, 'docs', 'guide.json');
+      expect(fs.readFileSync(file, 'utf8')).toBe(
+        `${JSON.stringify({ version: 1, name: 'Guide', blocks: [{ id: 'b-1', md: '# Guide' }, { id: 'b-2', embed: { item: { type: 'flow', id: 'buy' } } }] }, null, 2)}\n`,
+      );
+      expect(readModel(dir).documents).toBeUndefined();
+      await first.persistence.close();
+
+      const second = await boot(dir);
+      expect(second.store.snapshot().model.documents).toEqual(first.store.snapshot().model.documents);
+      fs.writeFileSync(file, JSON.stringify({ name: 'Guide', blocks: [{ id: 'b-1', md: '# Edited by hand' }] }));
+      await waitFor(() => second.store.snapshot().model.documents[0]?.blocks[0]?.md === '# Edited by hand');
+      second.store.apply({ remove: { documents: ['guide'] } }, 'human');
+      await second.persistence.flush();
+      expect(fs.existsSync(file)).toBe(false);
+    });
+
+    it('starts with a document file holding a block without text or embed, filling in an empty text', async () => {
+      const dir = tempDir();
+      fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'docs', 'guide.json'), JSON.stringify({ name: 'Guide', blocks: [{ id: 'b-1', md: 'Hi' }, { id: 'empty' }] }));
+      const { store, logs } = await boot(dir);
+      expect(store.snapshot().model.documents[0]?.blocks).toEqual([{ id: 'b-1', md: 'Hi' }, { id: 'empty', md: '' }]);
+      expect(logs.join('\n')).toMatch(/empty/);
+    });
+
+    it('saves an edit that lands while model.json is being written', async () => {
+      const dir = tempDir();
+      const { store, persistence } = await boot(dir);
+      store.apply({ documents: [{ id: 'guide', name: 'Guide', insertBlocks: [{ blocks: [{ id: 'b-1', md: 'A' }] }] }] }, 'human');
+      await persistence.flush();
+      const write = persistence.writeFile.bind(persistence);
+      let edited = false;
+      persistence.writeFile = async (relative, content) => {
+        if (relative === 'model.json' && !edited) {
+          edited = true;
+          store.apply({ documents: [{ id: 'guide', setBlocks: [{ id: 'b-1', md: 'B' }] }] }, 'human');
+        }
+        return write(relative, content);
+      };
+      store.apply({ documents: [{ id: 'guide', setBlocks: [{ id: 'b-1', md: 'A2' }] }] }, 'human');
+      await persistence.flush();
+      await persistence.flush();
+      expect(edited).toBe(true);
+      expect(JSON.parse(fs.readFileSync(path.join(dir, 'docs', 'guide.json'), 'utf8')).blocks[0].md).toBe('B');
+    });
   });
 });
