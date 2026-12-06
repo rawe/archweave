@@ -9,6 +9,7 @@ import type {
   Perspective,
   Snapshot,
   StaleLink,
+  UiState,
 } from '../../shared/model.ts';
 import { api, ApiError } from '../api.ts';
 import { applyLocal, isLayoutOnly, type PlainChangeSet } from './apply.ts';
@@ -102,6 +103,10 @@ export interface State {
   docId?: string;
   /** The open document's name for the breadcrumb, set by the docs view, which is the only one that knows it. */
   docTitle?: string;
+  /** The selection in the open document (or the block with the caret), reported to the agent. */
+  docSelection?: UiState['docSelection'];
+  /** A block of the open document to scroll to once (a followed link, the agent's focus_ui); bumped with `revealToken`. */
+  docBlockId?: string;
   /** Bumped to ask the active canvas to center on the selection. */
   revealToken: number;
   /** Bumped by a deliberate jump (a link followed, the agent showing something): it gets its own Back entry. */
@@ -396,8 +401,17 @@ export function setPerspective(perspective: Perspective) {
 }
 
 /** Opens a document in the Docs perspective, or the Docs perspective without one. */
-export function openDoc(docId: string | undefined) {
-  set({ perspective: 'docs', docId, selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [] });
+export function openDoc(docId: string | undefined, blockId?: string) {
+  set((s) => ({
+    perspective: 'docs',
+    docId,
+    docBlockId: blockId,
+    docSelection: s.docId === docId ? s.docSelection : undefined,
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    revealToken: s.revealToken + (blockId ? 1 : 0),
+  }));
 }
 
 export function enterScope(scopeId: string | undefined, selectAfter?: string[]) {
@@ -510,6 +524,14 @@ export function handleFocusRequest(req: FocusRequest) {
     markSeen([`diagram:${diagram.id}`]);
     const now = Date.now();
     set((s) => ({ fresh: { ...s.fresh, ...Object.fromEntries(shapeIds.map((id) => [`${diagram.id}/${id}`, now])) } }));
+    toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
+    return;
+  }
+  const doc = req.docId ? model.documents.find((d) => d.id === req.docId) : undefined;
+  if (doc) {
+    const blockId = req.blockId && doc.blocks.some((b) => b.id === req.blockId) ? req.blockId : undefined;
+    openDoc(doc.id, blockId);
+    set((s) => ({ navToken: s.navToken + 1 }));
     toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
     return;
   }
