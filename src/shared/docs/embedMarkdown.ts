@@ -1,0 +1,124 @@
+/**
+ * An embedded item as Markdown, for documents exported as Markdown files. Drawn diagrams become SVG files
+ * beside the document (returned in `assets`, keyed by their path relative to it); everything else is text.
+ * No headings: the document around the embed owns its outline.
+ */
+import { buildScene, renderSvg } from '../diagram/scene.ts';
+import { LIGHT_THEME } from '../diagram/theme.ts';
+import { KIND_LABEL, RELATION_VERB } from '../labels.ts';
+import { cell, codeFence, fieldTable, mermaidFence, oneLine, sequenceDiagram } from '../markdown.ts';
+import type { Element, Model } from '../model.ts';
+import { resolveView } from './embeds.ts';
+import { type ItemRef, missingText } from './refs.ts';
+
+export interface EmbedMarkdownOptions {
+  /** The folder the diagram files go into, relative to the document. Default "assets". */
+  assetDir?: string;
+}
+
+export interface EmbedMarkdown {
+  markdown: string;
+  /** Relative path → file content (SVG text). */
+  assets: Record<string, string>;
+}
+
+export function embedMarkdown(model: Model, ref: ItemRef, view?: string, options: EmbedMarkdownOptions = {}): EmbedMarkdown {
+  const resolved = resolveView(model, ref, view);
+  if (!resolved) return { markdown: `_${missingText(ref)}._`, assets: {} };
+  const byId = new Map(model.elements.map((e) => [e.id, e]));
+  const nameOf = (id: string) => byId.get(id)?.name ?? id;
+  const text = (markdown: string): EmbedMarkdown => ({ markdown: markdown.replace(/\n{3,}/g, '\n\n').trim(), assets: {} });
+
+  if (ref.type === 'diagram') {
+    const diagram = model.diagrams.find((d) => d.id === ref.id)!;
+    const path = `${options.assetDir ?? 'assets'}/${diagram.id}.svg`;
+    const svg = renderSvg(buildScene(diagram, model, LIGHT_THEME), { background: 'white', padding: 24 });
+    return { markdown: `![${diagram.name.replace(/[[\]\\]/g, '\\$&')}](${encodeURI(path)})`, assets: { [path]: svg } };
+  }
+
+  if (ref.type === 'flow') {
+    const flow = model.flows.find((f) => f.id === ref.id)!;
+    if (!flow.steps.length) return text('_No steps yet._');
+    if (resolved === 'sequence') return text(mermaidFence(sequenceDiagram(flow, byId)));
+    return text(
+      flow.steps
+        .map((s, i) => {
+          const data = s.dataIds.map(nameOf);
+          return `${i + 1}. **${nameOf(s.from)} → ${nameOf(s.to)}**: ${oneLine(s.label)}${s.description ? ` — ${oneLine(s.description)}` : ''}${data.length ? ` (data: ${data.join(', ')})` : ''}`;
+        })
+        .join('\n'),
+    );
+  }
+
+  if (ref.type === 'relation') {
+    const rel = model.relations.find((r) => r.id === ref.id)!;
+    const facts = [RELATION_VERB[rel.kind], rel.status !== 'built' ? rel.status : undefined, rel.technology].filter(Boolean);
+    const data = rel.dataIds.map(nameOf);
+    return text(
+      [
+        `**${nameOf(rel.from)} → ${nameOf(rel.to)}**${rel.label ? `: ${oneLine(rel.label)}` : ''}`,
+        facts.join(' · '),
+        rel.description.trim(),
+        data.length ? `Data: ${data.join(', ')}.` : '',
+      ].join('\n\n'),
+    );
+  }
+
+  const el = byId.get(ref.id)!;
+  switch (resolved) {
+    case 'fields':
+      return text(el.fields.length ? fieldTable(el.fields, byId) : '_No fields yet._');
+    case 'example':
+      return text(el.example?.trim() ? codeFence(el.example.trim(), el.format ?? '') : '_No example yet._');
+    case 'children': {
+      const children = model.elements.filter((e) => e.parentId === el.id);
+      if (!children.length) return text(`_${el.name} contains nothing yet._`);
+      return text(['| Name | Kind | Summary |', '| --- | --- | --- |', ...children.map((c) => `| ${cell(c.name)} | ${KIND_LABEL[c.kind]} | ${cell(c.summary)} |`)].join('\n'));
+    }
+    case 'relations': {
+      const rows = relationRows(model, el);
+      if (!rows.length) return text(`_${el.name} has no relations yet._`);
+      return text(
+        ['| Direction | Element | Relation |', '| --- | --- | --- |', ...rows.map((r) => `| ${r.out ? 'Out' : 'In'} | ${cell(r.other.name)} | ${cell(r.text)} |`)].join('\n'),
+      );
+    }
+    default:
+      return text(cardMarkdown(el, byId));
+  }
+}
+
+function cardMarkdown(el: Element, byId: ReadonlyMap<string, Element>): string {
+  const owner = el.parentId ? byId.get(el.parentId) : undefined;
+  const facts =
+    el.kind === 'data'
+      ? [el.format ? `\`${el.format}\`` : undefined, el.status !== 'built' ? el.status : undefined, owner ? `defined in ${owner.name}` : undefined]
+      : [KIND_LABEL[el.kind], el.status !== 'built' ? el.status : undefined, el.technology];
+  const parts = [facts.filter(Boolean).join(' · '), el.summary, el.description.trim()];
+  if (el.kind === 'data') {
+    if (el.fields.length) parts.push(fieldTable(el.fields, byId));
+    if (el.example?.trim()) parts.push(codeFence(el.example.trim(), el.format ?? ''));
+  }
+  return parts.filter(Boolean).join('\n\n');
+}
+
+export interface RelationRow {
+  /** True when the element is the relation's source. */
+  out: boolean;
+  other: Element;
+  /** The verb and the label: "calls · places order". */
+  text: string;
+  relationId: string;
+}
+
+/** The relations of an element, outgoing first, each with its other end; shared by the Markdown and the web view. */
+export function relationRows(model: Pick<Model, 'elements' | 'relations'>, el: Element): RelationRow[] {
+  const byId = new Map(model.elements.map((e) => [e.id, e]));
+  const row = (out: boolean, r: Model['relations'][number]): RelationRow | undefined => {
+    const other = byId.get(out ? r.to : r.from);
+    return other && { out, other, text: [RELATION_VERB[r.kind], r.label].filter(Boolean).join(' · '), relationId: r.id };
+  };
+  return [
+    ...model.relations.filter((r) => r.from === el.id).map((r) => row(true, r)),
+    ...model.relations.filter((r) => r.to === el.id && r.from !== el.id).map((r) => row(false, r)),
+  ].filter((r) => !!r);
+}
