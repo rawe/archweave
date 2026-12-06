@@ -82,7 +82,7 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
  * this text (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so the
  * essentials come first and the guides stay behind `get_guide`.
  */
-export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository you are working in: a model of elements, relations, data structures and flows linked to the code, plus diagrams drawn beside it. A developer sees and edits the same model in a browser. Read \`get_guide\` (topic "modeling") before your first change to the model, and \`get_guide\` with topic "diagrams" before drawing or changing a diagram. What follows is only a summary.
+export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository you are working in: a model of elements, relations, data structures and flows linked to the code, plus diagrams drawn beside it. A developer sees and edits the same model in a browser. Read \`get_guide\` (topic "modeling") before your first change to the model, \`get_guide\` with topic "diagrams" before drawing or changing a diagram, and topic "documents" before writing or editing a document. What follows is only a summary.
 
 ## Which tool when
 - The human says "this", "here", "the selected" or refers to what they see: \`get_context\` first. It returns their view, the selection in full, open notes and what they changed since you last looked.
@@ -90,6 +90,7 @@ export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository 
 - Changing the model or a diagram: \`apply_changes\`, one coherent step per call with a \`summary\` the human reads in the activity feed. \`dryRun: true\` checks without applying.
 - After changing code: \`find_by_code\` with the touched paths, then \`check_code_links\` with \`repair: true\`, then update the affected elements.
 - Diagrams: read one with \`get_element\` (an outline with lints), draw with \`diagrams\` in \`apply_changes\` (leave positions out; the server arranges), look at it with \`render_diagram\` when your client shows images.
+- Documents (pages of prose with links and embeds): read with \`get_document\`, edit with \`documents\` in \`apply_changes\`. When the human selected text in one, \`get_context\` returns it as \`docSelection\`; change exactly that with \`replaceText\`.
 - Pointing at something while you explain it: \`focus_ui\`.
 - History: \`get_changes\`. Documentation: \`export\`.
 
@@ -195,4 +196,53 @@ Seeding from elements and adding a note:
 \`\`\`
 `;
 
-export const GUIDE_TOPICS = { modeling: GUIDE, diagrams: DIAGRAMS_GUIDE } as const;
+/** The documents guide: `get_guide` with topic "documents". */
+export const DOCUMENTS_GUIDE = `# Writing documents in ArchWeave
+
+A document is a page of prose about the architecture: an overview, a design note, an onboarding guide. Pages live in a tree (\`parent\`, \`order\`). The human writes them in a block editor in the Docs perspective; you read and edit the same pages through \`get_document\`, \`get_context\` and \`apply_changes\`.
+
+## The block list
+A document's body is a list of blocks, each with a stable \`id\`:
+- a text block: \`md\`, exactly one top-level Markdown block (a paragraph, a heading, a whole list, a quote, a code block, a divider);
+- an embed: \`embed: {item: {type, id}, view?, caption?}\`, a live view of a model item. Types and views: \`diagram\` (\`image\`), \`flow\` (\`sequence\`, \`steps\`), \`relation\` (\`card\`), \`element\` (a data structure: \`fields\`, \`example\`, \`card\`; others: \`card\`, \`children\`, \`relations\`). Leave \`view\` out for the first.
+Any block may carry \`sources\`: [{type, id}], the model items the text is about. They show as chips beside the block, and the block appears under "Documents" for those items.
+
+Block ids are how patches address text. Get them from \`get_document\` (blocks and the whole body as Markdown) or from \`get_context\` (the open page and the human's selection).
+
+## Links
+Link to the model inside text: \`[the order service](archweave:element/order-service)\`. Also \`flow/<id>\`, \`diagram/<id>\`, \`relation/<id>\` and \`doc/<id>\` for another page. Pages that link to a document list under its "Linked from". Never invent ids; \`search\` first.
+
+## Editing
+Use the smallest patch that does the job; the human may be typing in the same page.
+- \`replaceText: [{block, find, replace, occurrence?}]\`: change words inside one block. The way to edit what the human selected.
+- \`setBlocks: [{id, md, expect}]\`: rewrite a whole block. Pass the \`md\` you read as \`expect\`; if the human changed it since, nothing is applied and the error shows the block as it reads now.
+- \`insertBlocks: [{after, blocks: [{md}, {embed: …}]}]\`: \`after\` a block id, \`null\` for the top, left out for the end. A text with several Markdown blocks is split into several blocks.
+- \`removeBlocks\`, \`moveBlocks: [{id, after}]\`.
+- \`markdown\`: replace the whole body. Unchanged blocks keep their ids and sources. Use it to create a page, not to edit one the human works in.
+An embed written in Markdown is a paragraph of its own: \`![Checkout as steps](archweave:flow/checkout?view=steps)\`.
+
+## Editing what the human selected
+When the human selects text and asks you to change it, \`get_context\` returns:
+\`\`\`json
+{"docSelection": {"blockId": "b-k3x9q1", "block": "The order service **stores** orders. It stores them in Postgres.",
+  "text": "stores", "markdown": "stores", "occurrence": 2, "matches": 2, "before": "…It ", "after": " them in Postgres."}}
+\`\`\`
+Send exactly:
+\`\`\`json
+{"summary": "Tighten wording", "documents": [{"id": "checkout-guide",
+  "replaceText": [{"block": "b-k3x9q1", "find": "stores", "replace": "keeps", "occurrence": 2}]}]}
+\`\`\`
+\`find\` is \`docSelection.markdown\` (the selection as written, with its Markdown marks), not \`text\`. When the text no longer matches (the human kept typing), nothing is applied and the error quotes the block: call \`get_context\` or \`get_document\` again and decide anew. Never retry with a guess.
+
+## Creating a page
+\`\`\`json
+{"summary": "Checkout guide", "documents": [{"id": "checkout-guide", "name": "Checkout guide", "parent": "overview",
+  "markdown": "The [checkout flow](archweave:flow/checkout) turns a cart into an order.\\n\\n![](archweave:flow/checkout?view=sequence)\\n\\n## Payment\\n\\nPayments go through [Stripe](archweave:element/stripe)."}]}
+\`\`\`
+Then add \`sources\` with \`setBlocks\` where a paragraph describes a specific element.
+
+## Style
+Write for a person: short paragraphs, headings that say what follows, links on the first mention of a model item. Prefer an embed to describing a diagram in words. Keep the text truthful to the model; when the model changes, update the prose that describes it.
+`;
+
+export const GUIDE_TOPICS = { modeling: GUIDE, diagrams: DIAGRAMS_GUIDE, documents: DOCUMENTS_GUIDE } as const;

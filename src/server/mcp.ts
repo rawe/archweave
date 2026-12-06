@@ -9,6 +9,8 @@ import { type ChangeResult, ChangeSet, CODE_EXPECTED_KINDS, type CodeRef, type D
 import { ancestorsOf, descendantsOf, projectStructure } from '../shared/projection.ts';
 import { prepareChanges } from './arrange.ts';
 import { diagramOutline, diagramSelection } from './diagramViews.ts';
+import { docContext, documentDetail, documentEntry } from './docViews.ts';
+import { pageMarkdown } from '../shared/docs/pageExport.ts';
 import { EXPORT_FORMATS, exportModel } from './export.ts';
 import { GUIDE_TOPICS, INSTRUCTIONS } from './guide.ts';
 import { renderDiagramPng } from './render.ts';
@@ -89,8 +91,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Guide',
       description:
-        'Returns a guide. Topic "modeling" (the default): how to structure the model in levels, name things, link code, model data structures and flows, and work with the human; read it once before your first change to the model. Topic "diagrams": what a diagram is, the workflow, the shape and connector vocabulary, composition conventions and examples; read it once before drawing or changing a diagram.',
-      inputSchema: { topic: z.enum(['modeling', 'diagrams']).optional().describe('Default "modeling".') },
+        'Returns a guide. Topic "modeling" (the default): how to structure the model in levels, name things, link code, model data structures and flows, and work with the human; read it once before your first change to the model. Topic "diagrams": what a diagram is, the workflow, the shape and connector vocabulary, composition conventions and examples; read it once before drawing or changing a diagram. Topic "documents": pages of blocks, links into the model, embeds, sources, and how to edit the text the human selected; read it once before writing or editing a document.',
+      inputSchema: { topic: z.enum(['modeling', 'diagrams', 'documents']).optional().describe('Default "modeling".') },
       annotations: readOnly,
     },
     async ({ topic }) => ok(GUIDE_TOPICS[topic ?? 'modeling']),
@@ -101,7 +103,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'What the human is looking at',
       description:
-        'Returns what the human is doing in ArchWeave right now: the perspective and scope they are viewing (with breadcrumb), what is visible there (in the structure perspective: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in the data perspective: `dataView`, either the catalog of all structures by owner or the focused structure with its fields, the structures it references and that reference it, and the elements using it by verb; in the diagrams perspective: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open), the selected elements and relations expanded in full (in the diagrams perspective also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data), open notes across the model, the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
+        'Returns what the human is doing in ArchWeave right now: the perspective and scope they are viewing (with breadcrumb), what is visible there (in the structure perspective: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in the data perspective: `dataView`, either the catalog of all structures by owner or the focused structure with its fields, the structures it references and that reference it, and the elements using it by verb; in the diagrams perspective: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in the docs perspective: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence}]}]`), the selected elements and relations expanded in full (in the diagrams perspective also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data), open notes across the model, the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
       annotations: { ...readOnly, idempotentHint: false },
     },
     async () => {
@@ -118,7 +120,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
       const humanChanges = recentHumanChanges(store.journal({ since: session.agentCursor, actor: 'human' }));
       const staleCount = (await stale.check(snapshot.model)).length;
       session.advanceAgentCursor(snapshot.revision);
-      const nothingSelected = !selectedElements.length && !selectedRelations.length && !drawn?.shapes.length && !drawn?.connectors.length;
+      const nothingSelected = !selectedElements.length && !selectedRelations.length && !drawn?.shapes.length && !drawn?.connectors.length && !(ui.perspective === 'docs' && ui.docSelection);
       const browserConnected = session.browserCount > 0;
       const uiHint = browserConnected
         ? undefined
@@ -134,6 +136,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
           scope: scope ? compact(scope) : ui.scopeId ? { id: ui.scopeId, missing: true } : 'top level',
           breadcrumb: scope ? [...ancestorsOf(scope.id, v.byId), scope].map((e) => ({ id: e.id, name: e.name })) : [],
           ...(ui.perspective === 'docs' && ui.docId ? { docId: ui.docId } : {}),
+          ...(ui.perspective === 'docs' ? docContext(snapshot.model, ui) : {}),
           ...(flow ? { flow: { id: flow.id, name: flow.name, summary: flow.summary || undefined, steps: flow.steps.map((s, i) => ({ step: i + 1, from: s.from, to: s.to, label: s.label, dataIds: s.dataIds.length ? s.dataIds : undefined })) } } : {}),
           ...visibleIn(v, ui, scope?.id),
         },
@@ -152,7 +155,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Model outline',
       description:
-        'Returns an outline of the architecture: nested elements as {id, kind, name, summary, status, childCount, dataCount, children} starting at the top level or at `scopeId`, `depth` levels deep. `childCount` counts non-data children and `dataCount` the data structures an element owns; `children` is present only above the depth limit, so call again with a deeper `scopeId` or `depth` to expand. `relations` shows connectivity at the level returned: a single relation between two listed elements appears as itself (with `id`); relations between their descendants are lifted to the listed ancestors and merged into threads {from, to, count, relationIds (at most 10), kinds}. With `scopeId`, connections to elements outside the scope are lifted to outside `neighbors`, as on the diagram. `counts` covers the whole model, per kind including data. Data structures are left out of the outline unless `includeData` is true. `diagrams` lists every diagram as {id, name, summary, shapes} (shape count); read one with get_element.',
+        'Returns an outline of the architecture: nested elements as {id, kind, name, summary, status, childCount, dataCount, children} starting at the top level or at `scopeId`, `depth` levels deep. `childCount` counts non-data children and `dataCount` the data structures an element owns; `children` is present only above the depth limit, so call again with a deeper `scopeId` or `depth` to expand. `relations` shows connectivity at the level returned: a single relation between two listed elements appears as itself (with `id`); relations between their descendants are lifted to the listed ancestors and merged into threads {from, to, count, relationIds (at most 10), kinds}. With `scopeId`, connections to elements outside the scope are lifted to outside `neighbors`, as on the diagram. `counts` covers the whole model, per kind including data. Data structures are left out of the outline unless `includeData` is true. `diagrams` lists every diagram as {id, name, summary, shapes} (shape count); read one with get_element. `documents` lists every document (page) as {id, name, summary, parent, blocks}; read one with get_document.',
       inputSchema: {
         scopeId: Id.optional().describe('Element whose inside to outline. Omit for the whole system.'),
         depth: z.number().int().min(1).max(10).optional().describe('Levels of nesting to include. Default 2.'),
@@ -173,14 +176,15 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Element in full',
       description:
-        'Returns one element in full: all fields, code refs, notes, parent chain, children, relations in and out (with the other end\'s name), flows it takes part in, the data it touches (for a data structure: who uses it and which fields reference it), and the `diagrams` that show it. Also accepts a relation id, a flow id or a diagram id. A diagram comes as an outline: `direction`, `counts`, `shapes` nested in their groups (each with `label`, what it shows; `text` only when its own text replaces a linked name; `detail`; `link` {type, id, name, and for elements kind and status}; the style properties set on it; `at: [x, y, w, h]`), `connectors` with the properties set on them, and `lints`, the problems a reviewer would see.',
+        'Returns one element in full: all fields, code refs, notes, parent chain, children, relations in and out (with the other end\'s name), flows it takes part in, the data it touches (for a data structure: who uses it and which fields reference it), the `diagrams` that show it, and the `documents` that mention it (with the block ids). Also accepts a relation id, a flow id or a diagram id. A diagram comes as an outline: `direction`, `counts`, `shapes` nested in their groups (each with `label`, what it shows; `text` only when its own text replaces a linked name; `detail`; `link` {type, id, name, and for elements kind and status}; the style properties set on it; `at: [x, y, w, h]`), `connectors` with the properties set on them, and `lints`, the problems a reviewer would see.',
       inputSchema: { id: z.string().min(1).describe('Element, relation, flow or diagram id.') },
       annotations: readOnly,
     },
     async ({ id }) => {
       const v = view();
       const diagram = v.model.diagrams.find((d) => d.id === id);
-      const found = v.expandElement(id) ?? v.expandRelation(id) ?? flowDetail(v, id) ?? (diagram && diagramOutline(v.model, diagram));
+      const doc = v.model.documents.find((d) => d.id === id);
+      const found = v.expandElement(id) ?? v.expandRelation(id) ?? flowDetail(v, id) ?? (diagram && diagramOutline(v.model, diagram)) ?? (doc && documentDetail(v.model, doc));
       if (!found) {
         throw new Error(`No element, relation, flow or diagram \`${id}\`.${didYouMean(id, [...v.byId.values(), ...v.relationsById.values(), ...v.flowsById.values(), ...v.model.diagrams])}`);
       }
@@ -189,11 +193,29 @@ export function createMcpServer(deps: McpDeps): McpServer {
   );
 
   server.registerTool(
+    'get_document',
+    {
+      title: 'Document in full',
+      description:
+        'Returns one document (page): {id, name, summary, parent, children, blocks: [{id, md | embed, sources}], markdown (the whole body, embeds as `![caption](archweave:<type>/<id>?view=…)` lines), linkedFrom (documents linking here, with block ids), lints (links, embeds and sources whose target is gone)}. Block ids are what apply_changes `documents` patches address. Without `id`, lists every document.',
+      inputSchema: { id: Id.optional().describe('Document id. Omit to list the documents.') },
+      annotations: readOnly,
+    },
+    async ({ id }) => {
+      const { model } = store.snapshot();
+      if (!id) return ok({ documents: model.documents.map(documentEntry) });
+      const doc = model.documents.find((d) => d.id === id);
+      if (!doc) throw new Error(`Unknown document \`${id}\`.${didYouMean(id, model.documents)}`);
+      return ok(documentDetail(model, doc));
+    },
+  );
+
+  server.registerTool(
     'search',
     {
       title: 'Search the model',
       description:
-        'Finds elements whose name, id, summary, description, tags, technology, field names or code paths contain all words of `query`, and diagrams whose name, id, summary or shape and connector texts do. Returns compact elements and diagrams ({type: "diagram", id, name, summary, shapes}), best matches first, each with where it matched. With `kinds`, only elements of those kinds.',
+        'Finds elements whose name, id, summary, description, tags, technology, field names or code paths contain all words of `query`, diagrams whose name, id, summary or shape and connector texts do, and documents whose name, id, summary or text do. Returns compact elements, diagrams ({type: "diagram", id, name, summary, shapes}) and documents ({type: "document", id, name, summary, blocks}), best matches first, each with where it matched. With `kinds`, only elements of those kinds.',
       inputSchema: {
         query: z.string().min(1).describe('Words to look for, e.g. "order payload" or "src/billing".'),
         kinds: z.array(ElementKind).optional().describe('Only these element kinds.'),
@@ -283,7 +305,14 @@ Diagrams (read get_guide with topic "diagrams" first for the vocabulary and conv
 - \`diagrams\`: upserts by \`id\`; a new diagram needs \`name\`. \`shapes\` / \`connectors\` are full lists replacing the stored ones; \`setShapes\` / \`setConnectors\` upsert single entries by id (only given properties change, \`null\` clears one); \`removeShapes\` / \`removeConnectors\` take ids. \`remove.diagrams\` deletes diagrams.
 - Leave out \`x\`, \`y\`, \`w\`, \`h\`: shapes are sized to their text and arranged by the server. \`arrange\`: "new" (default) places only shapes without a position, "all" arranges every shape afresh (only when the human asks).
 - \`seed\`: element ids to draw: a linked shape per element not on the diagram yet (shape id = element id) and a connector per pair of drawn shapes the model relates, relations lifted to the nearest drawn ancestor of each end.
-- The reply lists \`diagrams: [{id, lints}]\` for each diagram created or updated: fix what the lints name.`,
+- The reply lists \`diagrams: [{id, lints}]\` for each diagram created or updated: fix what the lints name.
+
+Documents (read get_guide with topic "documents" first):
+- \`documents\`: upserts by \`id\`; a new document needs \`name\`; \`{ name, markdown }\` creates one from Markdown. \`parent\` (null: top level) and \`order\` place it in the page tree. \`remove.documents\` deletes; child pages move up.
+- A document is a list of blocks, each one top-level Markdown block (\`md\`) or an embed (\`embed: {item: {type, id}, view?, caption?}\`), with optional \`sources\` ([{type, id}]). Block ids come from get_document or get_context.
+- \`markdown\` replaces the body (unchanged blocks keep their ids); \`setBlocks\` [{id, md? | embed?, sources?, expect?}] (expect: the md you read; when the block changed since, nothing is applied); \`insertBlocks\` [{after?: blockId | null, blocks: [{md? | embed?, sources?}]}]; \`removeBlocks\`; \`moveBlocks\` [{id, after}]; \`replaceText\` [{block, find, replace, occurrence?}]. Order: markdown, remove, set, replaceText, insert, move.
+- \`replaceText\` is how you edit what the human selected: \`find\` is \`docSelection.markdown\`, \`occurrence\` its \`occurrence\`. Not found, or found several times without \`occurrence\`: nothing is applied and the error shows the block as it reads now. Never retry with a guess; read it again.
+- Links: \`[text](archweave:element/<id>)\`, also flow, diagram, relation, \`doc/<id>\`. An embed written in \`markdown\` is a paragraph of its own: \`![caption](archweave:flow/<id>?view=steps)\`.`,
       inputSchema: ChangeSet.extend({
         summary: z.string().min(1).max(200).describe('One line for the activity feed.'),
         dryRun: z.boolean().optional().describe('Validate and report what would change without applying it.'),
@@ -373,7 +402,7 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
     {
       title: 'Show something to the human',
       description:
-        'Asks the browser to navigate to and highlight these elements, optionally in a given perspective, scope or flow, or to open a diagram and highlight shapes and connectors on it, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
+        'Asks the browser to navigate to and highlight these elements, optionally in a given perspective, scope or flow, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to a block of it, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
       inputSchema: {
         elementIds: z.array(Id).default([]).describe('Elements to highlight. May be empty when only navigating.'),
         perspective: Perspective.optional().describe('structure, data, flows, diagrams or docs. Omit to let the browser choose; with `diagramId` it is diagrams.'),
@@ -381,11 +410,13 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
         flowId: Id.optional().describe('Flow to open in the flows perspective.'),
         diagramId: Id.optional().describe('Diagram to open in the diagrams perspective.'),
         shapeIds: z.array(Id).optional().describe('Shapes and connectors of `diagramId` to highlight.'),
+        docId: Id.optional().describe('Document to open in the docs perspective.'),
+        blockId: z.string().optional().describe('Block of `docId` to scroll to and highlight.'),
         message: z.string().max(280).optional().describe('One short sentence shown to the human.'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ elementIds, perspective, scopeId, flowId, diagramId, shapeIds, message }) => {
+    async ({ elementIds, perspective, scopeId, flowId, diagramId, shapeIds, docId, blockId, message }) => {
       const v = view();
       const problems: string[] = [];
       for (const id of [...elementIds, ...(scopeId ? [scopeId] : [])]) {
@@ -393,6 +424,10 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
       }
       if (flowId && !v.flowsById.has(flowId)) problems.push(`unknown flow \`${flowId}\`.${didYouMean(flowId, v.flowsById.values())}`);
       problems.push(...diagramFocusProblems(v.model.diagrams, diagramId, shapeIds, perspective));
+      const focusDoc = docId ? v.model.documents.find((d) => d.id === docId) : undefined;
+      if (docId && !focusDoc) problems.push(`unknown document \`${docId}\`.${didYouMean(docId, v.model.documents)}`);
+      if (blockId && !docId) problems.push('`blockId` needs `docId`, the document it is in.');
+      if (focusDoc && blockId && !focusDoc.blocks.some((b) => b.id === blockId)) problems.push(`document \`${docId}\`: unknown block \`${blockId}\`.`);
       if (problems.length) throw new Error(problems.join('\n'));
       const request: FocusRequest = {
         elementIds,
@@ -401,6 +436,8 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
         ...(flowId ? { flowId } : {}),
         ...(diagramId ? { diagramId } : {}),
         ...(shapeIds?.length ? { shapeIds } : {}),
+        ...(docId ? { docId, perspective: 'docs' as const } : {}),
+        ...(blockId ? { blockId } : {}),
         ...(message ? { message } : {}),
       };
       session.publish({ event: 'focus', data: request });
@@ -445,15 +482,21 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
     {
       title: 'Export documentation',
       description:
-        'Returns the model as text: "markdown" is an architecture document (overview and per-scope Mermaid diagrams with element entries, data structures with field tables, flows as sequence diagrams); "mermaid" is just the diagrams; "json" is the raw model and layout. `scope` limits markdown and mermaid to one subtree.',
+        'Returns the model as text: "markdown" is an architecture document (overview and per-scope Mermaid diagrams with element entries, data structures with field tables, flows as sequence diagrams); "mermaid" is just the diagrams; "json" is the raw model and layout. `scope` limits markdown and mermaid to one subtree. With `document`, returns that document as Markdown instead, embeds resolved to text (flows as Mermaid, data structures as field tables; drawn diagrams as image references to SVG files the browser export writes beside it), links to other documents as relative .md paths, and a "Sources" appendix.',
       inputSchema: {
         format: z.enum(EXPORT_FORMATS),
         scope: Id.optional().describe('Element id whose subtree to export.'),
+        document: Id.optional().describe('A document id: export that document as Markdown (`format` is then ignored).'),
       },
       annotations: readOnly,
     },
-    async ({ format, scope }) => {
+    async ({ format, scope, document }) => {
       const { model, layout } = store.snapshot();
+      if (document) {
+        const doc = model.documents.find((d) => d.id === document);
+        if (!doc) throw new Error(`Unknown document \`${document}\`.${didYouMean(document, model.documents)}`);
+        return ok(pageMarkdown(model, doc).markdown);
+      }
       if (scope && !model.elements.some((e) => e.id === scope)) throw new Error(`Unknown element \`${scope}\`.${didYouMean(scope, model.elements)}`);
       return ok(exportModel(model, layout, { format, scopeId: scope }).content);
     },
@@ -557,5 +600,6 @@ function flowDetail(v: ModelView, id: string): Record<string, unknown> | undefin
       ...(s.dataIds.length ? { data: s.dataIds.map((d) => v.ref(d)) } : {}),
       ...(s.codeRefs.length ? { codeRefs: s.codeRefs } : {}),
     })),
+    ...(v.documentsMentioning('flow', id).length ? { documents: v.documentsMentioning('flow', id) } : {}),
   };
 }

@@ -107,6 +107,7 @@ describe('get_model', () => {
       relations: 7,
       flows: 0,
       diagrams: 0,
+      documents: 0,
     });
     const api = outline.elements.find((e: any) => e.id === 'api');
     expect(api).toMatchObject({ childCount: 2, dataCount: 1 });

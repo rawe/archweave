@@ -36,6 +36,20 @@ export function bootstrap(): () => void {
   let uiTimer: ReturnType<typeof setTimeout> | undefined;
   let lastUi = '';
   let sessionSettled = false;
+  // With several tabs open, the one the human last used speaks for them: it claims the report on focus,
+  // click or key, and the others stay quiet until they are used again.
+  let active = true;
+  const tabId = Math.random().toString(36).slice(2);
+  const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('archweave-ui') : undefined;
+  tabs?.addEventListener('message', (event: MessageEvent<{ claim?: string }>) => {
+    if (event.data?.claim && event.data.claim !== tabId) active = false;
+  });
+  const claim = () => {
+    if (active) return;
+    active = true;
+    tabs?.postMessage({ claim: tabId });
+    if (sessionSettled) reportUi();
+  };
   const reportUi = () => {
     clearTimeout(uiTimer);
     const ui = uiStateOf(getState());
@@ -69,6 +83,15 @@ export function bootstrap(): () => void {
     })
     .catch(() => undefined);
 
+  tabs?.postMessage({ claim: tabId });
+  const onFocus = () => {
+    if (!active) claim();
+    else if (sessionSettled) reportUi();
+  };
+  window.addEventListener('focus', onFocus);
+  window.addEventListener('pointerdown', claim, true);
+  window.addEventListener('keydown', claim, true);
+
   refreshStale();
   // Code changes in the editor, not here: look again whenever the human comes back to the page.
   const onReturn = () => document.visibilityState === 'visible' && refreshStale(150);
@@ -87,14 +110,14 @@ export function bootstrap(): () => void {
     focus: handleFocusRequest,
     status: (connection) => {
       setState({ connection });
-      if (connection === 'live' && sessionSettled) reportUi();
+      if (connection === 'live' && sessionSettled && active) reportUi();
     },
   });
 
   const unsubscribeUi = useStore.subscribe((s) => {
     const ui = uiStateOf(s);
     const key = JSON.stringify(ui);
-    if (key === lastUi) return;
+    if (key === lastUi || !active) return;
     lastUi = key;
     clearTimeout(uiTimer);
     uiTimer = setTimeout(() => void api.putUi(ui).catch(() => undefined), 150);
@@ -154,6 +177,10 @@ export function bootstrap(): () => void {
     unsubscribeHash();
     window.removeEventListener('popstate', onPop);
     window.removeEventListener('focus', onReturn);
+    window.removeEventListener('focus', onFocus);
+    window.removeEventListener('pointerdown', claim, true);
+    window.removeEventListener('keydown', claim, true);
+    tabs?.close();
     document.removeEventListener('visibilitychange', onReturn);
   };
 }
@@ -168,6 +195,7 @@ function uiStateOf(s: State): UiState {
     selectedElementIds: s.selection.elementIds,
     selectedRelationIds: s.selection.relationIds,
     selectedShapeIds: s.perspective === 'diagrams' ? s.selectedShapeIds : [],
+    docSelection: s.perspective === 'docs' && s.docId ? s.docSelection : undefined,
   };
 }
 
