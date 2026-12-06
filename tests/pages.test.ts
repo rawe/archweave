@@ -160,6 +160,15 @@ describe('the conflict rules', () => {
     expect(apply({ replaceText: [{ block: 'b-flow', find: 'x', replace: 'y' }] }).errors[0]).toMatch(/this block is an embed/);
   });
 
+  it('replaceText: with expect, a block that changed since it was read is not touched', () => {
+    // The human selected the second "order service"; someone added a third before it since.
+    const read = doc.blocks[1]!.md!;
+    const changed = applyDocumentPatch(doc, { replaceText: [{ block: 'b-text', find: 'Then', replace: 'Then the order service logs. Then' }] }, { id: 'guide' }).document!;
+    const late = applyDocumentPatch(changed, { replaceText: [{ block: 'b-text', find: 'order service', replace: 'billing service', occurrence: 2, expect: read }] }, { id: 'guide' });
+    expect(late.errors[0]).toMatch(/it changed since it was read \(`expect` does not match\)\. Nothing was applied\. The block reads now:\n    The order service saves the order\. Then the order service logs\./);
+    expect(apply({ replaceText: [{ block: 'b-text', find: 'order service', replace: 'billing service', occurrence: 2, expect: read }] }).errors).toEqual([]);
+  });
+
   it('expect: a set applies only when the block still reads as the writer read it', () => {
     expect(apply({ setBlocks: [{ id: 'b-head', md: '# Paying', expect: '# Checkout' }] }).document!.blocks[0]!.md).toBe('# Paying');
     expect(apply({ setBlocks: [{ id: 'b-head', md: '# Paying', expect: '# Check out' }] }).errors).toEqual([
@@ -294,5 +303,10 @@ describe('a page for others to read', () => {
     });
     const stale = { ...ui, docSelection: { ...ui.docSelection, markdown: 'gone' } };
     expect(docContext(model, stale).docSelection).toMatchObject({ hint: expect.stringContaining('call get_context again') });
+    const block = 'The order service saves the order. Then the order service answers.';
+    expect(docContext(model, { ...ui, docSelection: { ...ui.docSelection, block } }).docSelection).toMatchObject({ edit: expect.stringContaining('occurrence: 2, expect: <block>') });
+    const draft = { ...ui, docSelection: { ...ui.docSelection, block: `${block} Unsaved.` } };
+    expect(docContext(model, draft).docSelection).toMatchObject({ hint: expect.stringContaining('call get_context again') });
+    expect(docContext(model, draft).docSelection).not.toHaveProperty('edit');
   });
 });

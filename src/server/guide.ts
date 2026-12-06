@@ -214,7 +214,7 @@ Link to the model inside text: \`[the order service](archweave:element/order-ser
 
 ## Editing
 Use the smallest patch that does the job; the human may be typing in the same page.
-- \`replaceText: [{block, find, replace, occurrence?}]\`: change words inside one block. The way to edit what the human selected.
+- \`replaceText: [{block, find, replace, occurrence?, expect?}]\`: change words inside one block. The way to edit what the human selected; \`expect\` (the block as read) makes it fail instead of hitting the wrong match when the block changed since.
 - \`setBlocks: [{id, md, expect}]\`: rewrite a whole block. Pass the \`md\` you read as \`expect\`; if the human changed it since, nothing is applied and the error shows the block as it reads now.
 - \`insertBlocks: [{after, blocks: [{md}, {embed: …}]}]\`: \`after\` a block id, \`null\` for the top, left out for the end. A text with several Markdown blocks is split into several blocks.
 - \`removeBlocks\`, \`moveBlocks: [{id, after}]\`.

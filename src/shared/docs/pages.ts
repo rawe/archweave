@@ -168,6 +168,10 @@ export function applyDocumentPatch(existing: Document | undefined, patch: Docume
       continue;
     }
     const md = block.md ?? '';
+    if (entry.expect !== undefined && entry.expect !== md) {
+      errors.push(`${where}: it changed since it was read (\`expect\` does not match). Nothing was applied. The block reads now:${quoteBlock(md)}`);
+      continue;
+    }
     const found = occurrences(md, entry.find);
     if (!found.length) {
       errors.push(`${where}: \`find\` does not occur in the block. Nothing was applied. The block reads now:${quoteBlock(md)}`);
@@ -280,7 +284,10 @@ export function repairDocument(doc: Document): { document: Document; notes: stri
       notes.push(`document \`${doc.id}\` block \`${next.id}\`: had both text and an embed; kept the embed.`);
       const { md: _md, ...rest } = next;
       next = rest;
-    } else if (next.md === undefined && !next.embed) next = { ...next, md: '' };
+    } else if (next.md === undefined && !next.embed) {
+      notes.push(`document \`${doc.id}\` block \`${next.id}\`: had neither text nor an embed; it holds an empty text now.`);
+      next = { ...next, md: '' };
+    }
     return next;
   });
   return { document: notes.length ? { ...doc, blocks } : doc, notes };

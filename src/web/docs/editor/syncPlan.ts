@@ -3,6 +3,8 @@
  * holds (the common ancestor of the human's edits and anyone else's); `current` is the editor; `server` is the
  * latest snapshot. Outgoing: the smallest patch from `known` to `current`. Incoming: a per-block merge that
  * takes the server's change wherever the human has not touched the block and flags a conflict where both did.
+ * `form` gives a stored block as the editor writes it (`loadedForm`); the editor's blocks are compared with that,
+ * so a block the editor merely writes differently does not count as edited.
  */
 import type { DocumentPatch } from '../../../shared/model.ts';
 import { type Block, sameBlock } from './blocks.ts';
@@ -28,22 +30,34 @@ function longestIncreasing(items: number[]): Set<number> {
 }
 
 const content = (b: Block) => ({ ...(b.embed ? { embed: b.embed } : { md: b.md ?? '' }), sources: b.sources ?? [] });
+const sameText = (a: Block, b: Block) => (a.md ?? '') === (b.md ?? '') && JSON.stringify(a.embed ?? null) === JSON.stringify(b.embed ?? null);
+const sameSources = (a: Block, b: Block) => JSON.stringify(a.sources ?? []) === JSON.stringify(b.sources ?? []);
+
+export type BlockForm = (block: Block) => Block;
+const asStored: BlockForm = (block) => block;
 
 /**
  * The patch that turns `known` into `current`, or undefined when they agree. Blocks in `hold` (in conflict)
- * are left as they are on the server. Every changed text carries `expect`, the text it replaces, so an edit
- * never overwrites a change the editor has not seen.
+ * are left as they are on the server. A changed block sends only what changed (its text or its sources), and a
+ * changed text carries `expect`, the stored text it replaces, so an edit never overwrites a change the editor has not seen.
  */
-export function diffBlocks(id: string, known: readonly Block[], current: readonly Block[], hold: ReadonlySet<string> = new Set()): DocumentPatch | undefined {
+export function diffBlocks(id: string, known: readonly Block[], current: readonly Block[], hold: ReadonlySet<string> = new Set(), form: BlockForm = asStored): DocumentPatch | undefined {
   const before = new Map(known.map((b) => [b.id, b]));
   const now = new Map(current.map((b) => [b.id, b]));
   // An empty page shows one empty paragraph; that is not a block yet.
   if (!known.length && current.length === 1 && !current[0]!.embed && !current[0]!.md?.trim() && !current[0]!.sources?.length) return undefined;
 
   const removeBlocks = known.filter((b) => !now.has(b.id) && !hold.has(b.id)).map((b) => b.id);
-  const setBlocks = current
-    .filter((b) => before.has(b.id) && !hold.has(b.id) && !sameBlock(b, before.get(b.id)))
-    .map((b) => ({ id: b.id, ...content(b), expect: before.get(b.id)!.md ?? '' }));
+  const setBlocks: NonNullable<DocumentPatch['setBlocks']> = [];
+  for (const block of current) {
+    const was = before.get(block.id);
+    if (!was || hold.has(block.id)) continue;
+    const loaded = form(was);
+    const entry: (typeof setBlocks)[number] = { id: block.id };
+    if (!sameText(block, loaded)) Object.assign(entry, block.embed ? { embed: block.embed } : { md: block.md ?? '' }, { expect: was.md ?? '' });
+    if (!sameSources(block, loaded)) entry.sources = block.sources ?? [];
+    if (Object.keys(entry).length > 1) setBlocks.push(entry);
+  }
 
   // Order: blocks on both sides keep their place when they are in a longest run in known order; the rest move.
   const kept = known.filter((b) => now.has(b.id) || hold.has(b.id));
@@ -70,7 +84,7 @@ export function diffBlocks(id: string, known: readonly Block[], current: readonl
 
   const patch: DocumentPatch = { id };
   if (removeBlocks.length) patch.removeBlocks = removeBlocks;
-  if (setBlocks.length) patch.setBlocks = setBlocks.map((s) => (s.sources.length || before.get(s.id)!.sources?.length ? s : { ...s, sources: undefined }));
+  if (setBlocks.length) patch.setBlocks = setBlocks;
   if (insertBlocks.length) patch.insertBlocks = insertBlocks;
   if (moveBlocks.length) patch.moveBlocks = moveBlocks;
   return Object.keys(patch).length > 1 ? patch : undefined;
@@ -94,7 +108,7 @@ export interface MergePlan {
  * takes the server's version; one the human has touched keeps the human's text, and when the server changed it
  * as well it becomes a conflict. A block the server removed goes, unless the human edited it.
  */
-export function planMerge(known: readonly Block[], server: readonly Block[], current: readonly Block[]): MergePlan {
+export function planMerge(known: readonly Block[], server: readonly Block[], current: readonly Block[], form: BlockForm = asStored): MergePlan {
   const before = new Map(known.map((b) => [b.id, b]));
   const now = new Map(current.map((b) => [b.id, b]));
   const remote = new Map(server.map((b) => [b.id, b]));
@@ -115,10 +129,10 @@ export function planMerge(known: readonly Block[], server: readonly Block[], cur
     } else if (!mine) {
       // The human removed it locally; the removal is still to be sent.
       nextKnown.push(block);
-    } else if (sameBlock(mine, ancestor)) {
+    } else if (sameBlock(mine, form(ancestor))) {
       ops.push({ op: 'replace', block });
       nextKnown.push(block);
-    } else if (sameBlock(mine, block)) {
+    } else if (sameBlock(mine, form(block))) {
       nextKnown.push(block);
     } else {
       conflicts.set(block.id, block);
@@ -129,7 +143,7 @@ export function planMerge(known: readonly Block[], server: readonly Block[], cur
   for (const ancestor of known) {
     if (remote.has(ancestor.id)) continue;
     const mine = now.get(ancestor.id);
-    if (mine && sameBlock(mine, ancestor)) ops.push({ op: 'remove', id: ancestor.id });
+    if (mine && sameBlock(mine, form(ancestor))) ops.push({ op: 'remove', id: ancestor.id });
   }
 
   // Server moves apply when the human has not reordered: the editor's order of shared blocks is still known's.

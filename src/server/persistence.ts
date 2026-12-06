@@ -358,8 +358,12 @@ export class Persistence implements FileHost {
     if (!this.store) return;
     const store = this.store;
     const { model, layout } = store.snapshot();
+    // The snapshot and every pending flag are taken together, before the first await: an edit that lands
+    // during the writes sets its flags again and is written by the next flush.
     const pending = this.pending;
     this.pending = { model: false, layout: false, journal: false };
+    const items = { diagrams: this.diagrams.pending, documents: this.documents.pending };
+    this.diagrams.pending = this.documents.pending = false;
     const content: Record<Document, () => string> = {
       model: () => formatJson(canonicalModel(model)),
       layout: () => formatJson(canonicalLayout(layout)),
@@ -375,9 +379,8 @@ export class Persistence implements FileHost {
         failure ??= error;
       }
     }
-    const write = async <T extends { id: string }>(files: ItemFiles<T>, list: readonly T[]) => {
-      if (!files.pending) return;
-      files.pending = false;
+    const write = async <T extends { id: string }>(files: ItemFiles<T>, wanted: boolean, list: readonly T[]) => {
+      if (!wanted) return;
       try {
         await files.write(list);
       } catch (error) {
@@ -385,8 +388,8 @@ export class Persistence implements FileHost {
         failure ??= error;
       }
     };
-    await write(this.diagrams, model.diagrams);
-    await write(this.documents, model.documents);
+    await write(this.diagrams, items.diagrams, model.diagrams);
+    await write(this.documents, items.documents, model.documents);
     if (failure) throw failure;
   }
 

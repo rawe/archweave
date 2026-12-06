@@ -541,5 +541,35 @@ describe('Persistence', () => {
       await second.persistence.flush();
       expect(fs.existsSync(file)).toBe(false);
     });
+
+    it('starts with a document file holding a block without text or embed, filling in an empty text', async () => {
+      const dir = tempDir();
+      fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'docs', 'guide.json'), JSON.stringify({ name: 'Guide', blocks: [{ id: 'b-1', md: 'Hi' }, { id: 'empty' }] }));
+      const { store, logs } = await boot(dir);
+      expect(store.snapshot().model.documents[0]?.blocks).toEqual([{ id: 'b-1', md: 'Hi' }, { id: 'empty', md: '' }]);
+      expect(logs.join('\n')).toMatch(/empty/);
+    });
+
+    it('saves an edit that lands while model.json is being written', async () => {
+      const dir = tempDir();
+      const { store, persistence } = await boot(dir);
+      store.apply({ documents: [{ id: 'guide', name: 'Guide', insertBlocks: [{ blocks: [{ id: 'b-1', md: 'A' }] }] }] }, 'human');
+      await persistence.flush();
+      const write = persistence.writeFile.bind(persistence);
+      let edited = false;
+      persistence.writeFile = async (relative, content) => {
+        if (relative === 'model.json' && !edited) {
+          edited = true;
+          store.apply({ documents: [{ id: 'guide', setBlocks: [{ id: 'b-1', md: 'B' }] }] }, 'human');
+        }
+        return write(relative, content);
+      };
+      store.apply({ documents: [{ id: 'guide', setBlocks: [{ id: 'b-1', md: 'A2' }] }] }, 'human');
+      await persistence.flush();
+      await persistence.flush();
+      expect(edited).toBe(true);
+      expect(JSON.parse(fs.readFileSync(path.join(dir, 'docs', 'guide.json'), 'utf8')).blocks[0].md).toBe('B');
+    });
   });
 });

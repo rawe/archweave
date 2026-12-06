@@ -54,12 +54,13 @@ export function docContext(model: Model, ui: UiState): Record<string, unknown> {
     const at = found[n - 1];
     selection.occurrence = n;
     selection.matches = found.length;
-    if (at === undefined) {
+    if (at === undefined || (sel.block !== undefined && sel.block !== md)) {
+      // Not found, or the browser shows other text than the stored one (an unsaved draft, or a change it has not merged).
       selection.hint = 'The stored block no longer holds the selection as reported (an edit is on its way); call get_context again in a moment.';
     } else {
       selection.before = md.slice(Math.max(0, at - CONTEXT), at);
       selection.after = md.slice(at + sel.markdown.length, at + sel.markdown.length + CONTEXT);
-      selection.edit = found.length > 1 ? `replaceText: [{ block: "${block.id}", find: <markdown>, replace: <new text>, occurrence: ${n} }]` : `replaceText: [{ block: "${block.id}", find: <markdown>, replace: <new text> }]`;
+      selection.edit = `replaceText: [{ block: "${block.id}", find: <markdown>, replace: <new text>${found.length > 1 ? `, occurrence: ${n}` : ''}, expect: <block> }]`;
     }
   } else selection.caret = true;
   if (block.sources?.length) selection.sources = block.sources;

@@ -1,8 +1,10 @@
-import { getSchema } from '@tiptap/core';
+import { Editor, getSchema } from '@tiptap/core';
+import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { MarkdownManager } from '@tiptap/markdown';
 import { describe, expect, it } from 'vitest';
-import { blockToNodes, nodeToBlock, type Block } from '../../src/web/docs/editor/blocks.ts';
+import { blockToNodes, loadedForm, nodeToBlock, type Block } from '../../src/web/docs/editor/blocks.ts';
 import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
+import { selectionReport } from '../../src/web/docs/editor/selection.ts';
 import { diffBlocks, planMerge } from '../../src/web/docs/editor/syncPlan.ts';
 
 const extensions = schemaExtensions({});
@@ -45,6 +47,7 @@ describe('block Markdown round trip', () => {
 });
 
 const b = (id: string, md: string): Block => ({ id, md });
+const form = (block: Block) => loadedForm(block, schema, markdown);
 
 describe('diffBlocks', () => {
   const known = [b('a', 'A'), b('b', 'B'), b('c', 'C')];
@@ -55,7 +58,7 @@ describe('diffBlocks', () => {
   });
 
   it('sends a changed block with what it was as expect', () => {
-    expect(diffBlocks('d', known, [b('a', 'A'), b('b', 'B2'), b('c', 'C')])).toEqual({ id: 'd', setBlocks: [{ id: 'b', md: 'B2', expect: 'B', sources: undefined }] });
+    expect(diffBlocks('d', known, [b('a', 'A'), b('b', 'B2'), b('c', 'C')])).toEqual({ id: 'd', setBlocks: [{ id: 'b', md: 'B2', expect: 'B' }] });
   });
 
   it('sends inserts after their predecessor and removals by id', () => {
@@ -72,6 +75,22 @@ describe('diffBlocks', () => {
 
   it('leaves blocks in conflict out', () => {
     expect(diffBlocks('d', known, [b('a', 'A'), b('b', 'mine'), b('c', 'C')], new Set(['b']))).toBeUndefined();
+  });
+
+  it('leaves a block alone that the editor writes differently than it is stored, until it is edited', () => {
+    const stored = [b('a', 'Some _emphasis_.'), b('b', 'B')];
+    expect(diffBlocks('d', stored, [b('a', 'Some *emphasis*.'), b('b', 'B2')], new Set(), form)).toEqual({ id: 'd', setBlocks: [{ id: 'b', md: 'B2', expect: 'B' }] });
+    expect(diffBlocks('d', stored, [b('a', 'Some *emphasis* more.'), b('b', 'B')], new Set(), form)).toEqual({
+      id: 'd',
+      setBlocks: [{ id: 'a', md: 'Some *emphasis* more.', expect: 'Some _emphasis_.' }],
+    });
+  });
+
+  it('sends only the fields of a block that changed', () => {
+    const api = [{ type: 'element' as const, id: 'api' }];
+    const withSources = [{ ...b('a', 'A'), sources: api }];
+    expect(diffBlocks('d', withSources, [{ ...b('a', 'A2'), sources: api }])).toEqual({ id: 'd', setBlocks: [{ id: 'a', md: 'A2', expect: 'A' }] });
+    expect(diffBlocks('d', withSources, [b('a', 'A')])).toEqual({ id: 'd', setBlocks: [{ id: 'a', sources: [] }] });
   });
 });
 
@@ -111,8 +130,58 @@ describe('planMerge', () => {
     expect(plan.ops).toEqual([]);
   });
 
+  it('does not take a block the editor writes differently for an edit', () => {
+    const stored = [b('a', 'Some _emphasis_.'), b('b', 'B')];
+    const plan = planMerge(stored, [b('a', 'Some _emphasis_.'), b('b', 'B2')], [b('a', 'Some *emphasis*.'), b('b', 'B')], form);
+    expect(plan.ops).toEqual([{ op: 'replace', block: b('b', 'B2') }]);
+    expect(plan.conflicts.size).toBe(0);
+    const theirs = planMerge(stored, [b('a', 'Their _text_.'), b('b', 'B')], [b('a', 'Some *emphasis*.'), b('b', 'B')], form);
+    expect(theirs.ops).toEqual([{ op: 'replace', block: b('a', 'Their _text_.') }]);
+  });
+
   it('follows server moves when the human did not reorder, keeping unsent blocks behind their predecessor', () => {
     const plan = planMerge(known, [b('c', 'C'), b('a', 'A'), b('b', 'B')], [b('a', 'A'), b('x', 'unsent'), b('b', 'B'), b('c', 'C')]);
     expect(plan.order).toEqual(['c', 'a', 'x', 'b']);
+  });
+});
+
+describe('selectionReport', () => {
+  /** The report for selecting `text` (its `nth` match in the visible text) in a block holding `md`. */
+  function select(md: string, text: string, nth = 1) {
+    const doc = schema.nodeFromJSON({ type: 'doc', content: blockToNodes({ id: 'b-1', md }, markdown) });
+    let at = -1;
+    for (let i = 0; i < nth; i++) at = doc.textContent.indexOf(text, at + 1);
+    const from = at + 1;
+    const state = EditorState.create({ doc, selection: TextSelection.create(doc, from, from + text.length) });
+    return selectionReport({ state } as Editor, markdown, () => md);
+  }
+
+  it('keeps formatting delimiters outside the reported Markdown', () => {
+    expect(select('The **blue** one', 'blue')).toEqual({ blockId: 'b-1', text: 'blue', markdown: 'blue', occurrence: 1, block: 'The **blue** one' });
+    expect(select('A [blue link](https://example.com) here', 'blue')).toMatchObject({ markdown: 'blue' });
+    expect(select('The **blue** and *the blue*', 'blue', 2)).toMatchObject({ markdown: 'blue', occurrence: 2 });
+  });
+
+  it('widens a selection that cuts through formatting to take it whole', () => {
+    expect(select('The **blue** one', 'e blu')).toMatchObject({ text: 'e blue', markdown: 'e **blue**' });
+    expect(select('The **blue** one', 'ue on')).toMatchObject({ text: 'blue on', markdown: '**blue** on' });
+    expect(select('Some **bold *and italic* text**', 'and ital')).toMatchObject({ text: 'and ital', markdown: 'and ital' });
+    expect(select('Some **bold *and italic* text**', 'bold and')).toMatchObject({ text: 'bold and italic', markdown: 'bold *and italic*' });
+  });
+});
+
+describe('splitting a block', () => {
+  it('leaves the sources with the half that keeps the block id', () => {
+    const api = [{ type: 'element', id: 'api' }];
+    const editor = new Editor({ element: null, extensions, content: { type: 'doc', content: [{ type: 'paragraph', attrs: { id: 'b-1', sources: api }, content: [{ type: 'text', text: 'Hello world' }] }] } });
+    const start = EditorState.create({ doc: editor.state.doc, plugins: editor.extensionManager.plugins });
+    for (const at of [6, 1, 12]) {
+      const halves: { id: string; sources: unknown }[] = [];
+      start.applyTransaction(start.tr.split(at)).state.doc.forEach((node) => void halves.push({ id: node.attrs.id, sources: node.attrs.sources }));
+      expect(halves).toHaveLength(2);
+      expect(halves.find((h) => h.id === 'b-1')?.sources).toEqual(api);
+      expect(halves.find((h) => h.id !== 'b-1')?.sources).toBeNull();
+    }
+    editor.destroy();
   });
 });

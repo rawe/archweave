@@ -30,7 +30,7 @@ export function PageMenu({ doc }: { doc: Document }) {
           onClose={() => setOpen(false)}
           items={[
             { label: 'Copy', icon: Clipboard, onSelect: () => run('Copy', () => copyRichText(<PageStatic doc={current()} />).then(() => toast({ tone: 'info', text: 'Copied, ready to paste' }))) },
-            { label: 'Export HTML', icon: FileCode2, onSelect: () => run('Export', async () => downloadHtml(current().name, await renderStaticHtml(<PageStatic doc={current()} />, { title: current().name }))) },
+            { label: 'Export HTML', icon: FileCode2, onSelect: () => run('Export', async () => downloadHtml(current().id, await renderStaticHtml(<PageStatic doc={current()} />, { title: current().name }))) },
             { label: 'Print / PDF', icon: Printer, onSelect: () => run('Print', async () => printHtml(await renderStaticHtml(<PageStatic doc={current()} />, { title: current().name }))) },
             {
               label: 'Export Markdown',
@@ -38,7 +38,7 @@ export function PageMenu({ doc }: { doc: Document }) {
               onSelect: () =>
                 run('Export', () => {
                   const { markdown, assets } = pageMarkdown(getState().model, current());
-                  downloadMarkdown(current().name, markdown, assets);
+                  downloadMarkdown(current().id, markdown, assets);
                 }),
             },
             'sep',

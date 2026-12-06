@@ -66,7 +66,7 @@ export function PageEditor({ doc }: { doc: Document }) {
       clearTimeout(selTimer);
       selTimer = setTimeout(() => {
         if (editor.isDestroyed || getState().docId !== doc.id) return;
-        const next = selectionReport(editor, markdown);
+        const next = selectionReport(editor, markdown, (id) => instance.shownText(id));
         if (JSON.stringify(next) !== JSON.stringify(getState().docSelection)) setState({ docSelection: next });
       }, SELECTION_MS);
     };

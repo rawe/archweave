@@ -4,7 +4,7 @@
  */
 import type { JSONContent } from '@tiptap/core';
 import type { MarkdownManager } from '@tiptap/markdown';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import type { DocBlock, DocEmbed, DocRef } from '../../../shared/model.ts';
 
 /** A block as the editor holds it right now (the stored form without anything the editor does not know). */
@@ -57,6 +57,22 @@ export function blockToNodes(block: DocBlock | Block, markdown: MarkdownManager)
   const content = block.md?.trim() ? (markdown.parse(block.md).content ?? []) : [];
   if (!content.length) return [{ type: 'paragraph', attrs }];
   return content.map((node, i) => (i === 0 ? { ...node, attrs: { ...node.attrs, ...attrs } } : node));
+}
+
+const forms = new WeakMap<object, Block>();
+
+/**
+ * A stored block as the editor writes it once loaded (`_a_` comes back as `*a*`): what the block serializes to
+ * while nobody types in it. Whether a block is edited is decided against this, never against the stored text.
+ */
+export function loadedForm(block: Block, schema: Schema, markdown: MarkdownManager): Block {
+  if (block.embed) return block;
+  let form = forms.get(block);
+  if (!form) {
+    form = nodeToBlock(schema.nodeFromJSON(blockToNodes(block, markdown)[0]), markdown) ?? block;
+    forms.set(block, form);
+  }
+  return form;
 }
 
 export function documentContent(blocks: readonly (DocBlock | Block)[], markdown: MarkdownManager): JSONContent {

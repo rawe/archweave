@@ -14,7 +14,6 @@ import { toPng } from 'html-to-image';
 import { strToU8, zipSync } from 'fflate';
 import plexSansUrl from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
 import plexMonoUrl from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
-import { slugify } from '../../shared/model.ts';
 import { inlineSvgPaint, plainColor } from '../lib/exportPaint.ts';
 import { DOC_COLUMN, StaticRender } from './embeds/EmbedView.tsx';
 
@@ -153,8 +152,9 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function downloadHtml(name: string, html: string): void {
-  save(new Blob([html], { type: 'text/html;charset=utf-8' }), `${slugify(name)}.html`);
+/** Saves a page as `<id>.html`: named by the stable id, which is what links between exported pages point at. */
+export function downloadHtml(id: string, html: string): void {
+  save(new Blob([html], { type: 'text/html;charset=utf-8' }), `${id}.html`);
 }
 
 let printing: HTMLIFrameElement | undefined;
@@ -254,9 +254,12 @@ function inlineStyles(column: HTMLElement) {
 
 // ─── Markdown ───────────────────────────────────────────────────────────────
 
-/** A plain `.md` file, or with assets (diagram files from `embedMarkdown`) a zip of the document and its `assets/`. */
-export function downloadMarkdown(name: string, markdown: string, assets: Record<string, string>): void {
-  const base = slugify(name);
+/**
+ * A plain `<id>.md` file, or with assets (diagram files from `embedMarkdown`) a zip of the document and its `assets/`.
+ * Named by the page id, like the links between exported pages.
+ */
+export function downloadMarkdown(id: string, markdown: string, assets: Record<string, string>): void {
+  const base = id;
   if (!Object.keys(assets).length) return save(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }), `${base}.md`);
   const files: Record<string, Uint8Array> = { [`${base}.md`]: strToU8(markdown) };
   for (const [path, content] of Object.entries(assets)) files[path] = strToU8(content);

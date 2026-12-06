@@ -4,6 +4,8 @@
  * schema headless; the editor adds the node views.
  */
 import { Extension, mergeAttributes, Node } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin } from '@tiptap/pm/state';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { UniqueID } from '@tiptap/extension-unique-id';
 import { Placeholder } from '@tiptap/extensions';
@@ -42,11 +44,35 @@ export const EmbedNode = Node.create({
   renderMarkdown: (node) => (node.attrs?.item ? embedLine({ item: node.attrs.item, view: node.attrs.view ?? undefined, caption: node.attrs.caption ?? undefined }) : ''),
 });
 
-/** `sources` on every block: the model items it was written from. Not copied to the second half of a split. */
+/**
+ * `sources` on every block: the model items it was written from. A split leaves them with the half that keeps the
+ * block id: `keepOnSplit` covers a split at the end only, so a block that gets a new id (from `UniqueID`) next to
+ * one with the same sources loses its copy.
+ */
 const BlockSources = Extension.create({
   name: 'blockSources',
   addGlobalAttributes() {
     return [{ types: BLOCK_TYPES, attributes: { sources: { default: null, keepOnSplit: false, rendered: false } } }];
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        appendTransaction(transactions, oldState, newState) {
+          if (!transactions.some((tr) => tr.docChanged) || transactions.some((tr) => tr.getMeta('remote'))) return;
+          const old = new Set<string>();
+          oldState.doc.forEach((node) => void old.add(node.attrs.id));
+          const tr = newState.tr;
+          let previous: PMNode | null = null;
+          newState.doc.forEach((node, pos, index) => {
+            const next = index + 1 < newState.doc.childCount ? newState.doc.child(index + 1) : null;
+            const copied = (other: PMNode | null) => !!other && JSON.stringify(other.attrs.sources) === JSON.stringify(node.attrs.sources);
+            if (node.attrs.sources?.length && node.attrs.id && !old.has(node.attrs.id) && (copied(previous) || copied(next))) tr.setNodeAttribute(pos, 'sources', null);
+            previous = node;
+          });
+          return tr.docChanged ? tr : undefined;
+        },
+      }),
+    ];
   },
 });
 

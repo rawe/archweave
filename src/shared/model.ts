@@ -499,8 +499,11 @@ export const DocumentPatch = z.object({
   /**
    * The selection edit: `find` must occur in the block's Markdown exactly once, or `occurrence` (1-based) picks
    * which match. Not found, or found several times without `occurrence`: nothing is applied and the error carries the block.
+   * `expect`, as in `setBlocks`: the block's Markdown as read; when it reads otherwise now, nothing is applied.
    */
-  replaceText: z.array(z.object({ block: BlockId, find: z.string().min(1), replace: z.string(), occurrence: z.number().int().min(1).optional() })).optional(),
+  replaceText: z
+    .array(z.object({ block: BlockId, find: z.string().min(1), replace: z.string(), occurrence: z.number().int().min(1).optional(), expect: z.string().optional() }))
+    .optional(),
 });
 export type DocumentPatch = z.infer<typeof DocumentPatch>;
 
@@ -598,6 +601,8 @@ export const UiState = z.object({
       markdown: z.string().max(8000),
       /** Which match of `markdown` in the block was selected, 1-based. */
       occurrence: z.number().int().min(1).optional(),
+      /** The block's Markdown as the browser shows it: the stored text, or an unsaved draft. */
+      block: z.string().max(20000).optional(),
     })
     .optional(),
 });
