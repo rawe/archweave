@@ -137,7 +137,7 @@ describe('ArchWeave end to end', () => {
   it('offers the tools and the guide', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['apply_changes', 'check_code_links', 'export', 'find_by_code', 'focus_ui', 'get_changes', 'get_context', 'get_document', 'get_element', 'get_guide', 'get_model', 'render_diagram', 'search'].sort(),
+      ['apply_changes', 'check_code_links', 'export', 'find_by_code', 'focus_ui', 'get_changes', 'get_context', 'get_document', 'get_element', 'get_guide', 'get_model', 'publish_documents', 'render_diagram', 'search'].sort(),
     );
     expect(client.getInstructions()).toContain('get_guide');
     expect(await call('get_guide')).toContain('Model in levels');

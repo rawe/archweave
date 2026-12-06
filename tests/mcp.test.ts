@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -51,7 +53,7 @@ async function harness(options: { stale?: StaleLinks; repoDir?: string; model?: 
   const store = new Store({ model: options.model ?? MODEL });
   const session = new Session();
   const repo = new Repo(options.repoDir ?? tempRepo({}));
-  const server = createMcpServer({ store, session, repo, stale: options.stale ?? new StaleLinks(repo), version: 'test', uiUrl: 'http://localhost:9' });
+  const server = createMcpServer({ store, session, repo, stale: options.stale ?? new StaleLinks(repo), dataDir: path.join(repo.root, '.archweave'), version: 'test', uiUrl: 'http://localhost:9' });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'test-agent', version: '1.0.0' });
@@ -450,5 +452,21 @@ describe('diagrams', () => {
     const { tools } = await client.listTools();
     expect(tools.find((t) => t.name === 'get_guide')!.description).toMatch(/"modeling"[\s\S]*"diagrams"/);
     expect(tools.find((t) => t.name === 'apply_changes')!.description).toMatch(/get_guide with topic "diagrams"/);
+  });
+});
+
+describe('publish_documents', () => {
+  it('writes the pages to published/ in the data directory without changing the model', async () => {
+    const repoDir = tempRepo({});
+    const model = { ...MODEL, documents: [{ id: 'guide', name: 'Guide', blocks: [{ id: 'b-1', md: 'The [order API](archweave:element/api).' }] }] };
+    const { call, store, client } = await harness({ repoDir, model });
+    expect(await call('publish_documents')).toEqual({ folder: '.archweave/published', pages: 1, files: ['published/guide.md', 'published/index.md'] });
+    expect(fs.readFileSync(path.join(repoDir, '.archweave', 'published', 'guide.md'), 'utf8')).toContain('The order API.');
+    expect(await call('publish_documents', { document: 'guide' })).toMatchObject({ pages: 1 });
+    await expect(call('publish_documents', { document: 'guid' })).rejects.toThrow(/Unknown document `guid`\. Did you mean `guide`\?/);
+    expect(store.currentRevision).toBe(0);
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === 'publish_documents')!.description).toMatch(/published\/[\s\S]*index\.md[\s\S]*Does not change the model/);
+    expect(await call('get_guide', { topic: 'documents' })).toMatch(/## Publishing[\s\S]*publish_documents/);
   });
 });

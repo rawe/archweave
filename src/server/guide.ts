@@ -90,7 +90,7 @@ export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository 
 - Changing the model or a diagram: \`apply_changes\`, one coherent step per call with a \`summary\` the human reads in the activity feed. \`dryRun: true\` checks without applying.
 - After changing code: \`find_by_code\` with the touched paths, then \`check_code_links\` with \`repair: true\`, then update the affected elements.
 - Diagrams: read one with \`get_element\` (an outline with lints), draw with \`diagrams\` in \`apply_changes\` (leave positions out; the server arranges), look at it with \`render_diagram\` when your client shows images.
-- Documents (pages of prose with links and embeds): read with \`get_document\`, edit with \`documents\` in \`apply_changes\`. When the human selected text in one, \`get_context\` returns it as \`docSelection\`; change exactly that with \`replaceText\`.
+- Documents (pages of prose with links and embeds): read with \`get_document\`, edit with \`documents\` in \`apply_changes\`. When the human selected text in one, \`get_context\` returns it as \`docSelection\`; change exactly that with \`replaceText\`. \`publish_documents\` writes them as Markdown files into the repository.
 - Pointing at something while you explain it: \`focus_ui\`.
 - History: \`get_changes\`. Documentation: \`export\`.
 
@@ -240,6 +240,9 @@ Send exactly:
   "markdown": "The [checkout flow](archweave:flow/checkout) turns a cart into an order.\\n\\n![](archweave:flow/checkout?view=sequence)\\n\\n## Payment\\n\\nPayments go through [Stripe](archweave:element/stripe)."}]}
 \`\`\`
 Then add \`sources\` with \`setBlocks\` where a paragraph describes a specific element.
+
+## Publishing
+\`publish_documents\` writes the pages as plain Markdown to \`published/\` in the data directory (beside \`docs/\`), for readers without ArchWeave (GitHub, an IDE preview) and to be committed with the code: \`<id>.md\` per page, \`index.md\` with the page tree, drawn diagrams as SVG files in \`assets/<page id>/\`. Embeds become Mermaid, tables and images; links to pages become relative links (to a block too), other \`archweave:\` links their text. Without \`document\` it publishes every page and replaces the folder; with \`document\` only that page and \`index.md\`. It changes nothing in the model. Publish when the human asks for it; never edit the files in \`published/\`, they are overwritten. \`export\` with \`document\` returns one page as Markdown without writing anything.
 
 ## Style
 Write for a person: short paragraphs, headings that say what follows, links on the first mention of a model item. Prefer an embed to describing a diagram in words. Keep the text truthful to the model; when the model changes, update the prose that describes it.

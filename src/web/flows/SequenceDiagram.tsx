@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import type { Flow, FlowStep } from '../../shared/model.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
@@ -280,7 +280,8 @@ function ReadOnlySequence(props: {
   const zoom = maxWidth && width > maxWidth ? maxWidth / width : undefined;
   return (
     <div className="seq-scroll is-read-only">
-      <div className="seq" style={{ width, height, zoom }}>
+      {/* `--fit` lets an exported page's own CSS pick another zoom on screen than on paper. */}
+      <div className="seq" style={{ width, height, zoom, '--fit': zoom } as CSSProperties}>
         <div className="seq-heads" style={{ height: headH, width }}>
           {participants.map((id) => {
             const el = index.byId.get(id);

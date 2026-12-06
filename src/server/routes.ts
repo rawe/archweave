@@ -3,6 +3,7 @@ import { streamSSE } from 'hono/streaming';
 import { PERSPECTIVES, type Perspective, slugify } from '../shared/model.ts';
 import { prepareChanges } from './arrange.ts';
 import { EXPORT_FORMATS, ExportError, type ExportFormat, exportModel } from './export.ts';
+import { publishPages, PublishError } from './publish.ts';
 import { type DiagramImageOptions, renderDiagramPng, renderDiagramSvg } from './render.ts';
 import { repairCodeLinks } from './repair.ts';
 import { PathError, type Repo } from './repo.ts';
@@ -15,6 +16,8 @@ export interface ApiDeps {
   session: Session;
   repo: Repo;
   stale: StaleLinks;
+  /** The data directory, where publishing writes `published/`. */
+  dataDir: string;
   /** Server version reported by the health check. */
   version: string;
   hostRepoPath?: string;
@@ -29,7 +32,7 @@ export function apiRoutes(deps: ApiDeps): Hono {
   api.onError((error, c) => {
     if (error instanceof RevisionConflict) return c.json({ error: error.message }, 409);
     if (error instanceof ChangeError) return c.json({ error: error.message, details: error.details }, 400);
-    if (error instanceof PathError || error instanceof ExportError || error instanceof BadRequest) return c.json({ error: error.message }, 400);
+    if (error instanceof PathError || error instanceof ExportError || error instanceof PublishError || error instanceof BadRequest) return c.json({ error: error.message }, 400);
     console.error(error);
     return c.json({ error: 'Internal server error' }, 500);
   });
@@ -138,6 +141,20 @@ export function apiRoutes(deps: ApiDeps): Hono {
       'content-type': file.contentType,
       'content-disposition': `attachment; filename="${file.filename}"`,
     });
+  });
+
+  /** Writes the pages as Markdown to `published/` (see `publishPages`). Body (optional): `{ document? }` for one page. */
+  api.post('/publish', async (c) => {
+    const text = (await c.req.text()).trim();
+    let body: unknown = {};
+    try {
+      if (text) body = JSON.parse(text);
+    } catch {
+      throw new BadRequest('Request body must be JSON');
+    }
+    const document = body && typeof body === 'object' ? (body as { document?: unknown }).document : undefined;
+    if (document !== undefined && typeof document !== 'string') throw new BadRequest('`document` must be a document id');
+    return c.json(await publishPages(store.snapshot().model, { dataDir: deps.dataDir, repoDir: repo.root, document: document || undefined }));
   });
 
   /**

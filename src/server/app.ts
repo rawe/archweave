@@ -56,8 +56,8 @@ export async function createArchWeave(config: Config, tuning: Tuning = {}): Prom
   const app = new Hono();
   app.use('*', hostGuard(config));
   app.use('*', jsonBodyGuard);
-  app.route('/api', apiRoutes({ store, session, repo, stale, version: config.version, hostRepoPath: config.hostRepoPath, keepAliveMs: tuning.keepAliveMs }));
-  app.all('/mcp', (c) => handleMcpRequest(c.req.raw, { store, session, repo, stale, version: config.version, uiUrl }));
+  app.route('/api', apiRoutes({ store, session, repo, stale, dataDir: config.dataDir, version: config.version, hostRepoPath: config.hostRepoPath, keepAliveMs: tuning.keepAliveMs }));
+  app.all('/mcp', (c) => handleMcpRequest(c.req.raw, { store, session, repo, stale, dataDir: config.dataDir, version: config.version, uiUrl }));
   serveWeb(app, webDirCandidates(config.webDir));
 
   const close = async () => {

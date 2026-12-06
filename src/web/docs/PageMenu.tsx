@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
-import { Clipboard, Ellipsis, FileCode2, FileDown, FilePlus2, Printer, Trash } from 'lucide-react';
+import { BookUp, Clipboard, Ellipsis, FileCode2, FileDown, FilePlus2, FolderUp, Printer, Trash } from 'lucide-react';
 import { pageMarkdown } from '../../shared/docs/pageExport.ts';
 import type { Document } from '../../shared/model.ts';
 import { Menu } from '../chrome/primitives.tsx';
 import { getState, toast } from '../state/store.ts';
 import { copyRichText, downloadHtml, downloadMarkdown, printHtml, renderStaticHtml } from './exportHtml.ts';
-import { createPage, deletePage } from './pageActions.ts';
+import { createPage, deletePage, publishPages } from './pageActions.ts';
 import { PageStatic } from './PageStatic.tsx';
 
-/** The page menu: exports built on the shared helpers, a subpage, deleting. */
+/** The page menu: exports built on the shared helpers, publishing to the repository, a subpage, deleting. */
 export function PageMenu({ doc }: { doc: Document }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -41,6 +41,9 @@ export function PageMenu({ doc }: { doc: Document }) {
                   downloadMarkdown(current().id, markdown, assets);
                 }),
             },
+            'sep',
+            { label: 'Publish this page', icon: BookUp, onSelect: () => run('Publish', () => publishPages(current())) },
+            { label: 'Publish all pages', icon: FolderUp, onSelect: () => run('Publish', () => publishPages()) },
             'sep',
             { label: 'New subpage', icon: FilePlus2, onSelect: () => createPage({ parent: doc.id }) },
             { label: 'Delete page', icon: Trash, danger: true, onSelect: () => void deletePage(doc) },

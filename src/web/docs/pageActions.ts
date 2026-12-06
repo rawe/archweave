@@ -1,7 +1,8 @@
 import { childPages, movePage, type PageDrop } from '../../shared/docs/pages.ts';
 import { type Document, slugify, uniqueId } from '../../shared/model.ts';
+import { api } from '../api.ts';
 import { confirmAction } from '../chrome/Confirm.tsx';
-import { commit, getState, openDoc, setState } from '../state/store.ts';
+import { commit, getState, openDoc, setState, settleUnsaved, toast } from '../state/store.ts';
 
 /** Creates an untitled page (under `parent`, last among its siblings) and opens it with its title ready to type. */
 export function createPage({ parent, name = 'Untitled' }: { parent?: string; name?: string } = {}): string {
@@ -37,4 +38,11 @@ export function movePageTo(doc: Document, drop: PageDrop) {
 export function renamePage(doc: Document, name: string) {
   const next = name.replace(/\s+/g, ' ').trim();
   if (next && next !== doc.name) void commit({ summary: `Renamed page ${doc.name} to ${next}`, documents: [{ id: doc.id, name: next }] });
+}
+
+/** Writes one page, or all, as Markdown to `published/` on the server, after the typing not sent yet. */
+export async function publishPages(doc?: Document) {
+  if (!(await settleUnsaved())) return toast({ tone: 'error', text: 'Publish skipped: the page has changes that could not be saved' });
+  const { folder, pages } = await api.publish(doc?.id);
+  toast({ tone: 'info', text: `Published ${pages} ${pages === 1 ? 'page' : 'pages'} to ${folder}` });
 }

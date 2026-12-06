@@ -346,7 +346,7 @@ describe('POST /api/changes', () => {
   it('arranges diagrams for the human too', async () => {
     const store = new Store({ model: MODEL });
     const repo = new Repo(tempRepo({}));
-    const api = apiRoutes({ store, session: new Session(), repo, stale: new StaleLinks(repo), version: 'test' });
+    const api = apiRoutes({ store, session: new Session(), repo, stale: new StaleLinks(repo), dataDir: repo.root, version: 'test' });
     const res = await api.request('/changes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diagrams: [CHAIN] }) });
     expect(res.status).toBe(200);
     const d = store.snapshot().model.diagrams[0]!;

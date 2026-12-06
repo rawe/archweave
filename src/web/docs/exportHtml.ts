@@ -58,11 +58,20 @@ ${body}
 `;
 }
 
-/** After the app's own rules: the page scrolls (the app's body does not), a readable column, and paper rules. */
+/**
+ * After the app's own rules: the page scrolls (the app's body does not), a readable column, and paper rules.
+ * Wide drawings fit the column on paper (as rendered); on screen they shrink only so far that their text stays
+ * readable, then scroll sideways: a diagram to 60% as in the app, a sequence (smaller text) to 80%.
+ */
 const PAGE_CSS = `
 html,body{height:auto;overflow:visible}
 body{background:var(--surface);margin:0}
 .${COLUMN_CLASS}{max-width:${DOC_COLUMN + 48}px;margin:0 auto;padding:48px 24px 72px}
+@media screen{
+  .${COLUMN_CLASS} .embed-sequence .seq{zoom:max(var(--fit,1),.8)!important}
+  .${COLUMN_CLASS} .embed-diagram.is-still{overflow-x:auto}
+  .${COLUMN_CLASS} .embed-diagram.is-still svg{width:max(min(100%,var(--w)),calc(var(--w)*.6))}
+}
 @page{margin:14mm 12mm}
 @media print{
   body{background:#fff}

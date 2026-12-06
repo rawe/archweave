@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { embedMarkdown, relationRows } from '../src/shared/docs/embedMarkdown.ts';
 import { embedViews, resolveView } from '../src/shared/docs/embeds.ts';
+import { pageMarkdown, resolveLinks } from '../src/shared/docs/pageExport.ts';
 import { describeRef, formatLink, formatRef, missingText, parseLink, parseRef } from '../src/shared/docs/refs.ts';
 import { Model } from '../src/shared/model.ts';
 
@@ -97,7 +98,7 @@ describe('embedMarkdown', () => {
     expect(svg).toContain('fill="#ffffff"');
     // The linked shape shows the element's live name.
     expect(svg).toContain('Order API');
-    expect(embedMarkdown(model, { type: 'diagram', id: 'overview' }, 'image', { assetDir: 'img' }).markdown).toBe('![Overview \\[draft\\]](img/overview.svg)');
+    expect(embedMarkdown(model, { type: 'diagram', id: 'overview' }, 'image', { assetPath: (d) => `img/${d.id}.svg` }).markdown).toBe('![Overview \\[draft\\]](img/overview.svg)');
   });
 
   it('writes a flow as a Mermaid sequence or a numbered list', () => {
@@ -139,5 +140,40 @@ describe('embedMarkdown', () => {
 
   it('keeps a missing item visible as a sentence', () => {
     expect(embedMarkdown(model, { type: 'flow', id: 'gone' }, 'steps')).toEqual({ markdown: '_This flow no longer exists._', assets: {} });
+  });
+});
+
+describe('resolving links for readers outside ArchWeave', () => {
+  const href = (id: string, block?: string) => `${id}.md${block ? `#${block}` : ''}`;
+  const code = '[x](archweave:element/y) and archweave:doc/z';
+
+  it('rewrites real links only, never text inside code', () => {
+    expect(resolveLinks(`A \`${code}\` span, then [x](archweave:element/y) and [z](archweave:doc/z#b-1).`, href)).toBe(
+      `A \`${code}\` span, then x and [z](z.md#b-1).`,
+    );
+    expect(resolveLinks(`\`\`\`md\n${code}\n\`\`\``, href)).toBe(`\`\`\`md\n${code}\n\`\`\``);
+    expect(resolveLinks(`    ${code}`, href)).toBe(`    ${code}`);
+    expect(resolveLinks(`- item\n\n      ${code}\n- [x](archweave:element/y)`, href)).toBe(`- item\n\n      ${code}\n- x`);
+    expect(resolveLinks(`> quoted \`${code}\`\n> [a\n> b](archweave:doc/z)`, href)).toBe(`> quoted \`${code}\`\n> [a\n> b](z.md)`);
+    expect(resolveLinks('An escaped \\[x](archweave:element/y) stays.', href)).toBe('An escaped \\[x](archweave:element/y) stays.');
+  });
+
+  it('turns a page link the caller refuses into text and leaves tables intact', () => {
+    expect(resolveLinks('See [the page](archweave:doc/gone).', () => undefined)).toBe('See the page.');
+    expect(resolveLinks('| A | B |\n| :-- | --: |\n| [x](archweave:element/y) | `[x](archweave:doc/z)` \\| more |', href)).toBe(
+      '| A | B |\n| :-- | --: |\n| x | `[x](archweave:doc/z)` \\| more |',
+    );
+  });
+
+  it('writes an anchor before a block only when a page links to it', () => {
+    const pages = Model.parse({
+      documents: [
+        { id: 'a', name: 'A', blocks: [{ id: 'b-1', md: 'Jump to [the table](archweave:doc/a#b-2); `[not a link](archweave:doc/a#b-3)`.' }, { id: 'b-2', md: '| A |\n| --- |\n| 1 |' }, { id: 'b-3', md: 'Plain.' }] },
+        { id: 'b', name: 'B', blocks: [{ id: 'c-1', md: 'See [A](archweave:doc/a#b-1).' }] },
+      ],
+    });
+    const { markdown } = pageMarkdown(pages, pages.documents[0]!);
+    expect(markdown).toBe('# A\n\n<a id="b-1"></a>\n\nJump to [the table](#b-2); `[not a link](archweave:doc/a#b-3)`.\n\n<a id="b-2"></a>\n\n| A |\n| --- |\n| 1 |\n\nPlain.\n');
+    expect(pageMarkdown(pages, pages.documents[1]!).markdown).toBe('# B\n\nSee [A](a.md#b-1).\n');
   });
 });

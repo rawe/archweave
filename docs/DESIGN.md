@@ -52,12 +52,16 @@ Everything lives in the data directory (`ARCHWEAVE_DATA_DIR`, default `<repo>/.a
     <id>.json     one file per diagram, with its shapes and connectors in drawing order. Same formatting rules.
   docs/
     <id>.json     one file per document, with its blocks in reading order. Same formatting rules.
+  published/      written only by publishing (see Export), never read back; meant to be committed.
+    index.md      the page tree as a nested list of links
+    <id>.md       one resolved Markdown file per page
+    assets/<page id>/<diagram id>.svg
   .gitignore      contains "state/"
   state/          not tracked
     journal.jsonl activity journal, capped at 500 entries
 ```
 
-Arrays are written sorted by id and default-valued fields are omitted, so Git diffs are small and meaningful. Writes are atomic (temp file plus rename) and debounced (about 150 ms). The server watches these files (a diagram or document file added, changed or deleted counts too; an item file's name is its id); when they change on disk for a reason other than its own write (git checkout, manual edit), it reloads, bumps the revision and broadcasts.
+Arrays are written sorted by id and default-valued fields are omitted, so Git diffs are small and meaningful. Writes are atomic (temp file plus rename) and debounced (about 150 ms). The server watches these files (a diagram or document file added, changed or deleted counts too; an item file's name is its id); when they change on disk for a reason other than its own write (git checkout, manual edit), it reloads, bumps the revision and broadcasts. `published/` is not watched.
 
 ## 3. Server
 
@@ -115,6 +119,7 @@ All JSON. Errors are `{ "error": string, "details"?: unknown }` with a 4xx or 5x
 | `GET /api/code/stale` | `StaleLink[]` |
 | `POST /api/code/repair` | Body `{ scopeId? }`. Re-anchors every code link whose text moved within its file. Returns `{ revision, summary?, repaired, stale }`. |
 | `GET /api/export?format=markdown\|json\|mermaid&scope=<id>&perspectives=structure,data,flows,diagrams&code=true\|false` | Download. |
+| `POST /api/publish` | Body (optional) `{ document? }`. Publishes every page, or that one, to `published/` (see Export). Returns `{ folder, pages, files }`: the folder relative to the repository (absolute when the data directory lies outside it), the page count and the files written relative to the data directory. 400 for an unknown document. |
 | `GET /api/diagrams/:id/image?format=svg\|png&theme=light\|dark&scale=1..4&background=canvas\|white\|transparent&download=1` | A diagram as a picture, rendered on the server with the same scene code as the browser. |
 
 Server-sent events (`event:` name, JSON `data:`):
@@ -151,7 +156,8 @@ Refs without a seal (no line range, unreadable or binary file, or not written si
 - **markdown**: an architecture document. Title and description; per scope a section with a Mermaid flowchart of that level and a short entry for each element (summary, description, code links, notes that are open); a data section with a field table per structure and "used by"; a flows section with a Mermaid sequence diagram per flow; a list of the drawn diagrams by name and summary (without a `scope`). `scope` limits the document to one subtree.
 - **mermaid**: just the diagrams.
 - **json**: `{ model, layout }`.
-- **A page as Markdown** (`shared/docs/pageExport.ts`; `export` with `document`, and the page menu's Export Markdown): the name as title, the summary in italics, text blocks as written with page links rewritten to `<id>.md#<block>` and model links to their text, embeds through `embedMarkdown` (a drawn diagram as an SVG file in `assets/`, a flow as a Mermaid sequence diagram or numbered steps, a data structure as a field table or an example fence, elements and relations as short cards or tables; a non-diagram embed under its item's name in bold, its caption in italics), and a "Sources" appendix naming every block source.
+- **A page as Markdown** (`shared/docs/pageExport.ts`, the one place a page is resolved for readers outside ArchWeave; `export` with `document`, the page menu's Export Markdown, and publishing): the name as title, the summary in italics, text blocks as written, embeds through `embedMarkdown` (a drawn diagram as an SVG file, a flow as a Mermaid sequence diagram or numbered steps, a data structure as a field table or an example fence, elements and relations as short cards or tables; a non-diagram embed under its item's name in bold, its caption in italics), and a "Sources" appendix naming every block source. Links are found with marked's lexer, so link-shaped text in code spans and code blocks stays as written. A page link becomes `<id>.md`, with `#<block>` while that block exists (only `#<block>` within the page itself); a link to a missing page and every model link become their text. A block some page links to gets `<a id="<block>"></a>` on a line of its own before it; other blocks get none. Export Markdown names diagram files `assets/<diagram id>.svg` and draws them with the shared renderer without embedded fonts.
+- **Publish** (`server/publish.ts`; `POST /api/publish`, `publish_documents`, the page menu): every page as a Markdown file in `<dataDir>/published/`, readable in any Markdown viewer and meant to be committed. Flat, named by the stable id: `<id>.md` as above, its diagrams in `assets/<page id>/<diagram id>.svg` (the server's renderer, light, on white, with the font embedded), and `index.md`, the model name and the page tree as a nested list of links with summaries in page order. Every file starts with an HTML comment saying it is generated and not to be edited. Publishing all builds every file in memory, writes them into a folder beside `published/` and swaps it in, so deleted pages disappear and a failure leaves the old folder; publishing one page writes it, replaces its `assets/<page id>/` and refreshes `index.md`, leaving the rest. The output depends on the model alone (no dates, stable order), so publishing twice gives identical files. Publishing changes nothing in the model: no revision, journal entry or undo step.
 
 Image export (PNG, SVG) of the structure, data and flows canvases happens in the browser; drawn diagrams are rendered by the image route.
 
@@ -180,6 +186,7 @@ Keep the surface small. Tool results are compact JSON text. Every tool that retu
 | `focus_ui` | `elementIds`, `perspective?`, `scopeId?`, `flowId?`, `diagramId?`, `shapeIds?`, `docId?`, `blockId?`, `message?` | Asks the browser to show and highlight these elements, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to and highlight a block of it. Unknown ids are a tool error. Returns whether a browser is connected. |
 | `render_diagram` | `id`, `theme?`, `scale?` | An MCP image block (PNG, at most 1568 pixels on the long edge) followed by a text block with the diagram's lints. |
 | `export` | `format`, `scope?`, `document?` | The export text; with `document`, that page as Markdown (see Export). |
+| `publish_documents` | `document?` | Writes every page (or that one) to `published/` in the data directory (see Export, Publish); returns `{ folder, pages, files }`. Does not change the model. |
 
 **Lints** (`shared/diagram/lints.ts`) tell an agent that cannot see the picture what a reviewer would notice, one actionable sentence each: shapes that overlap (other than a group and its content), a shape sticking out of its group, a line running through or along a shape that is not one of its ends, two lines from different shapes running on top of each other, a label covering a shape, another label or another line (all routed and placed as the renderer does it; lines of one fan may share a trunk), text that does not fit its shape, two connectors between the same shapes in the same direction with the same label, a shape with neither text nor link, and more than 40 shapes.
 
@@ -187,7 +194,7 @@ Errors come back as tool errors with a message the agent can act on ("relation `
 
 ### 4.2 Guides (text shipped to agents)
 
-`src/server/guide.ts` holds the instructions router and three guides, returned by `get_guide`. The `documents` guide covers the block list (text blocks, embeds and their views, sources), links, the patch operations with `expect`, editing what the human selected with `replaceText` (with a worked `docSelection` example), creating a page from Markdown, and style. The `diagrams` guide covers what a diagram is and is not (a drawing; links show live names; connectors are never relations; promoting a drawn box), the workflow (`get_context`, `get_element`, one `apply_changes` with readable ids and no positions, lints, `render_diagram`, `focus_ui`), the vocabulary, composition conventions, editing a diagram a human arranged, and worked examples. The `modeling` guide, in this spirit:
+`src/server/guide.ts` holds the instructions router and three guides, returned by `get_guide`. The `documents` guide covers the block list (text blocks, embeds and their views, sources), links, the patch operations with `expect`, editing what the human selected with `replaceText` (with a worked `docSelection` example), creating a page from Markdown, publishing (what `publish_documents` writes and where), and style. The `diagrams` guide covers what a diagram is and is not (a drawing; links show live names; connectors are never relations; promoting a drawn box), the workflow (`get_context`, `get_element`, one `apply_changes` with readable ids and no positions, lints, `render_diagram`, `focus_ui`), the vocabulary, composition conventions, editing a diagram a human arranged, and worked examples. The `modeling` guide, in this spirit:
 
 - ArchWeave holds the architecture of this repository. The human sees and edits the same model in a browser. Keep it truthful to the code and readable by a person.
 - Start with `get_context` whenever the request refers to what the human sees or selected.
@@ -345,7 +352,7 @@ Pages beside the model (`web/docs`): the page tree on the left, the open page in
   A conflict clears when both sides reach the same text or the server is back at the common ancestor. A refused patch is sent once more without the blocks in conflict; other refusals and an unreachable server raise a toast. Leaving a page sends its last state after the patch in flight.
 - **Undo.** While the editor has focus, `⌘Z` is the editor's own undo. The global Undo (button, palette, `⌘Z` elsewhere) first sends the unsent edits of every page, then undoes on the server; when they cannot be saved it undoes nothing and says "Undo skipped: the page has changes that could not be saved". On the server a page's quick patches are one undo step (see Store).
 - **Agent.** An agent change to a page raises the toast; its Show and the activity entry open the page. `focus_ui` with `docId` opens the page and scrolls to and highlights `blockId`. The UI state carries the open page and `docSelection`: the block, the selection as seen and as written in the block's Markdown (found by serializing the block with markers at the selection's ends, widened so no formatting run is cut), which match it is, and the block's text as the editor shows it.
-- **Page menu.** Copy (the page rendered statically in a light column, diagrams and sequence views as PNG, styles inline, with plain text beside it), Export HTML (`<id>.html`, self-contained: the CSS rules it uses, fonts as data, no scripts; text through `marked` and `DOMPurify`, each block with its id as anchor; page links to `<id>.html#<block>`, model links as plain text), Print / PDF (the same HTML from a hidden frame through the browser's print dialog), Export Markdown (the page as in section 3, Export: `<id>.md`, or a zip with `assets/` when it holds diagrams); then New subpage and Delete page. Exports read the stored page.
+- **Page menu.** Copy (the page rendered statically in a light column, diagrams and sequence views as PNG, styles inline, with plain text beside it), Export HTML (`<id>.html`, self-contained and light whatever the app's theme: the CSS rules it uses, fonts as data, diagrams as inline SVG, no scripts, no requests; text through `marked` and `DOMPurify`, each block with its id as anchor; page links as in Export (`<id>.html#<block>`, `#<block>` within the page, a missing page as text), model links as plain text; on screen a wide diagram shrinks to 60% and a wide sequence to 80% of its size at most, then scrolls sideways, on paper both fit the column), Print / PDF (the same HTML from a hidden frame through the browser's print dialog), Export Markdown (the page as in section 3, Export: `<id>.md`, or a zip with `assets/` when it holds diagrams); then Publish this page and Publish all pages (see Export, Publish; after the unsent typing, a toast names the count and the folder); then New subpage and Delete page. Exports read the stored page.
 
 ### 5.9 Inspector
 
@@ -408,14 +415,14 @@ src/shared/      model.ts (contract), projection.ts (scope projection, lifting, 
 src/shared/docs/ pages.ts (blocks and Markdown, the document patch, mentions, page tree), refs.ts, embeds.ts (views),
                  embedMarkdown.ts, pageExport.ts; pure, shared by server and browser
 src/server/      main.ts, store, persistence, repo access, stale links, export, REST routes, MCP tools, guide;
-                 docViews.ts (documents as the agent reads them)
+                 docViews.ts (documents as the agent reads them), publish.ts (pages to published/)
 src/web/         React app
 src/web/docs/    Docs perspective: DocsView (page tree), PageEditor, PageMenu, PageStatic and exportHtml (exports),
                  TargetPicker, pageActions, openRef; editor/ (schema, blocks, sync and syncPlan, block moves, menus,
                  slash, selection); embeds/ (live views)
 src/web/state/   the store; docChannel.ts, the seam between a page's sync and the store
-tests/           vitest: store, projection, export, pages, REST and MCP end to end; tests/web: patch parity,
-                 page blocks, page sync, block moves
+tests/           vitest: store, projection, export, pages, publish, REST and MCP end to end; tests/web: patch parity,
+                 page blocks, page sync, block moves, the static page of the HTML export
 ```
 
 Keep modules small and plainly named. No comments that restate code. No AI attribution anywhere.

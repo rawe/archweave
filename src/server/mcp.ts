@@ -13,6 +13,7 @@ import { docContext, documentDetail, documentEntry } from './docViews.ts';
 import { pageMarkdown } from '../shared/docs/pageExport.ts';
 import { EXPORT_FORMATS, exportModel } from './export.ts';
 import { GUIDE_TOPICS, INSTRUCTIONS } from './guide.ts';
+import { PUBLISHED_DIR, publishPages } from './publish.ts';
 import { renderDiagramPng } from './render.ts';
 import { ownedRefs, repairCodeLinks } from './repair.ts';
 import { PathError, type Repo } from './repo.ts';
@@ -27,6 +28,8 @@ export interface McpDeps {
   session: Session;
   repo: Repo;
   stale: StaleLinks;
+  /** The data directory, where `publish_documents` writes `published/`. */
+  dataDir: string;
   version: string;
   /** Where the human opens the UI, for hints when no browser is connected. */
   uiUrl: string;
@@ -499,6 +502,21 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
       }
       if (scope && !model.elements.some((e) => e.id === scope)) throw new Error(`Unknown element \`${scope}\`.${didYouMean(scope, model.elements)}`);
       return ok(exportModel(model, layout, { format, scopeId: scope }).content);
+    },
+  );
+
+  server.registerTool(
+    'publish_documents',
+    {
+      title: 'Publish documents',
+      description: `Writes the documents as resolved Markdown to \`${PUBLISHED_DIR}/\` in the data directory, to be committed with the repository and read in any Markdown viewer: \`<id>.md\` per page (embeds as Mermaid, tables and SVG files in \`assets/<page id>/\`, links to other pages as relative .md links, other \`archweave:\` links as plain text) and \`index.md\` with the page tree. Without \`document\`, publishes every page and replaces the folder, so deleted pages disappear; with \`document\`, writes that page and refreshes index.md. Does not change the model. Returns the folder and the files written, relative to the data directory.`,
+      inputSchema: { document: Id.optional().describe('Publish only this page.') },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ document }) => {
+      const { model } = store.snapshot();
+      if (document && !model.documents.some((d) => d.id === document)) throw new Error(`Unknown document \`${document}\`.${didYouMean(document, model.documents)}`);
+      return ok(await publishPages(model, { dataDir: deps.dataDir, repoDir: repo.root, document }));
     },
   );
 

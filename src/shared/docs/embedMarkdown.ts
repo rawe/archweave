@@ -7,13 +7,15 @@ import { buildScene, renderSvg } from '../diagram/scene.ts';
 import { LIGHT_THEME } from '../diagram/theme.ts';
 import { KIND_LABEL, RELATION_VERB } from '../labels.ts';
 import { cell, codeFence, fieldTable, mermaidFence, oneLine, sequenceDiagram } from '../markdown.ts';
-import type { Element, Model } from '../model.ts';
+import type { Diagram, Element, Model } from '../model.ts';
 import { resolveView } from './embeds.ts';
 import { type ItemRef, missingText } from './refs.ts';
 
 export interface EmbedMarkdownOptions {
-  /** The folder the diagram files go into, relative to the document. Default "assets". */
-  assetDir?: string;
+  /** Where the diagram's file goes, relative to the document. Default `assets/<diagram id>.svg`. */
+  assetPath?: (diagram: Diagram) => string;
+  /** The diagram as SVG text. Default the shared renderer, light, on white, without embedded fonts. */
+  renderSvg?: (diagram: Diagram) => string;
 }
 
 export interface EmbedMarkdown {
@@ -31,8 +33,8 @@ export function embedMarkdown(model: Model, ref: ItemRef, view?: string, options
 
   if (ref.type === 'diagram') {
     const diagram = model.diagrams.find((d) => d.id === ref.id)!;
-    const path = `${options.assetDir ?? 'assets'}/${diagram.id}.svg`;
-    const svg = renderSvg(buildScene(diagram, model, LIGHT_THEME), { background: 'white', padding: 24 });
+    const path = options.assetPath?.(diagram) ?? `assets/${diagram.id}.svg`;
+    const svg = options.renderSvg?.(diagram) ?? renderSvg(buildScene(diagram, model, LIGHT_THEME), { background: 'white', padding: 24 });
     return { markdown: `![${diagram.name.replace(/[[\]\\]/g, '\\$&')}](${encodeURI(path)})`, assets: { [path]: svg } };
   }
 

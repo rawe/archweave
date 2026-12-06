@@ -69,6 +69,13 @@ export interface RepairResult {
   stale: StaleLink[];
 }
 
+/** What `POST /api/publish` wrote: the folder (relative to the repository), the pages and the files. */
+export interface PublishResult {
+  folder: string;
+  pages: number;
+  files: string[];
+}
+
 export const api = {
   snapshot: () => request<Snapshot>('/api/snapshot'),
   applyChanges: (changeSet: PlainChangeSet) =>
@@ -86,6 +93,8 @@ export const api = {
   /** Re-anchors moved links. */
   repairLinks: (opts: { scopeId?: string } = {}) =>
     request<RepairResult>('/api/code/repair', { method: 'POST', body: JSON.stringify(opts.scopeId ? { scopeId: opts.scopeId } : {}) }),
+  /** Writes the pages (or one) as Markdown to the data directory's `published/`. */
+  publish: (document?: string) => request<PublishResult>('/api/publish', { method: 'POST', body: JSON.stringify(document ? { document } : {}) }),
   /** A diagram rendered by the server, as the exports and the agent see it. */
   diagramImageUrl: (id: string, opts: { format: 'png' | 'svg'; theme: 'light' | 'dark'; background: 'canvas' | 'white' | 'transparent'; scale?: number; download?: boolean; version?: number }) => {
     const params = new URLSearchParams({ format: opts.format, theme: opts.theme, background: opts.background });
