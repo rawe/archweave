@@ -6,28 +6,28 @@
  * and the snapshot holds the last acknowledged one; remote changes skip the undo history and leave the caret
  * in its block. A block both sides changed becomes a conflict the human settles; a rejected patch is sent once
  * more without the blocks in conflict. Closing keeps the editor's last state and sends it after the patch in flight.
+ * The server is reached through the store's `DocChannel`, which also asks for unsent edits before an undo.
  */
 import type { Editor } from '@tiptap/core';
 import type { MarkdownManager } from '@tiptap/markdown';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { type Selection, TextSelection } from '@tiptap/pm/state';
-import { api, ApiError } from '../../api.ts';
-import { getState, receiveSnapshot, setState, toast, useStore } from '../../state/store.ts';
+import type { DocChannel, SendResult } from '../../state/docChannel.ts';
 import { type Block, blockToNodes, editorBlocks, loadedForm, sameBlock } from './blocks.ts';
-import { diffBlocks, type MergePlan, planMerge } from './syncPlan.ts';
+import { type Conflict, diffBlocks, type MergePlan, planMerge } from './syncPlan.ts';
 
 export const FLUSH_MS = 400;
 
 export interface SyncStatus {
-  /** Blocks in conflict: id → the server's version. */
-  conflicts: Map<string, Block>;
+  /** Blocks in conflict, by id. */
+  conflicts: Map<string, Conflict>;
   /** An edit is not on the server yet. */
   unsaved: boolean;
 }
 
 export class PageSync {
   private known: Block[];
-  private conflicts = new Map<string, Block>();
+  private conflicts = new Map<string, Conflict>();
   private timer?: ReturnType<typeof setTimeout>;
   private inFlight = false;
   private again = false;
@@ -35,6 +35,9 @@ export class PageSync {
   private ackRevision = 0;
   private failedOnce = false;
   private unsubscribe: () => void;
+  private release: () => void;
+  /** Waiting for the patch in flight to settle. */
+  private waiters: (() => void)[] = [];
   private listeners = new Set<() => void>();
   private status: SyncStatus = { conflicts: this.conflicts, unsaved: false };
   private closed = false;
@@ -49,15 +52,12 @@ export class PageSync {
     private editor: Editor,
     private markdown: MarkdownManager,
     initial: readonly Block[],
+    private channel: DocChannel,
   ) {
     this.known = [...initial];
     this.schema = editor.schema;
-    let last = getState().server;
-    this.unsubscribe = useStore.subscribe((s) => {
-      if (s.server === last) return;
-      last = s.server;
-      this.onServer();
-    });
+    this.unsubscribe = channel.follow(() => this.onServer());
+    this.release = channel.hold(() => this.settle());
   }
 
   /** The editor changed; the change goes out after a pause. */
@@ -75,13 +75,21 @@ export class PageSync {
 
   getStatus = (): SyncStatus => this.status;
 
-  /** Settles a conflict: keep the human's text (written over the server's on purpose) or take the server's. */
+  /**
+   * Settles a conflict: keep the human's text (written over the server's on purpose) or take the server's. For a
+   * block the human had deleted, "mine" deletes it again (now against the text it shows) and "theirs" keeps it.
+   */
   resolve(id: string, choice: 'mine' | 'theirs'): void {
-    const theirs = this.conflicts.get(id);
-    if (!theirs) return;
+    const conflict = this.conflicts.get(id);
+    if (!conflict) return;
     this.conflicts.delete(id);
-    this.known = this.known.map((b) => (b.id === id ? theirs : b));
-    if (choice === 'theirs') this.applyPlan({ ops: [{ op: 'replace', block: theirs }], known: this.known, conflicts: new Map() });
+    const edit = (op: MergePlan['ops'][number]) => this.applyPlan({ ops: [op], known: this.known, conflicts: new Map() });
+    if (conflict.deleted) {
+      if (choice === 'mine') edit({ op: 'remove', id });
+    } else {
+      this.known = this.known.map((b) => (b.id === id ? conflict.theirs : b));
+      if (choice === 'theirs') edit({ op: 'replace', block: conflict.theirs });
+    }
     this.setStatus({ conflicts: new Map(this.conflicts) });
     void this.flush();
   }
@@ -104,15 +112,34 @@ export class PageSync {
     this.draft = this.current();
     this.closed = true;
     this.unsubscribe();
-    void this.flush();
+    // Still held until the server has it, so an undo right after leaving the page waits for these edits.
+    void this.settle().finally(this.release);
+  }
+
+  /** Sends unsent edits now and resolves once the server has them (or refused them). */
+  async settle(): Promise<void> {
+    // A few rounds: a refused patch is sent once more, and edits made meanwhile go along.
+    for (let round = 0; round < 3; round++) {
+      if (this.inFlight) await new Promise<void>((resolve) => this.waiters.push(resolve));
+      if (!this.diff(this.current())) return;
+      await this.flush();
+    }
   }
 
   private current(): Block[] {
     return this.draft ?? editorBlocks(this.editor.state.doc, this.markdown);
   }
 
+  /**
+   * Blocks whose conflict holds them back from patches: both sides changed them. A deleted block that came back
+   * is an ordinary block again (deleting it again is sent), except on a closed page, where nobody can decide.
+   */
+  private held(): Set<string> {
+    return new Set([...this.conflicts].filter(([, c]) => !c.deleted || this.closed).map(([id]) => id));
+  }
+
   private diff(current: readonly Block[]) {
-    return diffBlocks(this.docId, this.known, current, new Set(this.conflicts.keys()), this.form);
+    return diffBlocks(this.docId, this.known, current, this.held(), this.form);
   }
 
   async flush(): Promise<void> {
@@ -129,61 +156,57 @@ export class PageSync {
     }
     this.inFlight = true;
     let retry = false;
-    try {
-      const result = await api.applyChanges({ documents: [patch] });
+    const result: SendResult = await this.channel.send(patch).catch(() => ({ ok: false }));
+    if (result.ok) {
       this.ackRevision = result.revision;
       this.failedOnce = false;
       // What was sent is what the server holds now (the same patch code runs on both sides); blocks not sent
       // and blocks in conflict keep what was known of them.
       const before = new Map(this.known.map((b) => [b.id, b]));
+      const held = this.held();
       this.known = current
-        .filter((b) => !this.conflicts.has(b.id) || before.has(b.id))
+        .filter((b) => !held.has(b.id) || before.has(b.id))
         .map((b) => {
           const was = before.get(b.id);
           if (!was) return b;
-          if (this.conflicts.has(b.id) || sameBlock(b, this.form(was))) return was;
+          if (held.has(b.id) || sameBlock(b, this.form(was))) return was;
           // Only the sources went out: the text stays as stored.
           return !b.embed && !was.embed && b.md === this.form(was).md ? { ...b, md: was.md } : b;
         });
-      setState({ humanChanged: true });
-    } catch (error) {
-      if (!(error instanceof ApiError)) toast({ tone: 'error', text: 'Could not reach the ArchWeave server.' });
-      else if (!this.failedOnce && !/changed since it was read|there is no block/.test(error.message)) toast({ tone: 'error', text: 'The page could not be saved', detail: error.message });
-      // A rejected patch usually means someone else changed a block: fetch the truth, merge it, and send the
-      // rest (without the blocks now in conflict) once more.
-      retry = error instanceof ApiError && !this.failedOnce;
+    } else {
+      if (result.refused === undefined) this.channel.warn('Could not reach the ArchWeave server.');
+      else if (!this.failedOnce && !/changed since it was read|there is no block/.test(result.refused)) this.channel.warn('The page could not be saved', result.refused);
+      // A refused patch usually means someone else changed a block: the channel has fetched the truth, which is
+      // merged below, and the rest (without the blocks now in conflict) goes once more.
+      retry = result.refused !== undefined && !this.failedOnce;
       this.failedOnce = true;
-      await api
-        .snapshot()
-        .then((s) => receiveSnapshot(s))
-        .catch(() => undefined);
-    } finally {
-      this.inFlight = false;
     }
+    this.inFlight = false;
     this.onServer();
     if (this.again || retry) {
       this.again = false;
       if (this.closed || retry) void this.flush();
       else this.changed();
     } else if (!this.timer) this.setStatus({ unsaved: !!this.diff(this.current()) });
+    // A patch sent again just above is in flight now; whoever waits, waits for that one too.
+    if (!this.inFlight) for (const resolve of this.waiters.splice(0)) resolve();
   }
 
   private onServer(): void {
     if (this.inFlight) return;
-    const server = getState().server;
-    if (!server || server.revision < this.ackRevision) return;
-    const doc = server.model.documents.find((d) => d.id === this.docId);
-    if (!doc) return;
-    const plan = planMerge(this.known, doc.blocks, this.current(), this.form);
+    const server = this.channel.latest(this.docId);
+    if (!server?.doc || server.revision < this.ackRevision) return;
+    const plan = planMerge(this.known, server.doc.blocks, this.current(), this.form);
     // Once closed, only `known` and the conflicts follow the server; the editor is left alone.
     if (!this.closed) this.applyPlan(plan);
     this.known = plan.known;
-    // Conflicts settle themselves when both sides end up with the same text.
+    // Conflicts settle themselves when both sides end up with the same text; a deleted block that came back
+    // waits for the human (or, on a closed page, stays as the server has it).
     const after = new Map(this.current().map((b) => [b.id, b]));
-    const next = new Map([...this.conflicts].filter(([id]) => after.has(id)));
-    for (const [id, theirs] of plan.conflicts) next.set(id, theirs);
-    for (const [id, theirs] of next) if (sameBlock(after.get(id), this.form(theirs))) next.delete(id);
-    if (next.size !== this.conflicts.size || [...next].some(([id, b]) => this.conflicts.get(id) !== b)) {
+    const next = new Map([...this.conflicts].filter(([id, c]) => after.has(id) || (c.deleted && this.closed)));
+    for (const [id, conflict] of plan.conflicts) next.set(id, conflict);
+    for (const [id, c] of next) if (!c.deleted && sameBlock(after.get(id), this.form(c.theirs))) next.delete(id);
+    if (next.size !== this.conflicts.size || [...next].some(([id, c]) => this.conflicts.get(id) !== c)) {
       this.conflicts = next;
       this.setStatus({ conflicts: new Map(next) });
     }

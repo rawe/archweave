@@ -493,7 +493,8 @@ export const DocumentPatch = z.object({
     .optional(),
   /** `after: null` inserts at the start, `after` omitted at the end. */
   insertBlocks: z.array(z.object({ after: BlockId.nullable().optional(), blocks: z.array(BlockInput).min(1) })).optional(),
-  removeBlocks: z.array(BlockId).optional(),
+  /** Ids, or `{ id, expect }` with the Markdown the writer read (as in `setBlocks`): when the block reads otherwise now, nothing is applied. */
+  removeBlocks: z.array(z.union([BlockId, z.object({ id: BlockId, expect: z.string() })])).optional(),
   /** `after: null` moves to the start. */
   moveBlocks: z.array(z.object({ id: BlockId, after: BlockId.nullable() })).optional(),
   /**

@@ -111,6 +111,14 @@ describe('applyDocumentPatch', () => {
     expect(apply({ setBlocks: [{ id: 'b-head', md: '# Checkout ' }] }).document!.blocks[0]!.md).toBe('# Checkout ');
   });
 
+  it('removes a block given with `expect` only while it reads as expected', () => {
+    expect(texts(apply({ removeBlocks: [{ id: 'b-list', expect: '- one\n- two' }, 'b-head'] }).document)).toEqual(['The order service saves the order. Then the order service answers.', '[buy]']);
+    expect(apply({ removeBlocks: [{ id: 'b-flow', expect: '' }] }).errors).toEqual([]);
+    const { document, errors } = apply({ removeBlocks: [{ id: 'b-list', expect: '- one' }], setBlocks: [{ id: 'b-head', md: '# Paying' }] });
+    expect(document).toBeUndefined();
+    expect(errors).toEqual(['document `guide` block `b-list`: it changed since it was read (`expect` does not match). Nothing was applied. The block reads now:\n    - one\n    - two']);
+  });
+
   it('refuses unknown blocks, taken ids and blocks that are both text and embed', () => {
     const { errors, document } = apply({
       removeBlocks: ['b-nope'],

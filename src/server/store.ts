@@ -63,6 +63,8 @@ export class Store {
   private entries: JournalEntry[];
   private undoStack: UndoStep[] = [];
   private openEdit?: OpenEdit;
+  /** When the last undo step was taken. */
+  private undoStepAt = 0;
   private listeners = new Set<(change: StoreChange) => void>();
   private now: () => Date;
   private code?: CodeAccess;
@@ -101,12 +103,17 @@ export class Store {
     }
     let entry: JournalEntry | undefined;
     if (applied.modelChanged) {
-      this.pushUndo();
-      this.revision += 1;
       const summary = changes.summary?.trim();
       const target = summary ? undefined : onlyUpdated({ created, updated, removed });
+      const merge = !!target && this.mergesInto(actor, target);
+      // A page editor sends typing as many small patches; merged into one journal entry they share an undo
+      // step, so Undo reverts what the entry names. The step is at most COALESCE_MS long, so one Undo never
+      // takes back a whole writing session. Other items keep a step per edit.
+      const sameStep = merge && target?.collection === 'documents' && this.now().getTime() - this.undoStepAt < COALESCE_MS;
+      if (!sameStep) this.pushUndo();
+      this.revision += 1;
       entry = target
-        ? this.recordEdit(actor, target, { created, updated, removed }, applied.model)
+        ? this.recordEdit(actor, target, { created, updated, removed }, applied.model, merge)
         : this.record(actor, summary || describeChanges(created, updated, removed), { created, updated, removed });
     }
     if (applied.modelChanged) this.model = applied.model;
@@ -179,6 +186,7 @@ export class Store {
 
   private pushUndo(): void {
     this.undoStack.push({ model: this.model, layout: this.layout });
+    this.undoStepAt = this.now().getTime();
     if (this.undoStack.length > UNDO_CAP) this.undoStack.shift();
   }
 
@@ -191,29 +199,32 @@ export class Store {
   }
 
   /**
-   * Journals an update of one item without an explicit summary. It is merged into the previous entry
-   * when that one is the same kind of edit, by the same actor, of the same item, less than COALESCE_MS old.
-   * The merged entry takes the current revision (so `since` queries still return it), remembers the
-   * first one in `firstRevision`, and its summary names everything changed since the first edit.
+   * Journals an update of one item without an explicit summary. With `merge` (see `mergesInto`) it is merged into
+   * the previous entry: the merged entry takes the current revision (so `since` queries still return it), remembers
+   * the first one in `firstRevision`, and its summary names everything changed since the first edit.
    */
-  private recordEdit(actor: Actor, target: { collection: Collection; id: string }, lists: Pick<JournalEntry, 'created' | 'updated' | 'removed'>, after: Model): JournalEntry {
-    const now = this.now();
-    const open = this.openEdit;
+  private recordEdit(actor: Actor, target: { collection: Collection; id: string }, lists: Pick<JournalEntry, 'created' | 'updated' | 'removed'>, after: Model, merge: boolean): JournalEntry {
+    const open = merge ? this.openEdit : undefined;
     const last = this.entries.at(-1);
     const item = (model: Model) => (model[target.collection] as { id: string }[]).find((x) => x.id === target.id);
-    const merge =
-      open && last && open.entry === last && last.actor === actor && open.collection === target.collection && open.id === target.id && now.getTime() - Date.parse(last.at) < COALESCE_MS;
-    const before = merge ? open.before : item(this.model);
+    const before = open ? open.before : item(this.model);
     const summary = describeEdit(target.collection, before, item(after)!, after);
-    if (!merge) {
+    if (!open || !last) {
       const entry = this.record(actor, summary, lists);
       this.openEdit = { entry, ...target, before };
       return entry;
     }
-    const entry: JournalEntry = { ...last, revision: this.revision, firstRevision: last.firstRevision ?? last.revision, at: now.toISOString(), summary };
+    const entry: JournalEntry = { ...last, revision: this.revision, firstRevision: last.firstRevision ?? last.revision, at: this.now().toISOString(), summary };
     this.entries[this.entries.length - 1] = entry;
     this.openEdit = { ...open, entry };
     return entry;
+  }
+
+  /** Whether an edit of `target` merges into the open journal entry: the same item by the same actor, less than COALESCE_MS after it. */
+  private mergesInto(actor: Actor, target: { collection: Collection; id: string }): boolean {
+    const open = this.openEdit;
+    const last = this.entries.at(-1);
+    return !!open && !!last && open.entry === last && last.actor === actor && open.collection === target.collection && open.id === target.id && this.now().getTime() - Date.parse(last.at) < COALESCE_MS;
   }
 
   private emit(change: Omit<StoreChange, 'snapshot'>): void {

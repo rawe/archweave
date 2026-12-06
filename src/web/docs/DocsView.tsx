@@ -102,6 +102,7 @@ function PageList({ documents, parent, depth }: { documents: Document[]; parent:
 function PageItem({ doc, depth, children }: { doc: Document; depth: number; children?: React.ReactNode }) {
   const docId = useStore((s) => s.docId);
   const hasChildren = useStore((s) => s.model.documents.some((d) => d.parent === doc.id));
+  const unseen = useStore((s) => !!s.unseen[`doc:${doc.id}`]);
   const [collapsed, setCollapsed] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -144,6 +145,7 @@ function PageItem({ doc, depth, children }: { doc: Document; depth: number; chil
             }}
           >
             <span className="rail-item-name">{doc.name}</span>
+            {unseen && <span className="dot-agent" aria-label="Changed by the agent" />}
           </button>
         )}
         <button ref={more} type="button" className="page-tree-more" aria-label={`Actions for ${doc.name}`} aria-haspopup="menu" onClick={() => setMenu(true)}>

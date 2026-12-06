@@ -123,9 +123,12 @@ export function applyDocumentPatch(existing: Document | undefined, patch: Docume
 
   if (patch.markdown !== undefined) blocks = blocksFromMarkdown(patch.markdown, blocks, newId);
 
-  for (const id of patch.removeBlocks ?? []) {
+  for (const entry of patch.removeBlocks ?? []) {
+    const { id, expect } = typeof entry === 'string' ? { id: entry, expect: undefined } : entry;
     const i = index(id);
+    const md = blocks[i]?.md ?? '';
     if (i < 0) errors.push(noBlock('removeBlocks', id));
+    else if (expect !== undefined && expect !== md) errors.push(`${at} block \`${id}\`: it changed since it was read (\`expect\` does not match). Nothing was applied. The block reads now:${quoteBlock(md)}`);
     else blocks.splice(i, 1);
   }
 

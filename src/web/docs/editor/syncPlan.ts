@@ -39,7 +39,8 @@ const asStored: BlockForm = (block) => block;
 /**
  * The patch that turns `known` into `current`, or undefined when they agree. Blocks in `hold` (in conflict)
  * are left as they are on the server. A changed block sends only what changed (its text or its sources), and a
- * changed text carries `expect`, the stored text it replaces, so an edit never overwrites a change the editor has not seen.
+ * changed text or a removal carries `expect`, the stored text it replaces or removes, so an edit never
+ * overwrites or deletes a change the editor has not seen.
  */
 export function diffBlocks(id: string, known: readonly Block[], current: readonly Block[], hold: ReadonlySet<string> = new Set(), form: BlockForm = asStored): DocumentPatch | undefined {
   const before = new Map(known.map((b) => [b.id, b]));
@@ -47,7 +48,7 @@ export function diffBlocks(id: string, known: readonly Block[], current: readonl
   // An empty page shows one empty paragraph; that is not a block yet.
   if (!known.length && current.length === 1 && !current[0]!.embed && !current[0]!.md?.trim() && !current[0]!.sources?.length) return undefined;
 
-  const removeBlocks = known.filter((b) => !now.has(b.id) && !hold.has(b.id)).map((b) => b.id);
+  const removeBlocks = known.filter((b) => !now.has(b.id) && !hold.has(b.id)).map((b) => ({ id: b.id, expect: b.md ?? '' }));
   const setBlocks: NonNullable<DocumentPatch['setBlocks']> = [];
   for (const block of current) {
     const was = before.get(block.id);
@@ -92,6 +93,13 @@ export function diffBlocks(id: string, known: readonly Block[], current: readonl
 
 export type EditorOp = { op: 'replace'; block: Block } | { op: 'insert'; after: string | null; block: Block } | { op: 'remove'; id: string };
 
+export interface Conflict {
+  /** The server's version of the block. */
+  theirs: Block;
+  /** The human had deleted the block; it is back in the editor with the server's text until the human decides. */
+  deleted?: boolean;
+}
+
 export interface MergePlan {
   /** What to do to the editor, in order. */
   ops: EditorOp[];
@@ -99,35 +107,44 @@ export interface MergePlan {
   order?: string[];
   /** The new `known`: the server, except for blocks in conflict, which keep the ancestor. */
   known: Block[];
-  /** Blocks changed on the server while the human has unsent edits in them: id → the server's version. */
-  conflicts: Map<string, Block>;
+  /** Blocks changed on the server while the human has unsent edits in them, or deleted them. */
+  conflicts: Map<string, Conflict>;
 }
 
 /**
  * Merges a server snapshot into the editor block by block. A block the human has not touched since `known`
  * takes the server's version; one the human has touched keeps the human's text, and when the server changed it
- * as well it becomes a conflict. A block the server removed goes, unless the human edited it.
+ * as well it becomes a conflict. A block the human deleted while the server changed its text comes back with
+ * the server's text, as a conflict. A block the server removed goes, unless the human edited it.
  */
 export function planMerge(known: readonly Block[], server: readonly Block[], current: readonly Block[], form: BlockForm = asStored): MergePlan {
   const before = new Map(known.map((b) => [b.id, b]));
   const now = new Map(current.map((b) => [b.id, b]));
   const remote = new Map(server.map((b) => [b.id, b]));
   const ops: EditorOp[] = [];
-  const conflicts = new Map<string, Block>();
+  const conflicts = new Map<string, Conflict>();
   const nextKnown: Block[] = [];
 
   let previous: string | null = null;
   for (const block of server) {
     const ancestor = before.get(block.id);
     const mine = now.get(block.id);
+    let shown = !!mine;
     if (!ancestor) {
       // New on the server; when the editor holds the same id it is the editor's own block, already sent.
       if (!mine) ops.push({ op: 'insert', after: previous, block });
+      shown = true;
       nextKnown.push(block);
     } else if (sameBlock(block, ancestor)) {
       nextKnown.push(block);
     } else if (!mine) {
-      // The human removed it locally; the removal is still to be sent.
+      // The human removed it locally; the removal is still to be sent, unless the server's text changed: then
+      // the human deleted something they have not read, so it comes back for them to decide.
+      if (!sameText(block, ancestor)) {
+        ops.push({ op: 'insert', after: previous, block });
+        conflicts.set(block.id, { theirs: block, deleted: true });
+        shown = true;
+      }
       nextKnown.push(block);
     } else if (sameBlock(mine, form(ancestor))) {
       ops.push({ op: 'replace', block });
@@ -135,10 +152,10 @@ export function planMerge(known: readonly Block[], server: readonly Block[], cur
     } else if (sameBlock(mine, form(block))) {
       nextKnown.push(block);
     } else {
-      conflicts.set(block.id, block);
+      conflicts.set(block.id, { theirs: block });
       nextKnown.push(ancestor);
     }
-    if (now.has(block.id) || !ancestor) previous = block.id;
+    if (shown) previous = block.id;
   }
   for (const ancestor of known) {
     if (remote.has(ancestor.id)) continue;
