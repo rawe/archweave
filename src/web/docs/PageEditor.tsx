@@ -26,6 +26,15 @@ const SELECTION_MS = 250;
 
 export function PageEditor({ doc }: { doc: Document }) {
   const [picker, setPicker] = useState<PickRequest | null>(null);
+  // The open request, taken once: the picker closes after a pick too, and that close must not act again.
+  const open = useRef<PickRequest | null>(null);
+  open.current = picker;
+  const take = () => {
+    const request = open.current;
+    open.current = null;
+    setPicker(null);
+    return request;
+  };
   const [sync, setSync] = useState<PageSync | null>(null);
   const askRef = useRef<(request: PickRequest) => void>(() => undefined);
   askRef.current = setPicker;
@@ -88,33 +97,36 @@ export function PageEditor({ doc }: { doc: Document }) {
 
   const pick = useCallback(
     (ref: ItemRef) => {
-      const request = picker;
-      setPicker(null);
+      const request = take();
       if (!editor || !request) return;
       const model = getState().model;
       if (request.mode === 'embed') {
         const node = { type: 'embed', attrs: { item: ref, view: null } };
         if (request.range) editor.chain().focus().deleteRange(request.range).run();
         const { $from } = editor.state.selection;
-        if ($from.depth === 1 && $from.parent.type.name === 'paragraph' && !$from.parent.content.size) {
-          // Typed into an empty paragraph: the embed takes its place.
-          editor.chain().focus().insertContentAt({ from: $from.before(1), to: $from.after(1) }, node).run();
-        } else editor.chain().focus().insertContentAt($from.depth >= 1 ? $from.after(1) : $from.pos, node).run();
+        // Typed into an empty paragraph: the embed takes its place; otherwise it goes below the block.
+        const empty = $from.depth === 1 && $from.parent.type.name === 'paragraph' && !$from.parent.content.size;
+        const at = empty ? $from.before(1) : $from.depth >= 1 ? $from.after(1) : $from.pos;
+        editor.chain().focus().insertContentAt(empty ? { from: at, to: $from.after(1) } : at, node).run();
+        // The caret goes to the paragraph below, so typing on does not replace the embed it would otherwise select.
+        const after = at + 1;
+        const next = editor.state.doc.resolve(after).nodeAfter;
+        if (next?.type.name !== 'paragraph' || next.content.size) editor.chain().insertContentAt(after, { type: 'paragraph' }).run();
+        editor.chain().focus().setTextSelection(after + 1).run();
         return;
       }
       if (request.mode === 'source') return addSource(editor, request.range?.from ?? editor.state.selection.from, ref);
       const info = describeRef(model, ref, (id) => model.documents.find((d) => d.id === id));
       insertLink(editor, ref, request.range ?? editor.state.selection, info.name);
     },
-    [editor, picker],
+    [editor],
   );
 
   const closePicker = () => {
-    const request = picker;
-    setPicker(null);
+    const request = take();
     if (!editor) return;
     // `@` cancelled: type the character after all.
-    if (request?.mode === 'link' && request.range && request.range.from === request.range.to) editor.chain().focus().insertContentAt(request.range.from, '@').run();
+    if (request?.typedAt && request.range) editor.chain().focus().insertContentAt(request.range.from, '@').run();
     else editor.commands.focus();
   };
 

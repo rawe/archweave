@@ -44,6 +44,9 @@ export function editorBlocks(doc: PMNode, markdown: MarkdownManager): Block[] {
     const block = nodeToBlock(node, markdown);
     if (block) out.push(block);
   });
+  // The editor keeps an empty paragraph at the end to type into (and below an embed); it is no block yet.
+  const last = doc.lastChild;
+  if (last?.type.name === 'paragraph' && !last.content.size && !last.attrs.sources?.length && out.at(-1)?.id === last.attrs.id) out.pop();
   return out;
 }
 

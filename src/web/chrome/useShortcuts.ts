@@ -41,7 +41,8 @@ export function useShortcuts() {
       const s = getState();
       const modal = document.querySelector('[aria-modal="true"]');
       if (mod && e.key.toLowerCase() === 'k') {
-        if (modal && s.overlay !== 'palette') return;
+        // A page editor takes it over a selection (link); with a caret it falls through to here.
+        if ((modal && s.overlay !== 'palette') || e.defaultPrevented) return;
         e.preventDefault();
         setOverlay(s.overlay === 'palette' ? null : 'palette');
         return;

@@ -29,6 +29,7 @@ export function TargetPicker({
   onClose,
   extra = NO_EXTRA,
   types,
+  elements,
   placeholder = 'Find an element, flow, diagram…',
 }: {
   anchor: RefObject<HTMLElement | null>;
@@ -36,6 +37,8 @@ export function TargetPicker({
   onClose: () => void;
   extra?: TargetEntry[];
   types?: RefType[];
+  /** Only data structures, or only other elements. */
+  elements?: 'data' | 'other';
   placeholder?: string;
 }) {
   const model = useStore((s) => s.model);
@@ -45,7 +48,7 @@ export function TargetPicker({
     const add = (ref: ItemRef, item: Omit<PickItem, 'id'>) => (!types || types.includes(ref.type)) && out.push({ ...item, id: formatRef(ref), ref });
     for (const data of [false, true])
       for (const el of model.elements)
-        if ((el.kind === 'data') === data)
+        if ((el.kind === 'data') === data && elements !== (data ? 'other' : 'data'))
           add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, group: data ? 'Data' : 'Elements' });
     for (const f of model.flows) add({ type: 'flow', id: f.id }, { label: f.name, detail: f.summary || undefined, icon: <Workflow {...ICON} />, group: 'Flows' });
     for (const d of model.diagrams) add({ type: 'diagram', id: d.id }, { label: d.name, detail: d.summary || undefined, icon: <Shapes {...ICON} />, group: 'Diagrams' });
@@ -56,7 +59,7 @@ export function TargetPicker({
     }
     for (const e of extra) add(e.ref, { label: e.label, detail: e.detail, icon: e.icon ?? <FileText {...ICON} />, group: e.group ?? 'Documents' });
     return out;
-  }, [model, index, extra, types]);
+  }, [model, index, extra, types, elements]);
 
   return (
     <Picker

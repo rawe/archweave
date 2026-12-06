@@ -12,6 +12,10 @@ import { fuzzyScore } from '../../lib/fuzzy.ts';
 export interface PickRequest {
   mode: 'embed' | 'link' | 'source';
   types?: RefType[];
+  /** Only data structures, or only other elements. */
+  elements?: 'data' | 'other';
+  /** Opened by typing `@`: cancelling types it after all. */
+  typedAt?: boolean;
   /** Screen position to anchor the picker at. */
   at: { x: number; y: number };
   /** For embeds and `@`: the text to replace (the typed "/flow"); for links: the selection. */
@@ -39,12 +43,12 @@ const block = (id: string, label: string, keywords: string, run: (editor: Editor
   },
 });
 
-const embed = (id: string, label: string, keywords: string, types: RefType[]): SlashItem => ({
+const embed = (id: string, label: string, keywords: string, types: RefType[], elements?: PickRequest['elements']): SlashItem => ({
   id,
   label,
   keywords,
   group: 'Model',
-  run: (_editor, range, ask) => ask({ mode: 'embed', types, range }),
+  run: (_editor, range, ask) => ask({ mode: 'embed', types, elements, range }),
 });
 
 export const SLASH_ITEMS: SlashItem[] = [
@@ -60,8 +64,8 @@ export const SLASH_ITEMS: SlashItem[] = [
   block('divider', 'Divider', 'hr rule line ---', (e) => e.chain().setHorizontalRule().run(), '---'),
   embed('diagram', 'Diagram', 'drawing picture embed', ['diagram']),
   embed('flow', 'Flow', 'sequence steps scenario embed', ['flow']),
-  embed('data', 'Data structure', 'fields schema payload json embed', ['element']),
-  embed('element', 'Element', 'service component card embed relation', ['element', 'relation']),
+  embed('data', 'Data structure', 'fields schema payload json embed', ['element'], 'data'),
+  embed('element', 'Element', 'service component card embed relation', ['element', 'relation'], 'other'),
   {
     id: 'link',
     label: 'Link to…',
@@ -114,6 +118,17 @@ export function pageCommands(ask: (request: PickRequest) => void) {
   };
   return Extension.create({
     name: 'pageCommands',
+    // The bubble's link and source buttons, from the keyboard, over a selection. With a caret, ⌘K stays the
+    // command palette (and `@` links).
+    addKeyboardShortcuts() {
+      const pick = (mode: 'link' | 'source') => () => {
+        const { from, to, empty } = this.editor.state.selection;
+        if (empty) return false;
+        ask({ mode, range: { from, to }, at: caret(this.editor, from) });
+        return true;
+      };
+      return { 'Mod-k': pick('link'), 'Mod-Shift-k': pick('source') };
+    },
     addProseMirrorPlugins() {
       const editor = this.editor;
       return [
@@ -163,7 +178,7 @@ export function pageCommands(ask: (request: PickRequest) => void) {
               if (text !== '@' || view.state.doc.resolve(from).parent.type.spec.code) return false;
               const before = view.state.doc.textBetween(Math.max(0, from - 1), from, '\n', '\n');
               if (before && !/\s/.test(before)) return false;
-              ask({ mode: 'link', range: { from, to }, at: caret(editor, from) });
+              ask({ mode: 'link', range: { from, to }, at: caret(editor, from), typedAt: true });
               return true;
             },
           },

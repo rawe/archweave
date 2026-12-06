@@ -73,7 +73,7 @@ export function PickerAt({ request, pages, onPick, onClose }: { request: PickReq
   return (
     <>
       {createPortal(<span ref={anchor} className="picker-anchor" style={{ left: request.at.x, top: request.at.y }} />, document.body)}
-      {ready && <TargetPicker anchor={anchor} types={request.types} extra={request.mode === 'embed' ? undefined : pages} placeholder={placeholder} onPick={onPick} onClose={onClose} />}
+      {ready && <TargetPicker anchor={anchor} types={request.types} elements={request.elements} extra={request.mode === 'embed' ? undefined : pages} placeholder={placeholder} onPick={onPick} onClose={onClose} />}
     </>
   );
 }
@@ -154,11 +154,11 @@ function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickR
       {mark('italic', 'Italic', Italic, '⌘I')}
       {mark('code', 'Code', Code, '⌘E')}
       <span className="page-bubble-sep" />
-      <button type="button" className={cx('page-bubble-btn', 'is-wide', !!href && 'is-on')} onMouseDown={(e) => e.preventDefault()} onClick={() => ask({ mode: 'link', range: { from, to } })}>
+      <button type="button" className={cx('page-bubble-btn', 'is-wide', !!href && 'is-on')} title="Link ⌘K" onMouseDown={(e) => e.preventDefault()} onClick={() => ask({ mode: 'link', range: { from, to } })}>
         <Link2 {...ICON} />
         Link
       </button>
-      <button type="button" className="page-bubble-btn is-wide" onMouseDown={(e) => e.preventDefault()} onClick={() => ask({ mode: 'source', range: { from, to } })}>
+      <button type="button" className="page-bubble-btn is-wide" title="Add source ⇧⌘K" onMouseDown={(e) => e.preventDefault()} onClick={() => ask({ mode: 'source', range: { from, to } })}>
         <Quote {...ICON} />
         Add source
       </button>
