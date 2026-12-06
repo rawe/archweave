@@ -11,7 +11,9 @@ import {
   parseEmbedLine,
   splitMarkdown,
 } from '../src/shared/docs/pages.ts';
-import { Document, type DocumentPatch } from '../src/shared/model.ts';
+import { Document, Model, type DocumentPatch } from '../src/shared/model.ts';
+import { pageMarkdown } from '../src/shared/docs/pageExport.ts';
+import { docContext } from '../src/server/docViews.ts';
 import { Store } from '../src/server/store.ts';
 
 const doc = Document.parse({
@@ -261,5 +263,36 @@ describe('mentions', () => {
     const index = mentionIndex([a]);
     expect(index.get('element:api')).toEqual([{ docId: 'a', name: 'A', blockIds: ['b-1', 'b-2'] }]);
     expect(index.get('doc:b')).toEqual([{ docId: 'a', name: 'A', blockIds: ['b-1'] }]);
+  });
+});
+
+describe('a page for others to read', () => {
+  const model = Model.parse({
+    elements: [{ id: 'order-service', name: 'Order service', kind: 'service' }],
+    flows: [{ id: 'buy', name: 'Buy', steps: [{ from: 'order-service', to: 'order-service', label: 'store order' }] }],
+    documents: [doc, { id: 'glossary', name: 'Glossary', blocks: [{ id: 'g1', md: 'Words, see [the guide](archweave:doc/guide).' }] }],
+  });
+  const withSources = Document.parse({
+    ...doc,
+    blocks: [{ id: 'b-1', md: 'Uses [the order service](archweave:element/order-service), see [terms](archweave:doc/glossary).', sources: [{ type: 'element', id: 'order-service' }] }, doc.blocks[3]],
+  });
+
+  it('exports Markdown: page links as .md files, model links as text, embeds named and rendered, a sources appendix', () => {
+    expect(pageMarkdown(model, withSources).markdown).toBe(
+      '# Guide\n\nUses the order service, see [terms](glossary.md).\n\n**Buy**\n\n1. **Order service → Order service**: store order\n\n## Sources\n\n- Order service (service)\n',
+    );
+  });
+
+  it('gives the agent the selection with its occurrence and surroundings', () => {
+    const ui = { perspective: 'docs' as const, docId: 'guide', selectedElementIds: [], selectedRelationIds: [], selectedShapeIds: [], docSelection: { blockId: 'b-text', text: 'order service', markdown: 'order service', occurrence: 2 } };
+    expect(docContext(model, ui).docSelection).toMatchObject({
+      blockId: 'b-text',
+      occurrence: 2,
+      matches: 2,
+      before: 'The order service saves the order. Then the ',
+      after: ' answers.',
+    });
+    const stale = { ...ui, docSelection: { ...ui.docSelection, markdown: 'gone' } };
+    expect(docContext(model, stale).docSelection).toMatchObject({ hint: expect.stringContaining('call get_context again') });
   });
 });
