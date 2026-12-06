@@ -24,7 +24,7 @@ What the owner said about it, as requirements:
 | Concept B prototype, Markdown files | branch `feature/documents-markdown`, tag `prototype/docs-markdown` |
 | Concept C prototype, living sections | branch `feature/documents-sections`, tag `prototype/docs-sections` |
 | Tag of the A prototype as compared | `prototype/docs-pages` |
-| Concept notes with "Prototype status" (implemented, deviations, defects, what a clean implementation should do differently) | this folder; all three notes are in their final form on this branch |
+| Concept notes with "Prototype status" (implemented, deviations, defects, what a clean implementation should do differently) | this folder for B and C; A's note now lists only what is still open, its prototype status is at tag `prototype/docs-pages` |
 | Demo data for A (pages "Checkout overview", "Glossary") | `.local/docs-demo/` (git-ignored) |
 | Demo data of B and C, for reference | `.local/docs-prototypes/` (git-ignored) |
 
@@ -52,7 +52,7 @@ At handover: `npm run typecheck` clean, `npm test` 443 passed.
 
 ### 1. Make A mergeable
 
-The prototype works end to end but took shortcuts. The list is "Known defects", "Not done" and "What a clean implementation should do differently" in [a-pages.md](a-pages.md). Judge each item; these are the ones that matter:
+The prototype works end to end but took shortcuts. The list is "Known defects", "Not done" and "What a clean implementation should do differently" in the prototype's note (`git show prototype/docs-pages:docs/concepts/documents/a-pages.md`); what is still open is in [a-pages.md](a-pages.md). Judge each item; these are the ones that matter:
 
 - **The seam between editor and store.** The editor sends patches with `api.applyChanges` beside the store's `commit`. Give it a proper document sync service that the global undo and the activity feed understand. Exercise the global Undo against unsent typing.
 - **A block deleted in the browser while an agent edits it** wins without a conflict. Make it a conflict.

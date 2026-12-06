@@ -26,8 +26,19 @@ One graph. See `src/shared/model.ts` for the exact shapes.
 - **CodeRef**: repo-relative `path`, optional `symbol`, optional line range, optional `note`, and the server's `digest` seal (see Stale link detection).
 - **Note**: text pinned to an element by the human or the agent, resolvable. Human notes are the lightweight way to hand work to the agent.
 - **Diagram**: a drawing beside the graph, made by the human or the agent to explain one idea: `shapes` (box, pill, cylinder, diamond, actor, note, text, group) and `connectors` between them, styled from a small vocabulary (outline, tone, fill, text size; line, ends, route, sides), with a reading `direction` (down or right). Shape positions and sizes are part of the content. A shape may `link` to an element, flow or diagram; a linked shape without text shows the item's live name. A connector is a drawn line, never a relation: a diagram points at the model and never adds to it. Removing a linked item keeps its shapes, unlinked, with the name they showed.
+- **Document**: a page of prose beside the model, written by the human or the agent: `name`, `summary`, an optional `parent` and `order` in the page tree, and `blocks`. A document points at model items by type and id and never copies them (see Documents).
 
 Ids are readable slugs generated from names and never change on rename.
+
+### Documents
+
+- **Blocks.** A `DocBlock` has an `id`, either `md` (exactly one top-level Markdown node: a paragraph, a heading, a whole list, a quote, a code block, a table, a divider) or `embed`, and optional `sources`. Block ids are short and random (`b-k3f9x2`), unique in their document, and never change; patches address blocks by them. A text block that a change leaves holding several Markdown nodes is split (marked's lexer): the first part keeps the id and the sources.
+- **References** (`DocRef`) are `{type, id}` with type `element`, `relation`, `flow`, `diagram` or `doc`. In text they are Markdown links with an `archweave:` URI, the id URI-encoded: `[the order service](archweave:element/order-service)`, `archweave:doc/<id>` for a page, `archweave:doc/<id>#<block>` for one of its blocks (only page links carry a block).
+- **Embeds** (`DocEmbed`): `{item, view?, caption?}`, an item shown live through one of its views (`shared/docs/embeds.ts`): diagram `image`; flow `sequence`, `steps`; relation `card`; data structure `fields`, `example`, `card`; other element `card`, `children`, `relations`. Without `view`, or with one that no longer fits the item, the first applies. A page cannot be embedded. As Markdown an embed is an image line in a paragraph of its own, `![caption](archweave:flow/checkout?view=steps)`; splitting turns that paragraph back into an embed block, so a whole body round-trips as text.
+- **Sources**: the model items a block was written from.
+- **Page tree.** Siblings sort by `order` ascending, pages without one after them by name; a page whose `parent` is missing counts as top level. Moving a page (`movePage`) gives it the midpoint of its new neighbours' orders (at the start, the first one's order minus 1), so a move usually rewrites one page; siblings are numbered afresh only where needed: unordered ones up to the moved page, or all ordered ones when the gap falls under 1/1024. A move onto the page itself or into its own subtree is refused.
+- **Integrity.** Block ids are unique per document, a block holds `md` or `embed` (not both, not neither), `parent` exists and closes no cycle. Links, embeds and sources may outlive their targets (the text is the human's): a missing target shows as "This flow no longer exists" and `get_document` reports it as a lint. Removing a document moves its child pages to the nearest parent that stays.
+- **Mentions.** Inline links, embeds and sources all count (`mentions`, built once per documents array, with the blocks that mention each item; a page's links to itself left out). They feed "Linked from", the element inspector's Documents section and the `documents` of `get_element`.
 
 ### Persistence
 
@@ -39,12 +50,14 @@ Everything lives in the data directory (`ARCHWEAVE_DATA_DIR`, default `<repo>/.a
   layout.json     positions on the structure and data canvases. Same formatting rules.
   diagrams/
     <id>.json     one file per diagram, with its shapes and connectors in drawing order. Same formatting rules.
+  docs/
+    <id>.json     one file per document, with its blocks in reading order. Same formatting rules.
   .gitignore      contains "state/"
   state/          not tracked
     journal.jsonl activity journal, capped at 500 entries
 ```
 
-Arrays are written sorted by id and default-valued fields are omitted, so Git diffs are small and meaningful. Writes are atomic (temp file plus rename) and debounced (about 150 ms). The server watches these files (a diagram file added, changed or deleted counts too); when they change on disk for a reason other than its own write (git checkout, manual edit), it reloads, bumps the revision and broadcasts.
+Arrays are written sorted by id and default-valued fields are omitted, so Git diffs are small and meaningful. Writes are atomic (temp file plus rename) and debounced (about 150 ms). The server watches these files (a diagram or document file added, changed or deleted counts too; an item file's name is its id); when they change on disk for a reason other than its own write (git checkout, manual edit), it reloads, bumps the revision and broadcasts.
 
 ## 3. Server
 
@@ -76,7 +89,12 @@ Rules:
 - Undo: the store keeps the last 50 model snapshots. `undo()` restores the previous one and journals it.
 - Diagrams change through `diagrams` patches (see `DiagramPatch`), applied by the same function the browser uses for its optimistic update (`shared/diagram/patch.ts`). Upserts by id; full `shapes`/`connectors` lists replace the stored ones, `setShapes`/`setConnectors` change single entries, `removeShapes`/`removeConnectors` remove them (with the connectors attached; a removed group's content moves out). Errors name the diagram and the entry. A new shape without `w`/`h` is sized to its text; shapes never move unless a position is sent. Diagram files read from disk are repaired instead of refused: a damaged entry is dropped or unlinked and the repair logged.
 - Arrangement runs before the store, in `server/arrange.ts`, for `POST /api/changes` and `apply_changes` alike: `seed` is expanded into linked shapes for the given elements and connectors for the relations among them, lifted to the nearest drawn ancestor as the structure perspective lifts them (a new seeded diagram without `direction` is tried both ways and keeps the better), and shapes are placed (`arrange: "new"`, the default, places only new shapes without a position, around the rest; `"all"` lays out every shape afresh with ELK's layered algorithm: several ELK settings are tried, routed as the renderer routes, and the layout with the fewest line problems, shortest lines, fewest bends and crossings and smallest size is kept). The result is written into the change set as plain positions, so the store, the journal and undo see an ordinary change.
-- Journal coalescing: a change that only updates one element, relation or flow (nothing created or removed) and has no `summary` gets a generated one naming what changed ("Edited Order: summary, fields"). It is merged into the previous journal entry when that entry is the same kind of edit of the same item by the same actor, less than 60 s old, with nothing journaled in between (an undo or a disk reload ends it). The merged entry takes the new `revision` and `at`, keeps the first edit's revision in `firstRevision`, so `since` queries inside the range still return it, and its summary covers everything changed since the first edit. Undo steps stay one per change.
+- Documents change through `documents` patches (see `DocumentPatch`), applied by the same function the browser uses (`shared/docs/pages.ts`). Upserts by id; a new document needs `name`, and `{ name, markdown }` creates one from Markdown. Order inside one patch: `markdown` (replaces the body; a block whose Markdown is unchanged keeps its id and sources), `removeBlocks`, `setBlocks`, `replaceText`, `insertBlocks` (`after: null` at the start, omitted at the end), `moveBlocks`. `parent: null` and `order: null` clear. Any error rejects the change set, naming the document and the block; an unknown block id lists the ids there are.
+- `expect` guards a write with the block as the writer read it: on `setBlocks` and `replaceText` compared with the block's Markdown (empty for an embed), on `removeBlocks` (entries are an id or `{ id, expect }`) with its Markdown, for an embed its embed line. A mismatch rejects the change set and the error quotes the block as it reads now.
+- `replaceText` (`{ block, find, replace, occurrence? }`) replaces one match of `find` in a text block's Markdown. Rejected, quoting the block, when `find` does not occur, occurs several times without `occurrence` (1-based; the error gives the count), or occurs fewer times than `occurrence`; on an embed block it is refused in favour of `setBlocks`. Nothing is applied to a near match.
+- Document files read from disk are repaired instead of refused, like diagrams: an invalid file is skipped, a repeated block id renamed, a block with text and an embed keeps the embed, one with neither gets empty text, a missing or cyclic `parent` is dropped; each repair is logged.
+- Journal coalescing: a change that only updates one element, relation or flow (nothing created or removed) and has no `summary` gets a generated one naming what changed ("Edited Order: summary, fields"). It is merged into the previous journal entry when that entry is the same kind of edit of the same item by the same actor, less than 60 s old, with nothing journaled in between (an undo or a disk reload ends it). The merged entry takes the new `revision` and `at`, keeps the first edit's revision in `firstRevision`, so `since` queries inside the range still return it, and its summary covers everything changed since the first edit. Undo steps stay one per change, except for page edits.
+- Page edits: the page editor sends typing as small patches, one per pause of 400 ms (see 5.8). An update of one document without `summary` merges into the open journal entry as above and also into its undo step, so Undo takes back what the entry names. Entry and undo step close together `COALESCE_MS` (60 s) after the first patch, so one Undo never takes back more than about a minute of writing.
 
 ### REST API
 
@@ -105,6 +123,8 @@ Server-sent events (`event:` name, JSON `data:`):
 - `focus`: `FocusRequest` when the agent asks to show something.
 - A comment line every 25 s as keep-alive.
 
+Documents travel in the whole-model `snapshot` event, so every typing batch of an open page sends the whole model to every browser. Measured on 2026-12-06 with the demo model (114 KB snapshot without pages): a page of 200 blocks makes the snapshot 180 KB, one of 1000 blocks 512 KB; the server round trip is 2.4 ms and 4.0 ms per patch; in the browser the 512 KB snapshot parses in 0.7 ms, and typing plus ten remote patches on the 1000-block page produced no long task (over 50 ms). So there is no separate document event; revisit when pages or models grow well beyond that.
+
 Repository access is read-only and confined to `ARCHWEAVE_REPO_DIR`: resolve the real path and reject anything outside it, reject paths inside `.git`.
 
 ### Stale link detection
@@ -131,6 +151,7 @@ Refs without a seal (no line range, unreadable or binary file, or not written si
 - **markdown**: an architecture document. Title and description; per scope a section with a Mermaid flowchart of that level and a short entry for each element (summary, description, code links, notes that are open); a data section with a field table per structure and "used by"; a flows section with a Mermaid sequence diagram per flow; a list of the drawn diagrams by name and summary (without a `scope`). `scope` limits the document to one subtree.
 - **mermaid**: just the diagrams.
 - **json**: `{ model, layout }`.
+- **A page as Markdown** (`shared/docs/pageExport.ts`; `export` with `document`, and the page menu's Export Markdown): the name as title, the summary in italics, text blocks as written with page links rewritten to `<id>.md#<block>` and model links to their text, embeds through `embedMarkdown` (a drawn diagram as an SVG file in `assets/`, a flow as a Mermaid sequence diagram or numbered steps, a data structure as a field table or an example fence, elements and relations as short cards or tables; a non-diagram embed under its item's name in bold, its caption in italics), and a "Sources" appendix naming every block source.
 
 Image export (PNG, SVG) of the structure, data and flows canvases happens in the browser; drawn diagrams are rendered by the image route.
 
@@ -138,7 +159,7 @@ Image export (PNG, SVG) of the structure, data and flows canvases happens in the
 
 Streamable HTTP at `/mcp` on the same port, stateless JSON responses are fine. Validate the `Host` header against localhost names and the configured host to block DNS rebinding. Any MCP request marks the agent as present (`lastSeenAt`, `clientName` from `initialize`); presence expires to `connected: false` after 60 s without requests.
 
-The server `instructions` are a short router: what ArchWeave is, which tool to call when, and that `get_guide` must be read before the first change to the model (topic `modeling`) and before drawing or changing a diagram (topic `diagrams`). Clients keep only the start of the instructions (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so they stay under 4096 characters with the essentials in the first 500, and the guides (section 4.2) stay behind `get_guide`.
+The server `instructions` are a short router: what ArchWeave is, which tool to call when, and that `get_guide` must be read before the first change to the model (topic `modeling`), before drawing or changing a diagram (topic `diagrams`), and before writing or editing a document (topic `documents`). Clients keep only the start of the instructions (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so they stay under 4096 characters with the essentials in the first 500, and the guides (section 4.2) stay behind `get_guide`.
 
 ### 4.1 Tools
 
@@ -146,18 +167,19 @@ Keep the surface small. Tool results are compact JSON text. Every tool that retu
 
 | Tool | Input | Returns |
 | --- | --- | --- |
-| `get_guide` | `topic?`: `modeling` (default) or `diagrams` | The guide for that topic. |
-| `get_context` | none | What the human is doing now: `ui` state with the selected elements and relations expanded in full (including code refs, notes, children, relations in and out), the breadcrumb of the current scope, what the canvas shows (structure: the scope's nodes and threads; data: the catalog as counts per owner, or the focused structure with its fields, the structures it references and that reference it, and its users by verb; diagrams: the open diagram's outline, or the list of diagrams, and the selected shapes and connectors in full, a linked shape with its element), open notes across the model, journal entries by the human since the agent's last `get_context` or `apply_changes` (the 20 most recent; `olderHumanChangesOmitted` counts the rest), and stale link count. This is the first call for any request that says "this", "here", "the selected". |
-| `get_model` | `scopeId?`, `depth?` (default 2), `kinds?`, `includeData?` | Outline of the model: nested elements as `{id, kind, name, summary, status, children}` plus relations among them, flows by name, diagrams as `{id, name, summary, shapes}`, counts. |
-| `get_element` | `id` | One element in full: fields, code refs, notes, parent chain, children, relations in and out with the other end's name, flows it takes part in, data it touches, diagrams that show it. Works for relation and flow ids too. A diagram id returns its outline: shapes nested in their groups with `label`, `link` (with the element's kind and status), the style set on them and `at: [x, y, w, h]`, connectors with their set properties, `direction`, counts and lints. |
-| `search` | `query`, `kinds?`, `limit?` | Elements whose name, summary, description, tags, field names or code paths match, and (without `kinds`) diagrams whose name, summary or shape texts match. |
+| `get_guide` | `topic?`: `modeling` (default), `diagrams` or `documents` | The guide for that topic. |
+| `get_context` | none | What the human is doing now: `ui` state with the selected elements and relations expanded in full (including code refs, notes, children, relations in and out), the breadcrumb of the current scope, what the canvas shows (structure: the scope's nodes and threads; data: the catalog as counts per owner, or the focused structure with its fields, the structures it references and that reference it, and its users by verb; diagrams: the open diagram's outline, or the list of diagrams, and the selected shapes and connectors in full, a linked shape with its element; docs: `document`, the open page's id, name, summary, block count and heading outline, or the list of documents, and `docSelection`: `blockId`, `block` (the stored Markdown), `text` (as seen), `markdown` (the selection as written in the block), `occurrence` and `matches`, 80 characters `before` and `after`, an `edit` hint with the `replaceText` to send, and the block's `sources`; `caret: true` without a selection; instead of the hint a `hint` to read again when the stored block does not hold the selection or differs from what the browser shows), open notes across the model, journal entries by the human since the agent's last `get_context` or `apply_changes` (the 20 most recent; `olderHumanChangesOmitted` counts the rest), and stale link count. This is the first call for any request that says "this", "here", "the selected". |
+| `get_model` | `scopeId?`, `depth?` (default 2), `kinds?`, `includeData?` | Outline of the model: nested elements as `{id, kind, name, summary, status, children}` plus relations among them, flows by name, diagrams as `{id, name, summary, shapes}`, documents as `{id, name, summary, parent, blocks}`, counts. |
+| `get_element` | `id` | One element in full: fields, code refs, notes, parent chain, children, relations in and out with the other end's name, flows it takes part in, data it touches, diagrams that show it, documents that mention it (with block ids). Works for relation and flow ids too (with their documents); a document id returns what `get_document` returns. A diagram id returns its outline: shapes nested in their groups with `label`, `link` (with the element's kind and status), the style set on them and `at: [x, y, w, h]`, connectors with their set properties, `direction`, counts and lints. |
+| `get_document` | `id?` | One document: `id, name, summary, parent, children`, `blocks` as `{id, md \| embed, sources}`, `markdown` (the whole body, embeds as embed lines), `linkedFrom` (pages linking here, with block ids), `lints` (links, embeds and sources whose target is gone). Without `id`, the list of documents. |
+| `search` | `query`, `kinds?`, `limit?` | Elements whose name, summary, description, tags, field names or code paths match, and (without `kinds`) diagrams whose name, summary or shape texts match and documents whose name, id, summary or text match. |
 | `find_by_code` | `paths: string[]` | Elements, relations and flow steps whose code refs touch those files or directories, each ref with its current `check` (`ok`, `moved` with `suggestion`, `changed`, or another stale reason) and a count per check. Call this after changing code to find what to update and what needs re-anchoring. |
 | `apply_changes` | `ChangeSet` (as in `model.ts`) | `ChangeResult`, plus `diagrams: [{id, lints}]` for every diagram created or updated. Applied as actor `agent` after arrangement (see Store). `summary` is required here. A stale `expectedRevision` is a tool error. |
 | `check_code_links` | `scopeId?`, `repair?` | Stale links (flow refs with their `step`), plus built elements of kinds that should have code (app, service, component, module, data) without any code ref. With `repair: true`: re-anchors moved links in one change set and returns what it changed and what still needs attention. |
 | `get_changes` | `since?` (revision), `actor?` | Journal entries. |
-| `focus_ui` | `elementIds`, `perspective?`, `scopeId?`, `flowId?`, `diagramId?`, `shapeIds?`, `message?` | Asks the browser to show and highlight these elements, or to open a diagram and highlight shapes and connectors on it. Returns whether a browser is connected. |
+| `focus_ui` | `elementIds`, `perspective?`, `scopeId?`, `flowId?`, `diagramId?`, `shapeIds?`, `docId?`, `blockId?`, `message?` | Asks the browser to show and highlight these elements, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to and highlight a block of it. Unknown ids are a tool error. Returns whether a browser is connected. |
 | `render_diagram` | `id`, `theme?`, `scale?` | An MCP image block (PNG, at most 1568 pixels on the long edge) followed by a text block with the diagram's lints. |
-| `export` | `format`, `scope?` | The export text. |
+| `export` | `format`, `scope?`, `document?` | The export text; with `document`, that page as Markdown (see Export). |
 
 **Lints** (`shared/diagram/lints.ts`) tell an agent that cannot see the picture what a reviewer would notice, one actionable sentence each: shapes that overlap (other than a group and its content), a shape sticking out of its group, a line running through or along a shape that is not one of its ends, two lines from different shapes running on top of each other, a label covering a shape, another label or another line (all routed and placed as the renderer does it; lines of one fan may share a trunk), text that does not fit its shape, two connectors between the same shapes in the same direction with the same label, a shape with neither text nor link, and more than 40 shapes.
 
@@ -165,7 +187,7 @@ Errors come back as tool errors with a message the agent can act on ("relation `
 
 ### 4.2 Guides (text shipped to agents)
 
-`src/server/guide.ts` holds the instructions router and two guides, returned by `get_guide`. The `diagrams` guide covers what a diagram is and is not (a drawing; links show live names; connectors are never relations; promoting a drawn box), the workflow (`get_context`, `get_element`, one `apply_changes` with readable ids and no positions, lints, `render_diagram`, `focus_ui`), the vocabulary, composition conventions, editing a diagram a human arranged, and worked examples. The `modeling` guide, in this spirit:
+`src/server/guide.ts` holds the instructions router and three guides, returned by `get_guide`. The `documents` guide covers the block list (text blocks, embeds and their views, sources), links, the patch operations with `expect`, editing what the human selected with `replaceText` (with a worked `docSelection` example), creating a page from Markdown, and style. The `diagrams` guide covers what a diagram is and is not (a drawing; links show live names; connectors are never relations; promoting a drawn box), the workflow (`get_context`, `get_element`, one `apply_changes` with readable ids and no positions, lints, `render_diagram`, `focus_ui`), the vocabulary, composition conventions, editing a diagram a human arranged, and worked examples. The `modeling` guide, in this spirit:
 
 - ArchWeave holds the architecture of this repository. The human sees and edits the same model in a browser. Keep it truthful to the code and readable by a person.
 - Start with `get_context` whenever the request refers to what the human sees or selected.
@@ -307,7 +329,25 @@ Drawings beside the model, made by the human or the agent to explain one idea to
 - **Seed.** "Add from model…" picks elements to draw; the server places them with the relations among them. In Structure, "Draw as diagram" (palette and node menu) starts a new diagram from the selected elements, named after the scope or the first element.
 - **Agent.** When the agent draws or changes a diagram, the toast's "Show" opens it and the shapes it touched carry the saffron ring. Changes arriving under the human's hands keep the zoom and pan, and an open text edit stays open. `focus_ui` with a diagram opens it, selects the shapes and fits them into view.
 
-### 5.8 Inspector
+### 5.8 Docs perspective
+
+Pages beside the model (`web/docs`): the page tree on the left, the open page in a 720 px writing column, its sources in the margin to the right.
+
+- **Page tree.** The rail ("Pages") shows the tree with twisties; its filter narrows it to a flat list of matches by name and summary. "New page" at its foot adds an untitled page last at the top level and opens it with the title selected; `Enter` in the title moves into the text. A click opens a page, double-click or `F2` renames, the row menu holds New subpage, Rename, Move up, Move down, Move to top level and Delete page (after a confirm; subpages move up one level; Undo brings it back). Dragging a row moves the page: over the upper or lower edge of another row it lands before or after it, over the middle it nests; a refused drop shows no mark. A page the agent changed while it was not open carries the saffron dot until opened. With no page open the first one opens; without pages, two sentences on what pages are for and "New page".
+- **Editor.** Tiptap 3 on ProseMirror, every top-level node one block carrying its id and sources. Blocks: paragraph, heading 1 to 3, bullet, numbered and task list, quote, code block, divider, table, embed; marks bold, italic, code, strike, link; Markdown shortcuts (`#`, `-`, `1.`, `[]`, `>`, ```` ``` ````, `---`). A table is a GFM table: a cell holds one paragraph of inline content, and the first row is the header and stays first (Row above and Delete row are off in it); a bar above the table adds and removes rows and columns and deletes the table. `/` opens the slash menu (text styles, lists, quote, code, divider, table; Diagram, Flow, Data structure, Element, Link to…), not in code or table cells. `@` at the start of a word opens the target picker and inserts a link named after the item; `Esc` types the `@` after all. The selection bubble offers bold, italic, code, Link (`⌘K`) and Add source (`⇧⌘K`); with the caret in a link it names the target and offers Open (a link to a block scrolls to that block and highlights it) and Remove link. With a caret, `⌘K` stays the palette.
+- **Sources and links.** Block sources are chips in the right margin with the item's live name: a click opens the item, `×` removes the source, a missing target is marked. A "Linked from" footer lists the pages linking here.
+- **Block handle.** Hovering a block shows a handle in the left margin. Dragging it (or an embed itself) moves the whole block between blocks, keeping its id; clicking it offers "Copy link to block" (`[Page](archweave:doc/<id>#<block>)` as text, a link as HTML). `Alt+Shift+↑` / `↓` moves the block holding the caret.
+- **Embeds.** A framed block with the item's icon, live name and kind; on hover or selection a view switch (when the item has more than one view), a caption toggle (the caption is an input under the view) and Open, a deliberate jump to the original, so Back returns to the page. A missing item shows "This flow no longer exists". An embed chosen in an empty paragraph takes its place, otherwise it goes below the block.
+- **Sync.** The editor is the working copy (`editor/sync.ts`; the decisions are pure, in `editor/syncPlan.ts`). It reaches the store through `DocChannel` (`state/docChannel.ts`), the seam that sends patches, follows snapshots, holds unsent edits for Undo and warns. 400 ms after the last change the changed blocks go out as one patch, one patch at a time: inserts, removals and moves by comparing block ids with the last acknowledged blocks, and per changed block only its text or its sources, every changed text and every removal with `expect`. A block counts as edited only when it serializes differently from how the editor writes its stored text. A snapshot is merged block by block once no patch is in flight and it holds the last acknowledged one: a block the human has not touched takes the server's version, outside the undo history and with the caret kept in its block; server moves apply while the human has not reordered. A conflict shows as a card beside the block:
+  - both changed a block: the human's text stays and is held back from patches; the card quotes the server's text and offers Keep mine and Take theirs;
+  - the human deleted a block the agent changed: it comes back with the agent's text; Delete anyway or Keep it;
+  - the agent removed a block the human is editing: no card; the human's text wins and the block is sent again.
+  A conflict clears when both sides reach the same text or the server is back at the common ancestor. A refused patch is sent once more without the blocks in conflict; other refusals and an unreachable server raise a toast. Leaving a page sends its last state after the patch in flight.
+- **Undo.** While the editor has focus, `⌘Z` is the editor's own undo. The global Undo (button, palette, `⌘Z` elsewhere) first sends the unsent edits of every page, then undoes on the server; when they cannot be saved it undoes nothing and says "Undo skipped: the page has changes that could not be saved". On the server a page's quick patches are one undo step (see Store).
+- **Agent.** An agent change to a page raises the toast; its Show and the activity entry open the page. `focus_ui` with `docId` opens the page and scrolls to and highlights `blockId`. The UI state carries the open page and `docSelection`: the block, the selection as seen and as written in the block's Markdown (found by serializing the block with markers at the selection's ends, widened so no formatting run is cut), which match it is, and the block's text as the editor shows it.
+- **Page menu.** Copy (the page rendered statically in a light column, diagrams and sequence views as PNG, styles inline, with plain text beside it), Export HTML (`<id>.html`, self-contained: the CSS rules it uses, fonts as data, no scripts; text through `marked` and `DOMPurify`, each block with its id as anchor; page links to `<id>.html#<block>`, model links as plain text), Print / PDF (the same HTML from a hidden frame through the browser's print dialog), Export Markdown (the page as in section 3, Export: `<id>.md`, or a zip with `assets/` when it holds diagrams); then New subpage and Delete page. Exports read the stored page.
+
+### 5.9 Inspector
 
 For an element, top to bottom, with sections collapsed when empty and no section headers heavier than a 12 px `--ink-2` label:
 
@@ -317,40 +357,41 @@ For an element, top to bottom, with sections collapsed when empty and no section
 4. **Code**: each ref as path, symbol and line range in mono. Click opens the code drawer at that location. Stale refs show in `--warn` with the reason. "Link code" opens a fuzzy file picker backed by `/api/code/files`.
 5. **Data** (non-data elements): structures it touches with the verb. **Fields** (data elements).
 6. **Relations**: incoming and outgoing, each a row that selects the other end. "Add" picks any other element, also one on another canvas, and a direction (to or from), creates a `uses` relation and opens it with the label field focused.
-7. **Notes**: open notes, a field to add one ("Note for the agent"), resolved notes folded away.
-8. A quiet footer row: "Copy prompt" with a menu (Explain, Investigate, Change…) that copies a ready sentence referencing the element by name and id, for pasting into the agent. Delete.
+7. **Documents**: the pages that link to, embed or cite the element, with a mention count; one opens at its first mention.
+8. **Notes**: open notes, a field to add one ("Note for the agent"), resolved notes folded away.
+9. A quiet footer row: "Copy prompt" with a menu (Explain, Investigate, Change…) that copies a ready sentence referencing the element by name and id, for pasting into the agent. Delete.
 
 For a relation: kind, label, technology, description, data carried (picker), code, the underlying relations when it is a merged thread.
 
 Edits commit on blur or `Enter` and go out as a `ChangeSet`. Plain property edits (fields, summary, description, technology, code links, a relation's label) carry no summary, so the server describes them and coalesces quick ones into one journal entry (see Store).
 
-### 5.9 Code drawer
+### 5.10 Code drawer
 
 Read-only view of the linked file with syntax highlighting (`highlight.js`), the referenced range marked and scrolled into view. Header: path (mono), a list of the elements linked to this same file as chips (code-to-architecture navigation), "Open in editor" (`vscode://file/<hostPath>/<path>:<line>`, shown when a host path is known), copy path. Selecting lines and pressing "Link lines <range> to <element>" (for example "Link lines 8–12 to Checkout") adds a code ref with that range to the selected element.
 
-### 5.10 Search and commands
+### 5.11 Search and commands
 
 `⌘K` opens a centered palette: elements, data structures, flows, diagrams, and files that have links, each with kind icon and scope path. `Enter` navigates to it in the right perspective and scope and selects it. Commands also live here: export, tidy, toggle theme, undo, new diagram, and "Draw as diagram" while elements are selected in Structure.
 
-### 5.11 Agent presence and activity
+### 5.12 Agent presence and activity
 
 The presence button shows a dot: hollow when no agent has connected, saffron when one is present. Clicking it opens the activity popover: code links that need attention, then open notes across the model (author color, the full text, the owning element; clicking one goes to the element; no section when there are none), then journal entries newest first, each with author color, summary and relative time; clicking an entry selects what it touched. When no agent has ever connected the popover shows how to connect: the MCP URL and the one-line config, with a copy button.
 
 When the agent applies a change while the human is looking, a small toast at the bottom center names the summary; clicking it navigates to the change. A `focus` event navigates immediately and shows the message in the same toast.
 
-The browser reports `UiState` to the server whenever perspective, scope, flow, open diagram or selection (elements, relations, or shapes and lines of the open diagram) changes (debounced 150 ms), and at once whenever the event stream connects or reconnects, so a restarted server knows the view without waiting for a click.
+The browser reports `UiState` to the server whenever perspective, scope, flow, open diagram or page or selection (elements, relations, shapes and lines of the open diagram, or the page selection) changes (debounced 150 ms), and at once whenever the event stream connects or reconnects, so a restarted server knows the view without waiting for a click. With several tabs open, the tab the human last focused, clicked or typed in reports (it claims the report over a `BroadcastChannel`); the others stay quiet until they are used again.
 
-### 5.12 Empty state
+### 5.13 Empty state
 
 An empty model shows a single centered invitation on the canvas: a short sentence that the architecture can be drawn here or built by the agent, the MCP connection snippet with a copy button, and a suggested first prompt ("Analyze this repository and model its architecture in ArchWeave"). It disappears with the first element.
 
-### 5.13 Export
+### 5.14 Export
 
 A small dialog: what (current scope or everything), which perspectives, format (Markdown document, Mermaid, JSON, PNG, SVG of the current canvas), include code links. One primary button, "Export".
 
 In the Diagrams perspective, PNG and SVG are the open diagram, rendered by the image route (`GET /api/diagrams/:id/image`) rather than captured from the screen: theme (light by default, since exports mostly go into documents, or dark), background (canvas, white, transparent), PNG scale (1× to 4×, default 2×), and a live preview from the same route. "Export" downloads the file; "Copy image" puts the PNG on the clipboard where the browser allows it.
 
-### 5.14 Help
+### 5.15 Help
 
 `?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. Nowhere else does the interface explain itself.
 
@@ -364,9 +405,17 @@ In the Diagrams perspective, PNG and SVG are the open diagram, rendered by the i
 
 ```
 src/shared/      model.ts (contract), projection.ts (scope projection, lifting, focus sets; pure, tested)
-src/server/      main.ts, store, persistence, repo access, stale links, export, REST routes, MCP tools, guide
+src/shared/docs/ pages.ts (blocks and Markdown, the document patch, mentions, page tree), refs.ts, embeds.ts (views),
+                 embedMarkdown.ts, pageExport.ts; pure, shared by server and browser
+src/server/      main.ts, store, persistence, repo access, stale links, export, REST routes, MCP tools, guide;
+                 docViews.ts (documents as the agent reads them)
 src/web/         React app
-tests/           vitest: store, projection, export, REST and MCP end to end
+src/web/docs/    Docs perspective: DocsView (page tree), PageEditor, PageMenu, PageStatic and exportHtml (exports),
+                 TargetPicker, pageActions, openRef; editor/ (schema, blocks, sync and syncPlan, block moves, menus,
+                 slash, selection); embeds/ (live views)
+src/web/state/   the store; docChannel.ts, the seam between a page's sync and the store
+tests/           vitest: store, projection, export, pages, REST and MCP end to end; tests/web: patch parity,
+                 page blocks, page sync, block moves
 ```
 
 Keep modules small and plainly named. No comments that restate code. No AI attribution anywhere.
