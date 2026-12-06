@@ -2,6 +2,8 @@
 
 State of 2026-12-06. Three concepts for the Docs perspective were prototyped and compared ([README.md](README.md)). The decision is made; this file says what was decided, where everything is, and what to do next.
 
+**Status, 2026-12-07:** steps 1 and 2 of "Work to do" are done on `feature/documents-pages` and specified in [DESIGN.md](../../DESIGN.md); what is still open is in [a-pages.md](a-pages.md). Step 3 (collections and recipes) waits for the owner's decision; server-side PDF is a later task.
+
 ## Decision
 
 **Concept A, Pages, is the product** ([a-pages.md](a-pages.md)): documents are pages of blocks with stable ids in the model, written in a Tiptap editor, changed by agents through block patches.
