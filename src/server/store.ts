@@ -1,6 +1,7 @@
 import { repairDiagram } from '../shared/diagram/patch.ts';
+import { repairDocument } from '../shared/docs/pages.ts';
 import { linkName } from '../shared/diagram/links.ts';
-import { type Actor, type ChangeResult, type ChangeSet, Diagram, type JournalEntry, Layout, Model, type Snapshot } from '../shared/model.ts';
+import { type Actor, type ChangeResult, type ChangeSet, Diagram, Document, type JournalEntry, Layout, Model, type Snapshot } from '../shared/model.ts';
 import { applyChangeSet, type Collection, describeChanges, describeEdit, diffModels, onlyUpdated, parseChangeSet } from './changes.ts';
 import { integrityProblems } from './integrity.ts';
 import type { CodeAccess } from './stale.ts';
@@ -20,6 +21,8 @@ export interface StoreOptions {
   model?: unknown;
   /** The diagrams read from the diagram files. A model document that carries `diagrams` itself adds those the files do not define. */
   diagrams?: unknown;
+  /** The documents read from the document files; as for diagrams, a model document's own `documents` add those the files do not define. */
+  documents?: unknown;
   layout?: unknown;
   journal?: JournalEntry[];
   now?: () => Date;
@@ -67,7 +70,7 @@ export class Store {
 
   constructor(options: StoreOptions = {}) {
     this.log = options.log ?? ((message) => console.warn(message));
-    this.model = parseModel(options.model ?? {}, options.diagrams, this.log);
+    this.model = parseModel(options.model ?? {}, options.diagrams, options.documents, this.log);
     this.layout = Layout.parse(options.layout ?? {});
     this.entries = (options.journal ?? []).slice(-JOURNAL_CAP);
     this.revision = this.entries.reduce((max, e) => Math.max(max, e.revision), 0);
@@ -145,16 +148,18 @@ export class Store {
   }
 
   /**
-   * Takes over a model, layout and/or the diagrams changed on disk by someone else (git checkout, manual edit).
+   * Takes over a model, layout and/or the diagrams or documents changed on disk by someone else (git checkout, manual edit).
    * `undefined` keeps the current document: a model without `diagrams` keeps the current diagrams, `diagrams`
    * alone keeps the current elements, relations and flows. All are validated before any is replaced; an invalid
    * document throws and changes nothing. Diagrams are repaired instead of refused (see `parseModel`); a shape
    * whose link target is gone from the new model keeps the name the current model had for it.
    */
-  replace(model: unknown, layout: unknown, diagrams?: unknown): void {
-    const { diagrams: current, ...graph } = this.model;
+  replace(model: unknown, layout: unknown, diagrams?: unknown, documents?: unknown): void {
+    const { diagrams: current, documents: currentDocs, ...graph } = this.model;
     const nextModel =
-      model === undefined && diagrams === undefined ? undefined : parseModel(model ?? graph, diagrams ?? current, this.log, (link) => linkName(this.model, link));
+      model === undefined && diagrams === undefined && documents === undefined
+        ? undefined
+        : parseModel(model ?? graph, diagrams ?? current, documents ?? currentDocs, this.log, (link) => linkName(this.model, link));
     const nextLayout = layout === undefined ? undefined : Layout.parse(layout);
     if (!nextModel && !nextLayout) return;
     if (nextModel) {
@@ -226,7 +231,7 @@ export class RevisionConflict extends Error {
 }
 
 function isLayoutOnly(changes: ChangeSet): boolean {
-  return !changes.model && !changes.elements?.length && !changes.relations?.length && !changes.flows?.length && !changes.diagrams?.length && !changes.remove;
+  return !changes.model && !changes.elements?.length && !changes.relations?.length && !changes.flows?.length && !changes.diagrams?.length && !changes.documents?.length && !changes.remove;
 }
 
 export class ModelIntegrityError extends Error {
@@ -245,7 +250,7 @@ export class ModelIntegrityError extends Error {
  * consistent by `repairDiagram`, and each skip or repair is logged. Diagrams the model document carries
  * itself (an imported export) are used for ids `diagrams` does not define.
  */
-function parseModel(input: unknown, diagrams: unknown, log: (message: string) => void, lastName?: Parameters<typeof repairDiagram>[2]): Model {
+function parseModel(input: unknown, diagrams: unknown, documents: unknown, log: (message: string) => void, lastName?: Parameters<typeof repairDiagram>[2]): Model {
   const document = Model.parse(input);
   const merged = new Map<string, Diagram>();
   (Array.isArray(diagrams) ? diagrams : []).forEach((entry, i) => {
@@ -264,10 +269,49 @@ function parseModel(input: unknown, diagrams: unknown, log: (message: string) =>
       for (const note of repaired.notes) log(`archweave: ${note}`);
       return repaired.diagram;
     }),
+    documents: parseDocuments(documents, document.documents, log),
   };
   const problems = integrityProblems(model);
   if (problems.length) throw new ModelIntegrityError(problems);
   return model;
+}
+
+/**
+ * Documents read from outside, leniently like diagrams: an entry that is no valid document is skipped, a broken
+ * one repaired, a parent that does not exist or closes a cycle dropped, each with a log line.
+ */
+function parseDocuments(files: unknown, own: Document[], log: (message: string) => void): Document[] {
+  const merged = new Map<string, Document>();
+  (Array.isArray(files) ? files : []).forEach((entry, i) => {
+    const parsed = Document.safeParse(entry);
+    if (!parsed.success) {
+      const id = typeof (entry as { id?: unknown } | null)?.id === 'string' ? `\`${(entry as { id: string }).id}\`` : `#${i + 1}`;
+      log(`archweave: skipped document ${id}: ${parsed.error.issues.slice(0, 5).map((issue) => `${issue.path.join('.') || 'document'}: ${issue.message}`).join('; ')}`);
+    } else if (merged.has(parsed.data.id)) log(`archweave: skipped a second document with the id \`${parsed.data.id}\`.`);
+    else merged.set(parsed.data.id, parsed.data);
+  });
+  for (const doc of own) if (!merged.has(doc.id)) merged.set(doc.id, doc);
+  for (const [id, doc] of merged) {
+    const repaired = repairDocument(doc);
+    for (const note of repaired.notes) log(`archweave: ${note}`);
+    merged.set(id, repaired.document);
+  }
+  // Parents: a missing one or one that closes a cycle is dropped, so the page moves to the top.
+  for (const doc of merged.values()) {
+    if (!doc.parent) continue;
+    let parent: string | undefined = doc.parent;
+    const seen = new Set([doc.id]);
+    while (parent && merged.has(parent) && !seen.has(parent)) {
+      seen.add(parent);
+      parent = merged.get(parent)!.parent;
+    }
+    if (parent && (!merged.has(parent) || seen.has(parent))) {
+      log(`archweave: document \`${doc.id}\`: dropped its parent \`${doc.parent}\` (${merged.has(doc.parent) ? 'a cycle' : 'it does not exist'}); it sits at the top.`);
+      const { parent: _parent, ...rest } = doc;
+      merged.set(doc.id, rest);
+    }
+  }
+  return [...merged.values()];
 }
 
 /** Keeps the human's current arrangement, restoring positions only for elements that come back. */

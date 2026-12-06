@@ -258,6 +258,51 @@ export const Diagram = z.object({
 });
 export type Diagram = z.infer<typeof Diagram>;
 
+// ─── Documents ──────────────────────────────────────────────────────────────
+// A document is a page of blocks written beside the model. It points at model items
+// (links, embeds, sources) by type and id; it never copies them.
+
+/** What a document points at: a model item or another document (see `shared/docs/refs.ts`). */
+export const DocRef = z.object({ type: z.enum(['element', 'relation', 'flow', 'diagram', 'doc']), id: z.string().min(1).max(200) });
+export type DocRef = z.infer<typeof DocRef>;
+
+/** Block ids are short and random ("b-k3f9x2"), unique in their document, and never change. */
+export const BlockId = z
+  .string()
+  .min(1)
+  .max(40)
+  .regex(/^[a-z0-9][a-z0-9_-]*$/, 'lowercase letters, digits, "_" or "-"');
+
+/** A model item shown live in a document, through one of its views (see `embedViews`); without `view`, its default view. */
+export const DocEmbed = z.object({ item: DocRef, view: z.string().max(40).optional(), caption: z.string().max(400).optional() });
+export type DocEmbed = z.infer<typeof DocEmbed>;
+
+/**
+ * One top-level block: a text block holds exactly one top-level Markdown block in `md` (a paragraph, a heading,
+ * a whole list, a quote, a code block, a table, a divider); an embed block holds `embed`. Never both.
+ */
+export const DocBlock = z.object({
+  id: BlockId,
+  md: z.string().optional(),
+  embed: DocEmbed.optional(),
+  /** Provenance: the model items this block was written from. */
+  sources: z.array(DocRef).optional(),
+});
+export type DocBlock = z.infer<typeof DocBlock>;
+
+export const Document = z.object({
+  id: Id,
+  name: z.string().min(1).max(200),
+  summary: z.string().max(280).default(''),
+  /** The page this one sits under; absent at the top. */
+  parent: Id.optional(),
+  /** Position among its siblings, ascending; pages without one follow, sorted by name. */
+  order: z.number().optional(),
+  /** In reading order. */
+  blocks: z.array(DocBlock).default([]),
+});
+export type Document = z.infer<typeof Document>;
+
 export const Model = z.object({
   version: z.literal(1).default(1),
   name: z.string().default('Architecture'),
@@ -267,6 +312,8 @@ export const Model = z.object({
   flows: z.array(Flow).default([]),
   /** Stored one file per diagram, beside model.json (see Persistence in docs/DESIGN.md). */
   diagrams: z.array(Diagram).default([]),
+  /** Stored one file per document, in `docs/` beside model.json. */
+  documents: z.array(Document).default([]),
 });
 export type Model = z.infer<typeof Model>;
 
@@ -420,6 +467,43 @@ export const DiagramPatch = z.object({
 });
 export type DiagramPatch = z.infer<typeof DiagramPatch>;
 
+/** A block as written by a change: without `id` it gets a fresh one. */
+export const BlockInput = z.object({ id: BlockId.optional(), md: z.string().optional(), embed: DocEmbed.optional(), sources: z.array(DocRef).optional() });
+export type BlockInput = z.infer<typeof BlockInput>;
+
+/**
+ * Upserts a document by id; a new document needs `name`. Order within one patch: `markdown`, then `removeBlocks`,
+ * `setBlocks`, `replaceText`, `insertBlocks`, `moveBlocks`. A text block that comes out holding several Markdown
+ * blocks is split; the first part keeps the id.
+ */
+export const DocumentPatch = z.object({
+  id: Id.optional(),
+  name: z.string().min(1).max(200).optional(),
+  summary: z.string().max(280).optional(),
+  parent: Id.nullable().optional(),
+  order: z.number().nullable().optional(),
+  /** Replaces the whole body, split into blocks. A block whose text is unchanged keeps its id. */
+  markdown: z.string().optional(),
+  /**
+   * Changes blocks by id: `md` makes it a text block, `embed` an embed block, `sources` replaces its sources.
+   * `expect` is the Markdown the writer read (empty for an embed block); when the block reads otherwise now, nothing is applied.
+   */
+  setBlocks: z
+    .array(z.object({ id: BlockId, md: z.string().optional(), embed: DocEmbed.optional(), sources: z.array(DocRef).optional(), expect: z.string().optional() }))
+    .optional(),
+  /** `after: null` inserts at the start, `after` omitted at the end. */
+  insertBlocks: z.array(z.object({ after: BlockId.nullable().optional(), blocks: z.array(BlockInput).min(1) })).optional(),
+  removeBlocks: z.array(BlockId).optional(),
+  /** `after: null` moves to the start. */
+  moveBlocks: z.array(z.object({ id: BlockId, after: BlockId.nullable() })).optional(),
+  /**
+   * The selection edit: `find` must occur in the block's Markdown exactly once, or `occurrence` (1-based) picks
+   * which match. Not found, or found several times without `occurrence`: nothing is applied and the error carries the block.
+   */
+  replaceText: z.array(z.object({ block: BlockId, find: z.string().min(1), replace: z.string(), occurrence: z.number().int().min(1).optional() })).optional(),
+});
+export type DocumentPatch = z.infer<typeof DocumentPatch>;
+
 export const ChangeSet = z.object({
   /** One line for the activity feed: "Split billing out of order-service". */
   summary: z.string().max(200).optional(),
@@ -433,6 +517,7 @@ export const ChangeSet = z.object({
   relations: z.array(RelationPatch).optional(),
   flows: z.array(FlowPatch).optional(),
   diagrams: z.array(DiagramPatch).optional(),
+  documents: z.array(DocumentPatch).optional(),
   /**
    * Removing an element also removes its descendants, attached relations and flow steps.
    * Diagram shapes that linked to something removed stay, as plain shapes keeping the name they showed.
@@ -443,6 +528,8 @@ export const ChangeSet = z.object({
       relations: z.array(Id).optional(),
       flows: z.array(Id).optional(),
       diagrams: z.array(Id).optional(),
+      /** Removing a document moves its child pages to its own parent. */
+      documents: z.array(Id).optional(),
     })
     .optional(),
   /** Partial layout update: canvas key → element id → position (null clears). */
@@ -456,6 +543,7 @@ export interface IdLists {
   relations: string[];
   flows: string[];
   diagrams: string[];
+  documents: string[];
 }
 
 export interface ChangeResult {
@@ -500,6 +588,18 @@ export const UiState = z.object({
   selectedRelationIds: z.array(Id).default([]),
   /** Diagrams perspective: selected shapes and connectors of the open diagram. */
   selectedShapeIds: z.array(Id).default([]),
+  /** Docs perspective: the selection in the open document, or the block the caret is in. */
+  docSelection: z
+    .object({
+      blockId: z.string().max(40),
+      /** The selected text as the human sees it. */
+      text: z.string().max(4000),
+      /** The selected text as it is written in the block's Markdown; empty for a caret. */
+      markdown: z.string().max(8000),
+      /** Which match of `markdown` in the block was selected, 1-based. */
+      occurrence: z.number().int().min(1).optional(),
+    })
+    .optional(),
 });
 export type UiState = z.infer<typeof UiState>;
 
@@ -517,6 +617,9 @@ export interface FocusRequest {
   diagramId?: string;
   /** Shapes and connectors of `diagramId` to highlight. */
   shapeIds?: string[];
+  /** A document to open in the Docs perspective, and a block of it to scroll to. */
+  docId?: string;
+  blockId?: string;
   elementIds: string[];
   message?: string;
 }

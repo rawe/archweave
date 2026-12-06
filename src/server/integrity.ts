@@ -1,16 +1,17 @@
 import { diagramProblems } from '../shared/diagram/patch.ts';
+import { documentProblems, pageTreeProblems } from '../shared/docs/pages.ts';
 import type { Model } from '../shared/model.ts';
 
 /**
  * Graph problems a schema cannot catch: duplicate ids, references to missing
  * elements, data references to non-data elements, containment cycles, and
- * diagrams that are inconsistent in themselves or link to nothing.
+ * diagrams that are inconsistent in themselves or link to nothing, documents with broken blocks or page trees.
  * Returns one readable line per problem; empty when the model is consistent.
  */
 export function integrityProblems(model: Model): string[] {
   const problems: string[] = [];
   const elements = new Map<string, Model['elements'][number]>();
-  for (const collection of ['elements', 'relations', 'flows', 'diagrams'] as const) {
+  for (const collection of ['elements', 'relations', 'flows', 'diagrams', 'documents'] as const) {
     const seen = new Set<string>();
     for (const item of model[collection]) {
       if (seen.has(item.id)) problems.push(`duplicate ${collection.slice(0, -1)} id \`${item.id}\``);
@@ -70,5 +71,8 @@ export function integrityProblems(model: Model): string[] {
     });
   }
   for (const diagram of model.diagrams) problems.push(...diagramProblems(diagram, model));
+  // A document's links and embeds may outlive their targets (the text is the human's); its page tree may not break.
+  for (const doc of model.documents) problems.push(...documentProblems(doc));
+  problems.push(...pageTreeProblems(model.documents));
   return problems;
 }

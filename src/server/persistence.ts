@@ -2,24 +2,15 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { Actor, Diagram, Id, type JournalEntry } from '../shared/model.ts';
-import { canonicalDiagram, canonicalLayout, canonicalModel, formatJson } from './canonical.ts';
+import { Actor, Diagram, Document as ModelDocument, Id, type JournalEntry } from '../shared/model.ts';
+import { canonicalDiagram, canonicalDocument, canonicalLayout, canonicalModel, formatJson } from './canonical.ts';
 import type { Store } from './store.ts';
 
 const MODEL_FILE = 'model.json';
 const LAYOUT_FILE = 'layout.json';
 const JOURNAL_FILE = path.join('state', 'journal.jsonl');
-/** One file per diagram, `<id>.json`. */
-const DIAGRAM_DIR = 'diagrams';
-const diagramFile = (id: string) => path.join(DIAGRAM_DIR, `${id}.json`);
 /** Marks a `reported` entry as a read error, which no file text starts with. */
 const UNREADABLE = '\0';
-
-interface DiagramFiles {
-  texts: Map<string, string>;
-  /** Ids of files that exist but could not be read. */
-  unreadable: Set<string>;
-}
 
 type Document = 'model' | 'layout' | 'journal';
 const FILES: Record<Document, string> = { model: MODEL_FILE, layout: LAYOUT_FILE, journal: JOURNAL_FILE };
@@ -30,8 +21,9 @@ const IdLists = z
     relations: z.array(z.string()).default([]),
     flows: z.array(z.string()).default([]),
     diagrams: z.array(z.string()).default([]),
+    documents: z.array(z.string()).default([]),
   })
-  .default({ elements: [], relations: [], flows: [], diagrams: [] });
+  .default({ elements: [], relations: [], flows: [], diagrams: [], documents: [] });
 const JournalLine = z.object({
   revision: z.number().int().positive(),
   firstRevision: z.number().int().positive().optional(),
@@ -47,6 +39,8 @@ export interface Loaded {
   model?: unknown;
   /** The readable diagram files, by file name. */
   diagrams: Diagram[];
+  /** The readable document files, by file name. */
+  documents: ModelDocument[];
   layout?: unknown;
   journal: JournalEntry[];
 }
@@ -58,31 +52,232 @@ export interface PersistenceOptions {
   log?: (message: string) => void;
 }
 
+/** What the per-item file collections need from the persistence that holds them. */
+interface FileHost {
+  readonly dataDir: string;
+  /** What this process last read or wrote, by relative path, to tell its own writes from outside edits. */
+  readonly known: Record<string, string | undefined>;
+  log(message: string): void;
+  readText(relative: string): Promise<string | undefined>;
+  writeFile(relative: string, content: string): Promise<void>;
+  scheduleReload(): void;
+}
+
+interface ItemSpec<T extends { id: string }> {
+  /** The directory beside model.json, one `<id>.json` per item. */
+  dir: string;
+  noun: string;
+  schema: z.ZodType<T>;
+  canonical: (item: T) => unknown;
+}
+
+interface ItemFileTexts {
+  texts: Map<string, string>;
+  /** Ids of files that exist but could not be read. */
+  unreadable: Set<string>;
+}
+
+/** Items taken over from disk: what was read per id, undefined for a deleted file. */
+type Taken<T> = Map<string, { text: string; item: T } | undefined>;
+
+/**
+ * A collection stored one file per item (diagrams, documents): canonical writes of what changed, deletes of
+ * what was removed, and the takeover of files added, changed or deleted on disk.
+ */
+class ItemFiles<T extends { id: string }> {
+  /** An edit of the collection is not written yet. */
+  pending = false;
+  private watcher?: fs.FSWatcher;
+  /**
+   * Per item this process read into the store or wrote: its canonical text at that time. An item whose
+   * current canonical text differs has an edit that is not saved yet; its keys are the files this process may delete.
+   * Kept apart from `known`, the raw file text, because a valid item file need not be canonically formatted.
+   */
+  private saved = new Map<string, string>();
+  /** Files already reported as skipped, by their text, so a reload does not report them again. */
+  private reported: Record<string, string> = {};
+
+  constructor(
+    private spec: ItemSpec<T>,
+    private host: FileHost,
+  ) {}
+
+  get dir(): string {
+    return this.spec.dir;
+  }
+
+  private file(id: string): string {
+    return path.join(this.spec.dir, `${id}.json`);
+  }
+
+  private text(item: T): string {
+    return formatJson(this.spec.canonical(item));
+  }
+
+  async load(): Promise<T[]> {
+    const items: T[] = [];
+    for (const [id, text] of (await this.readFiles()).texts) {
+      const item = this.parse(id, text);
+      if (!item) continue;
+      items.push(item);
+      this.host.known[this.file(id)] = text;
+      this.saved.set(id, this.text(item));
+    }
+    return items;
+  }
+
+  /** (Re)starts watching the directory, which appears with the first item and may go and come back with a checkout. */
+  watch(): void {
+    this.watcher?.close();
+    this.watcher = undefined;
+    const dir = path.join(this.host.dataDir, this.spec.dir);
+    if (!fs.existsSync(dir)) return;
+    try {
+      const watcher = fs.watch(dir, (_event, filename) => {
+        const name = filename?.toString();
+        if (!name || name.endsWith('.json')) this.host.scheduleReload();
+      });
+      watcher.on('error', () => {
+        watcher.close();
+        if (this.watcher === watcher) this.watcher = undefined;
+        this.host.scheduleReload();
+      });
+      this.watcher = watcher;
+    } catch (error) {
+      this.host.log(`archweave: cannot watch ${dir}: ${(error as Error).message}`);
+    }
+  }
+
+  close(): void {
+    this.watcher?.close();
+  }
+
+  /** Writes the files whose item changed since it was last read or written and deletes the files of removed items. */
+  async write(items: readonly T[]): Promise<void> {
+    const wanted = new Map(items.map((item) => [item.id, this.text(item)]));
+    for (const [id, text] of wanted) {
+      if (this.saved.get(id) === text) continue;
+      await this.host.writeFile(this.file(id), text);
+      this.saved.set(id, text);
+    }
+    for (const id of [...this.saved.keys()]) {
+      if (wanted.has(id)) continue;
+      await fsp.rm(path.join(this.host.dataDir, this.file(id)), { force: true });
+      delete this.host.known[this.file(id)];
+      this.saved.delete(id);
+    }
+  }
+
+  /**
+   * The store's items with the outside edits of their files taken over: files added, changed or deleted since
+   * this process last read or wrote them. Undefined when there is none. An item with an edit that is not saved
+   * yet keeps the edit; a file that cannot be read, or holds no valid item, keeps the item as it is.
+   */
+  changed(current: readonly T[], files: ItemFileTexts): { list: T[]; taken: Taken<T> } | undefined {
+    const next = new Map(current.map((item) => [item.id, item]));
+    const taken: Taken<T> = new Map();
+    for (const id of new Set([...files.texts.keys(), ...this.saved.keys()])) {
+      const file = this.file(id);
+      const text = files.texts.get(id);
+      if (files.unreadable.has(id) || text === this.host.known[file]) continue;
+      const mine = next.get(id);
+      if (this.pending && (mine && this.text(mine)) !== this.saved.get(id)) {
+        this.host.log(`archweave: ${file} changed on disk while an edit was not saved yet; keeping the edit, it overwrites the file.`);
+        continue;
+      }
+      const item = text === undefined ? undefined : this.parse(id, text);
+      if (text !== undefined && !item) continue;
+      if (item) next.set(id, item);
+      else next.delete(id);
+      taken.set(id, item && { text: text!, item });
+    }
+    return taken.size ? { list: [...next.values()], taken } : undefined;
+  }
+
+  /** Records what a takeover read, once the store accepted it. */
+  took(taken: Taken<T> | undefined): void {
+    for (const [id, entry] of taken ?? []) {
+      this.host.known[this.file(id)] = entry?.text;
+      if (entry) this.saved.set(id, this.text(entry.item));
+      else this.saved.delete(id);
+    }
+  }
+
+  /**
+   * The text of every `<id>.json` in the directory, by id, sorted. Files with another kind of name are
+   * skipped with a log line. Only a file that does not exist counts as absent: one that is there but cannot be
+   * read is named in `unreadable`, with a log line, so a permission or I/O error is never taken for a deletion.
+   */
+  async readFiles(): Promise<ItemFileTexts> {
+    const files: ItemFileTexts = { texts: new Map(), unreadable: new Set() };
+    let names: string[];
+    try {
+      names = (await fsp.readdir(path.join(this.host.dataDir, this.spec.dir))).filter((name) => name.endsWith('.json')).sort();
+    } catch (error) {
+      if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return files;
+      throw error;
+    }
+    for (const name of names) {
+      const id = name.slice(0, -'.json'.length);
+      const file = this.file(id);
+      if (!Id.safeParse(id).success) {
+        this.skip(file, '', `the file name is not a ${this.spec.noun} id (lowercase letters, digits, ".", "_" or "-")`);
+        continue;
+      }
+      try {
+        const text = await this.host.readText(file);
+        if (text !== undefined) files.texts.set(id, text);
+        if (this.reported[file]?.startsWith(UNREADABLE)) delete this.reported[file];
+      } catch (error) {
+        files.unreadable.add(id);
+        this.skip(file, `${UNREADABLE}${(error as Error).message}`, `it cannot be read: ${(error as Error).message}`);
+      }
+    }
+    return files;
+  }
+
+  /** The item a file holds, with the file name as its id; undefined, with a log line, when the file holds none. */
+  private parse(id: string, text: string): T | undefined {
+    const file = this.file(id);
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch (error) {
+      return this.skip(file, text, `not valid JSON: ${(error as Error).message}`);
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return this.skip(file, text, 'not a JSON object');
+    const version = (value as { version?: unknown }).version;
+    if (version !== undefined && version !== 1) return this.skip(file, text, `version ${JSON.stringify(version)} is not supported, this server reads version 1`);
+    const parsed = this.spec.schema.safeParse({ ...value, id });
+    if (!parsed.success) return this.skip(file, text, describeInvalid(parsed.error));
+    delete this.reported[file];
+    return parsed.data;
+  }
+
+  private skip(file: string, text: string, reason: string): undefined {
+    if (this.reported[file] !== text) this.host.log(`archweave: skipped ${file}: ${reason}`);
+    this.reported[file] = text;
+    return undefined;
+  }
+}
+
 /**
  * Keeps the data directory in sync with the store: debounced atomic writes in a
  * stable format, and reloads when the files change on disk for another reason.
  */
-export class Persistence {
+export class Persistence implements FileHost {
   private store?: Store;
   private unsubscribe?: () => void;
   private watcher?: fs.FSWatcher;
-  private diagramWatcher?: fs.FSWatcher;
   private timer?: NodeJS.Timeout;
   private reloadTimer?: NodeJS.Timeout;
-  private pending: Record<Document | 'diagrams', boolean> = { model: false, layout: false, journal: false, diagrams: false };
+  private pending: Record<Document, boolean> = { model: false, layout: false, journal: false };
   private writing: Promise<void> = Promise.resolve();
-  /** What this process last read or wrote, to tell its own writes from outside edits. */
-  private known: Record<string, string | undefined> = {};
-  /**
-   * Per diagram this process read into the store or wrote: its canonical text at that time. A diagram whose
-   * current canonical text differs has an edit that is not saved yet; its keys are the files this process may delete.
-   * Kept apart from `known`, the raw file text, because a valid diagram file need not be canonically formatted.
-   */
-  private saved = new Map<string, string>();
-  /** Diagram files already reported as skipped, by their text, so a reload does not report them again. */
-  private reported: Record<string, string> = {};
+  readonly known: Record<string, string | undefined> = {};
+  private readonly diagrams = new ItemFiles<Diagram>({ dir: 'diagrams', noun: 'diagram', schema: Diagram, canonical: canonicalDiagram }, this);
+  private readonly documents = new ItemFiles<ModelDocument>({ dir: 'docs', noun: 'document', schema: ModelDocument, canonical: canonicalDocument }, this);
   private readonly debounceMs: number;
-  private readonly log: (message: string) => void;
+  readonly log: (message: string) => void;
 
   constructor(
     readonly dataDir: string,
@@ -98,17 +293,10 @@ export class Persistence {
     if (!fs.existsSync(ignore)) await fsp.writeFile(ignore, 'state/\n');
     const model = await this.readJson(MODEL_FILE);
     const layout = await this.readJson(LAYOUT_FILE);
-    const diagrams: Diagram[] = [];
-    for (const [id, text] of (await this.readDiagramFiles()).texts) {
-      const diagram = this.parseDiagram(id, text);
-      if (!diagram) continue;
-      diagrams.push(diagram);
-      this.known[diagramFile(id)] = text;
-      this.saved.set(id, formatJson(canonicalDiagram(diagram)));
-    }
     return {
       model: model ?? (this.options.defaultName ? this.emptyModel() : undefined),
-      diagrams,
+      diagrams: await this.diagrams.load(),
+      documents: await this.documents.load(),
       layout,
       journal: await this.readJournal(),
     };
@@ -119,44 +307,24 @@ export class Persistence {
     this.store = store;
     this.unsubscribe = store.subscribe((change) => {
       if (change.cause === 'reload') return;
-      if (change.modelChanged) this.pending.model = this.pending.diagrams = true;
+      if (change.modelChanged) this.pending.model = this.diagrams.pending = this.documents.pending = true;
       if (change.layoutChanged) this.pending.layout = true;
       if (change.entry) this.pending.journal = true;
       this.schedule();
     });
+    const collections = [this.diagrams, this.documents];
     try {
       this.watcher = fs.watch(this.dataDir, (_event, filename) => {
         const name = filename?.toString();
-        if (name === DIAGRAM_DIR) this.watchDiagrams();
-        if (name === MODEL_FILE || name === LAYOUT_FILE || name === DIAGRAM_DIR) this.scheduleReload();
+        const collection = collections.find((c) => c.dir === name);
+        collection?.watch();
+        if (name === MODEL_FILE || name === LAYOUT_FILE || collection) this.scheduleReload();
       });
       this.watcher.on('error', (error) => this.log(`archweave: watching ${this.dataDir} failed: ${error.message}`));
     } catch (error) {
       this.log(`archweave: cannot watch ${this.dataDir}: ${(error as Error).message}`);
     }
-    this.watchDiagrams();
-  }
-
-  /** (Re)starts watching the diagram directory, which appears with the first diagram and may go and come back with a checkout. */
-  private watchDiagrams(): void {
-    this.diagramWatcher?.close();
-    this.diagramWatcher = undefined;
-    const dir = path.join(this.dataDir, DIAGRAM_DIR);
-    if (!fs.existsSync(dir)) return;
-    try {
-      const watcher = fs.watch(dir, (_event, filename) => {
-        const name = filename?.toString();
-        if (!name || name.endsWith('.json')) this.scheduleReload();
-      });
-      watcher.on('error', () => {
-        watcher.close();
-        if (this.diagramWatcher === watcher) this.diagramWatcher = undefined;
-        this.scheduleReload();
-      });
-      this.diagramWatcher = watcher;
-    } catch (error) {
-      this.log(`archweave: cannot watch ${dir}: ${(error as Error).message}`);
-    }
+    for (const c of collections) c.watch();
   }
 
   /** Writes anything pending now. */
@@ -171,7 +339,8 @@ export class Persistence {
   async close(): Promise<void> {
     this.unsubscribe?.();
     this.watcher?.close();
-    this.diagramWatcher?.close();
+    this.diagrams.close();
+    this.documents.close();
     clearTimeout(this.reloadTimer);
     await this.flush();
   }
@@ -190,7 +359,7 @@ export class Persistence {
     const store = this.store;
     const { model, layout } = store.snapshot();
     const pending = this.pending;
-    this.pending = { model: false, layout: false, journal: false, diagrams: false };
+    this.pending = { model: false, layout: false, journal: false };
     const content: Record<Document, () => string> = {
       model: () => formatJson(canonicalModel(model)),
       layout: () => formatJson(canonicalLayout(layout)),
@@ -206,34 +375,22 @@ export class Persistence {
         failure ??= error;
       }
     }
-    if (pending.diagrams) {
+    const write = async <T extends { id: string }>(files: ItemFiles<T>, list: readonly T[]) => {
+      if (!files.pending) return;
+      files.pending = false;
       try {
-        await this.writeDiagrams(model.diagrams);
+        await files.write(list);
       } catch (error) {
-        this.pending.diagrams = true;
+        files.pending = true;
         failure ??= error;
       }
-    }
+    };
+    await write(this.diagrams, model.diagrams);
+    await write(this.documents, model.documents);
     if (failure) throw failure;
   }
 
-  /** Writes the diagram files whose diagram changed since it was last read or written and deletes the files of removed diagrams. */
-  private async writeDiagrams(diagrams: Diagram[]): Promise<void> {
-    const wanted = new Map(diagrams.map((d) => [d.id, formatJson(canonicalDiagram(d))]));
-    for (const [id, text] of wanted) {
-      if (this.saved.get(id) === text) continue;
-      await this.writeFile(diagramFile(id), text);
-      this.saved.set(id, text);
-    }
-    for (const id of [...this.saved.keys()]) {
-      if (wanted.has(id)) continue;
-      await fsp.rm(path.join(this.dataDir, diagramFile(id)), { force: true });
-      delete this.known[diagramFile(id)];
-      this.saved.delete(id);
-    }
-  }
-
-  private async writeFile(relative: string, content: string): Promise<void> {
+  async writeFile(relative: string, content: string): Promise<void> {
     const target = path.join(this.dataDir, relative);
     const temp = `${target}.${process.pid}.tmp`;
     await fsp.mkdir(path.dirname(target), { recursive: true });
@@ -247,7 +404,7 @@ export class Persistence {
     this.known[relative] = content;
   }
 
-  private scheduleReload(): void {
+  scheduleReload(): void {
     clearTimeout(this.reloadTimer);
     this.reloadTimer = setTimeout(() => {
       this.writing = this.writing
@@ -266,7 +423,8 @@ export class Persistence {
   private async reloadIfChanged(): Promise<void> {
     if (!this.store) return;
     const texts = { model: await this.readText(MODEL_FILE), layout: await this.readText(LAYOUT_FILE) };
-    const files = await this.readDiagramFiles();
+    const diagramFiles = await this.diagrams.readFiles();
+    const documentFiles = await this.documents.readFiles();
 
     const parsed: { model?: unknown; layout?: unknown } = {};
     for (const doc of ['model', 'layout'] as const) {
@@ -282,111 +440,26 @@ export class Persistence {
         this.log(`archweave: ignoring unreadable ${FILES[doc]} on disk: ${(error as Error).message}`);
       }
     }
-    const diagrams = this.changedDiagrams(this.store, files);
-    if (parsed.model === undefined && parsed.layout === undefined && !diagrams) return;
+    const current = this.store.snapshot().model;
+    const diagrams = this.diagrams.changed(current.diagrams, diagramFiles);
+    const documents = this.documents.changed(current.documents, documentFiles);
+    if (parsed.model === undefined && parsed.layout === undefined && !diagrams && !documents) return;
     try {
-      this.store.replace(parsed.model, parsed.layout, diagrams?.list);
+      this.store.replace(parsed.model, parsed.layout, diagrams?.list, documents?.list);
     } catch (error) {
       this.log(`archweave: ignoring the change on disk: ${describeInvalid(error)}`);
       return;
     }
     for (const doc of ['model', 'layout'] as const) if (parsed[doc] !== undefined) this.known[FILES[doc]] = texts[doc];
-    for (const [id, taken] of diagrams?.taken ?? []) {
-      this.known[diagramFile(id)] = taken?.text;
-      if (taken) this.saved.set(id, formatJson(canonicalDiagram(taken.diagram)));
-      else this.saved.delete(id);
-    }
-  }
-
-  /**
-   * The store's diagrams with the outside edits of diagram files taken over: files added, changed or deleted
-   * since this process last read or wrote them (`taken`: what was read per id, undefined for a deleted file).
-   * Undefined when there is none. As for the other documents, a diagram with an edit that is not saved yet
-   * keeps the edit; a file that cannot be read, or is no diagram, keeps the diagram as it is.
-   */
-  private changedDiagrams(store: Store, files: DiagramFiles): { list: Diagram[]; taken: Map<string, { text: string; diagram: Diagram } | undefined> } | undefined {
-    const next = new Map(store.snapshot().model.diagrams.map((d) => [d.id, d]));
-    const taken = new Map<string, { text: string; diagram: Diagram } | undefined>();
-    for (const id of new Set([...files.texts.keys(), ...this.saved.keys()])) {
-      const file = diagramFile(id);
-      const text = files.texts.get(id);
-      if (files.unreadable.has(id) || text === this.known[file]) continue;
-      const mine = next.get(id);
-      if (this.pending.diagrams && (mine && formatJson(canonicalDiagram(mine))) !== this.saved.get(id)) {
-        this.log(`archweave: ${file} changed on disk while an edit was not saved yet; keeping the edit, it overwrites the file.`);
-        continue;
-      }
-      const diagram = text === undefined ? undefined : this.parseDiagram(id, text);
-      if (text !== undefined && !diagram) continue;
-      if (diagram) next.set(id, diagram);
-      else next.delete(id);
-      taken.set(id, diagram && { text: text!, diagram });
-    }
-    return taken.size ? { list: [...next.values()], taken } : undefined;
-  }
-
-  /**
-   * The text of every `<id>.json` in the diagram directory, by id, sorted. Files with another kind of name are
-   * skipped with a log line. Only a file that does not exist counts as absent: one that is there but cannot be
-   * read is named in `unreadable`, with a log line, so a permission or I/O error is never taken for a deletion.
-   */
-  private async readDiagramFiles(): Promise<DiagramFiles> {
-    const files: DiagramFiles = { texts: new Map(), unreadable: new Set() };
-    let names: string[];
-    try {
-      names = (await fsp.readdir(path.join(this.dataDir, DIAGRAM_DIR))).filter((name) => name.endsWith('.json')).sort();
-    } catch (error) {
-      if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return files;
-      throw error;
-    }
-    for (const name of names) {
-      const id = name.slice(0, -'.json'.length);
-      const file = diagramFile(id);
-      if (!Id.safeParse(id).success) {
-        this.skipDiagram(file, '', 'the file name is not a diagram id (lowercase letters, digits, ".", "_" or "-")');
-        continue;
-      }
-      try {
-        const text = await this.readText(file);
-        if (text !== undefined) files.texts.set(id, text);
-        if (this.reported[file]?.startsWith(UNREADABLE)) delete this.reported[file];
-      } catch (error) {
-        files.unreadable.add(id);
-        this.skipDiagram(file, `${UNREADABLE}${(error as Error).message}`, `it cannot be read: ${(error as Error).message}`);
-      }
-    }
-    return files;
-  }
-
-  /** The diagram a file holds, with the file name as its id; undefined, with a log line, when the file is not a diagram. */
-  private parseDiagram(id: string, text: string): Diagram | undefined {
-    const file = diagramFile(id);
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch (error) {
-      return this.skipDiagram(file, text, `not valid JSON: ${(error as Error).message}`);
-    }
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return this.skipDiagram(file, text, 'not a JSON object');
-    const version = (value as { version?: unknown }).version;
-    if (version !== undefined && version !== 1) return this.skipDiagram(file, text, `version ${JSON.stringify(version)} is not supported, this server reads version 1`);
-    const parsed = Diagram.safeParse({ ...value, id });
-    if (!parsed.success) return this.skipDiagram(file, text, describeInvalid(parsed.error));
-    delete this.reported[file];
-    return parsed.data;
-  }
-
-  private skipDiagram(file: string, text: string, reason: string): undefined {
-    if (this.reported[file] !== text) this.log(`archweave: skipped ${file}: ${reason}`);
-    this.reported[file] = text;
-    return undefined;
+    this.diagrams.took(diagrams?.taken);
+    this.documents.took(documents?.taken);
   }
 
   private emptyModel(): unknown {
     return this.options.defaultName ? { name: this.options.defaultName } : {};
   }
 
-  private async readText(relative: string): Promise<string | undefined> {
+  async readText(relative: string): Promise<string | undefined> {
     try {
       return await fsp.readFile(path.join(this.dataDir, relative), 'utf8');
     } catch (error) {

@@ -6,8 +6,8 @@
  * The UI only ever sends plain patches: full lists, never the list helpers
  * (`addCodeRefs`, `setFields`, `updateSteps`, …), which stay a convenience for
  * agents. `PlainChangeSet` makes that a type-level guarantee on the commit path.
- * Diagram patches are the exception: they run through the same `applyDiagramPatch`
- * as on the server, so they are carried as they are.
+ * Diagram and document patches are the exception: they run through the same `applyDiagramPatch`
+ * and `applyDocumentPatch` as on the server, so they are carried as they are.
  */
 import {
   Element,
@@ -23,6 +23,7 @@ import {
   type RelationPatch,
 } from '../../shared/model.ts';
 import { applyDiagramPatch, unlinkLost } from '../../shared/diagram/patch.ts';
+import { applyDocumentPatch } from '../../shared/docs/pages.ts';
 import { descendantsOf } from '../../shared/projection.ts';
 
 export interface Doc {
@@ -138,6 +139,41 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
     model = { ...model, diagrams };
   }
 
+  if (cs.documents?.length) {
+    const documents = [...model.documents];
+    for (const patch of cs.documents) {
+      const at = patch.id ? documents.findIndex((d) => d.id === patch.id) : -1;
+      if (at < 0 && !patch.name) continue;
+      const id = at >= 0 ? documents[at]!.id : (patch.id ?? uniqueId(slugify(patch.name!), new Set(documents.map((d) => d.id))));
+      const { document } = applyDocumentPatch(documents[at], patch, { id });
+      if (!document) continue;
+      if (at >= 0) documents[at] = document;
+      else documents.push(document);
+    }
+    model = { ...model, documents };
+  }
+
+  if (cs.remove?.documents?.length) {
+    // As on the server: the children of a removed page move up to the nearest parent that stays.
+    const gone = new Set(cs.remove.documents);
+    const byId = new Map(model.documents.map((d) => [d.id, d]));
+    const kept = (id: string | undefined) => {
+      while (id && gone.has(id)) id = byId.get(id)?.parent;
+      return id;
+    };
+    model = {
+      ...model,
+      documents: model.documents
+        .filter((d) => !gone.has(d.id))
+        .map((d) => {
+          if (!d.parent || !gone.has(d.parent)) return d;
+          const { parent: _parent, ...rest } = d;
+          const parent = kept(d.parent);
+          return parent ? { ...rest, parent } : rest;
+        }),
+    };
+  }
+
   const remove = cs.remove;
   if (remove?.elements?.length || remove?.relations?.length || remove?.flows?.length || remove?.diagrams?.length) {
     const goneElements = new Set<string>();
@@ -202,7 +238,7 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
 }
 
 export function isLayoutOnly(cs: PlainChangeSet): boolean {
-  return !!cs.layout && !cs.model && !cs.elements?.length && !cs.relations?.length && !cs.flows?.length && !cs.diagrams?.length && !cs.remove;
+  return !!cs.layout && !cs.model && !cs.elements?.length && !cs.relations?.length && !cs.flows?.length && !cs.diagrams?.length && !cs.documents?.length && !cs.remove;
 }
 
 /** The patched entry with the schema's defaults filled in, as the server stores it. */

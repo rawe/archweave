@@ -32,6 +32,18 @@ const SEED = {
     },
     { id: 'detail', name: 'Detail' },
   ],
+  documents: [
+    {
+      id: 'guide',
+      name: 'Guide',
+      blocks: [
+        { id: 'b-head', md: '# Checkout' },
+        { id: 'b-text', md: 'The [API](archweave:element/api) saves the order. The API is fast.', sources: [{ type: 'element', id: 'db' }] },
+        { id: 'b-flow', embed: { item: { type: 'flow', id: 'buy' }, view: 'steps' } },
+      ],
+    },
+    { id: 'child', name: 'Child', parent: 'guide', order: 1 },
+  ],
 };
 const LAYOUT = { 'structure:root': { api: { x: 0, y: 0 }, db: { x: 300, y: 0 } }, 'structure:api': { checkout: { x: 10, y: 10 } } };
 
@@ -78,6 +90,12 @@ const CASES: [string, PlainChangeSet][] = ([
   ['removes shapes with their connectors and moves grouped shapes out', { diagrams: [{ id: 'map', removeShapes: ['zone', 'buy'], removeConnectors: ['api-to-pay'] }] }],
   ['removes an element some shapes link to', { remove: { elements: ['checkout'] } }],
   ['removes a diagram another one links to', { remove: { diagrams: ['detail'] } }],
+  ['creates a document with blocks', { documents: [{ name: 'Release notes', summary: 'What changed.', parent: 'guide', insertBlocks: [{ blocks: [{ id: 'b-1', md: '## New' }, { id: 'b-2', md: 'Text.' }] }] }] }],
+  ['replaces text by occurrence', { documents: [{ id: 'guide', replaceText: [{ block: 'b-text', find: 'API', replace: 'gateway', occurrence: 2 }] }] }],
+  ['sets, inserts, moves and removes blocks', { documents: [{ id: 'guide', setBlocks: [{ id: 'b-text', md: 'Shorter.' }], insertBlocks: [{ after: 'b-text', blocks: [{ id: 'b-new', md: '- one\n- two' }] }], moveBlocks: [{ id: 'b-flow', after: null }], removeBlocks: ['b-head'] }] }],
+  ['renames and moves a page', { documents: [{ id: 'child', name: 'Appendix', parent: null, order: null }] }],
+  ['skips a document patch the server refuses', { elements: [{ id: 'api', summary: 'Still applied locally.' }], documents: [{ id: 'guide', setBlocks: [{ id: 'b-text', md: 'Mine.', expect: 'An older text.' }] }] }],
+  ['removes a page with children', { remove: { documents: ['guide'] } }],
 ] as [string, unknown][]).map(([name, cs]) => [name, cs as PlainChangeSet]);
 
 function comparable(doc: { model: Model; layout: Layout }) {
@@ -95,7 +113,7 @@ describe('optimistic apply matches the server for plain patches', () => {
         store.apply(cs, 'human');
       } catch (error) {
         if (!name.startsWith('skips')) throw error;
-        store.apply({ ...cs, diagrams: undefined }, 'human');
+        store.apply({ ...cs, diagrams: undefined, documents: undefined }, 'human');
       }
       const server = store.snapshot();
       expect(comparable(applyLocal({ model: before.model, layout: before.layout }, cs))).toEqual(comparable(server));

@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { Diagram, Layout, Model } from '../shared/model.ts';
+import { Diagram, Document, Layout, Model } from '../shared/model.ts';
 
 /**
  * The on-disk form of the model: arrays of identified entries sorted by id, keys
  * in schema order, default-valued fields omitted. Keeps Git diffs small.
- * Diagrams are not part of it: each has its own file (see `canonicalDiagram`).
+ * Diagrams and documents are not part of it: each has its own file (see `canonicalDiagram`, `canonicalDocument`).
  */
 export function canonicalModel(model: Model): Record<string, unknown> {
   const sorted = {
@@ -13,7 +13,7 @@ export function canonicalModel(model: Model): Record<string, unknown> {
     relations: sortById(model.relations),
     flows: sortById(model.flows),
   };
-  const { diagrams: _files, ...out } = strip(Model, sorted) as Record<string, unknown>;
+  const { diagrams: _files, documents: _docFiles, ...out } = strip(Model, sorted) as Record<string, unknown>;
   return { version: 1, ...out };
 }
 
@@ -27,6 +27,12 @@ export function canonicalDiagram(diagram: Diagram): Record<string, unknown> {
   return { version: 1, ...out };
 }
 
+/** The on-disk form of one document: no `id` (the file name is the id), keys in schema order, defaults omitted, blocks in reading order. */
+export function canonicalDocument(doc: Document): Record<string, unknown> {
+  const { id: _fileName, ...out } = strip(Document, doc) as Record<string, unknown>;
+  return { version: 1, ...out };
+}
+
 /** The model with every default filled in and arrays sorted by id (shapes and connectors in drawing order), for exports that should be explicit. */
 export function explicitModel(model: Model): Model {
   return Model.parse({
@@ -35,6 +41,7 @@ export function explicitModel(model: Model): Model {
     relations: sortById(model.relations),
     flows: sortById(model.flows),
     diagrams: sortById(model.diagrams),
+    documents: sortById(model.documents),
   });
 }
 
