@@ -44,6 +44,34 @@ describe('block Markdown round trip', () => {
     const block: Block = { id: 'b-3', md: 'Text.', sources: [{ type: 'element', id: 'api' }] };
     expect(roundTrip(block)).toEqual([block]);
   });
+
+  // Tables as the editor writes them: columns padded to the widest cell, alignment in the separator row.
+  const tables = [
+    '| Name                 | Link                                    |\n| -------------------- | --------------------------------------- |\n| **bold** *it* `code` | [svc](archweave:element/order-service)  |\n| a \\| b               | [section](archweave:doc/guide#b-k3f9x2) |',
+    '| Left | Center | Right |\n| :---- | :------: | -----: |\n| 1    | 2      | 3     |',
+    '| `a\\|b` | ~~gone~~                 |\n| ------ | ------------------------ |\n|        | [x](https://example.com) |',
+  ];
+  for (const md of tables) {
+    it(`keeps the table ${JSON.stringify(md.slice(0, 24))}`, () => {
+      expect(roundTrip({ id: 'b-t', md })).toEqual([{ id: 'b-t', md }]);
+    });
+  }
+
+  it('makes a table one node carrying the block id, and writes a hand-made table in its own form once', () => {
+    const nodes = blockToNodes({ id: 'b-t', md: '| a | b |\n|---|:-:|\n| 1 | 2 |' }, markdown);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]).toMatchObject({ type: 'table', attrs: { id: 'b-t' } });
+    expect(JSON.stringify(nodes[0]!.content)).not.toContain('"id"');
+    const written = '| a   | b   |\n| --- | :---: |\n| 1   | 2   |';
+    expect(form({ id: 'b-t', md: '| a | b |\n|---|:-:|\n| 1 | 2 |' })).toEqual({ id: 'b-t', md: written });
+    expect(roundTrip({ id: 'b-t', md: written })).toEqual([{ id: 'b-t', md: written }]);
+  });
+
+  it('holds inline content only in a table cell', () => {
+    const list = { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] };
+    expect(() => schema.nodeFromJSON({ type: 'tableCell', content: [list] }).check()).toThrow();
+    expect(() => schema.nodeFromJSON({ type: 'tableCell', content: [{ type: 'paragraph' }, { type: 'paragraph' }] }).check()).toThrow();
+  });
 });
 
 const b = (id: string, md: string): Block => ({ id, md });
@@ -61,10 +89,10 @@ describe('diffBlocks', () => {
     expect(diffBlocks('d', known, [b('a', 'A'), b('b', 'B2'), b('c', 'C')])).toEqual({ id: 'd', setBlocks: [{ id: 'b', md: 'B2', expect: 'B' }] });
   });
 
-  it('sends inserts after their predecessor and removals by id', () => {
+  it('sends inserts after their predecessor and removals with what they were as expect', () => {
     expect(diffBlocks('d', known, [b('a', 'A'), b('n', 'New'), b('c', 'C')])).toEqual({
       id: 'd',
-      removeBlocks: ['b'],
+      removeBlocks: [{ id: 'b', expect: 'B' }],
       insertBlocks: [{ after: 'a', blocks: [{ id: 'n', md: 'New' }] }],
     });
   });
@@ -107,7 +135,7 @@ describe('planMerge', () => {
   it('flags a block both changed and keeps the ancestor as known', () => {
     const plan = planMerge(known, [b('a', 'A'), b('b', 'theirs'), b('c', 'C')], [b('a', 'A'), b('b', 'mine'), b('c', 'C')]);
     expect(plan.ops).toEqual([]);
-    expect([...plan.conflicts]).toEqual([['b', b('b', 'theirs')]]);
+    expect([...plan.conflicts]).toEqual([['b', { theirs: b('b', 'theirs') }]]);
     expect(plan.known[1]).toEqual(b('b', 'B'));
   });
 
@@ -123,6 +151,20 @@ describe('planMerge', () => {
       { op: 'insert', after: 'a', block: b('n', 'New') },
       { op: 'remove', id: 'b' },
     ]);
+  });
+
+  it('brings back a block the human deleted when the server changed its text, as a conflict', () => {
+    const plan = planMerge(known, [b('a', 'A'), b('b', 'theirs'), b('c', 'C')], [b('a', 'A'), b('c', 'C')]);
+    expect(plan.ops).toEqual([{ op: 'insert', after: 'a', block: b('b', 'theirs') }]);
+    expect([...plan.conflicts]).toEqual([['b', { theirs: b('b', 'theirs'), deleted: true }]]);
+    expect(plan.known).toEqual([b('a', 'A'), b('b', 'theirs'), b('c', 'C')]);
+    // Untouched on the server, or only its sources changed: the deletion is still to be sent.
+    const sourced = { ...b('b', 'B'), sources: [{ type: 'element' as const, id: 'api' }] };
+    for (const server of [known, [b('a', 'A'), sourced, b('c', 'C')]]) {
+      const quiet = planMerge(known, server, [b('a', 'A'), b('c', 'C')]);
+      expect(quiet.ops).toEqual([]);
+      expect(quiet.conflicts.size).toBe(0);
+    }
   });
 
   it('keeps a block the server removed when the human edited it', () => {

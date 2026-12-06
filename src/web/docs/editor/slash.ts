@@ -62,6 +62,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   block('quote', 'Quote', 'blockquote >', (e) => e.chain().toggleBlockquote().run(), '>'),
   block('code', 'Code block', 'pre ```', (e) => e.chain().toggleCodeBlock().run(), '```'),
   block('divider', 'Divider', 'hr rule line ---', (e) => e.chain().setHorizontalRule().run(), '---'),
+  block('table', 'Table', 'grid rows columns cells', (e) => e.chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
   embed('diagram', 'Diagram', 'drawing picture embed', ['diagram']),
   embed('flow', 'Flow', 'sequence steps scenario embed', ['flow']),
   embed('data', 'Data structure', 'fields schema payload json embed', ['element'], 'data'),
@@ -136,7 +137,11 @@ export function pageCommands(ask: (request: PickRequest) => void) {
           editor,
           char: '/',
           pluginKey: new PluginKey('slash'),
-          allow: ({ state: s, range }) => !s.doc.resolve(range.from).parent.type.spec.code,
+          // Not in code, and not in a table cell, which holds inline text only.
+          allow: ({ state: s, range }) => {
+            const $at = s.doc.resolve(range.from);
+            return !$at.parent.type.spec.code && !($at.depth > 1 && /^table(Cell|Header)$/.test($at.node(-1).type.name));
+          },
           items: ({ query }) => filterSlash(query),
           command: ({ editor: e, range, props }) => props.run(e, range, (request) => ask({ ...request, at: caret(e, range.from) })),
           render: () => ({

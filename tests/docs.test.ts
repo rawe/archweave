@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { embedMarkdown, relationRows } from '../src/shared/docs/embedMarkdown.ts';
 import { embedViews, resolveView } from '../src/shared/docs/embeds.ts';
-import { describeRef, formatRef, missingText, parseRef } from '../src/shared/docs/refs.ts';
+import { describeRef, formatLink, formatRef, missingText, parseLink, parseRef } from '../src/shared/docs/refs.ts';
 import { Model } from '../src/shared/model.ts';
 
 const model = Model.parse({
@@ -31,6 +31,15 @@ describe('item references', () => {
     expect(formatRef(ref)).toBe('archweave:doc/guides%2Fgetting%20started.md');
     expect(parseRef(formatRef(ref))).toEqual(ref);
     expect(parseRef('archweave:flow/place-order')).toEqual({ type: 'flow', id: 'place-order' });
+  });
+
+  it('reads and writes links to a block of a page; only page links keep a block', () => {
+    const link = { ref: { type: 'doc' as const, id: 'checkout guide' }, block: 'b-k3f9x2' };
+    expect(formatLink(link)).toBe('archweave:doc/checkout%20guide#b-k3f9x2');
+    expect(parseLink(formatLink(link))).toEqual(link);
+    expect(parseLink('archweave:doc/guide')).toEqual({ ref: { type: 'doc', id: 'guide' } });
+    expect(parseLink('archweave:flow/buy#b-1')).toEqual({ ref: { type: 'flow', id: 'buy' } });
+    expect(parseLink('https://example.com#top')).toBeUndefined();
   });
 
   it('refuses anything that is not a reference', () => {

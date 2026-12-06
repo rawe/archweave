@@ -1,0 +1,66 @@
+import { Editor } from '@tiptap/core';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { describe, expect, it } from 'vitest';
+import { editorBlocks } from '../../src/web/docs/editor/blocks.ts';
+import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
+import { blockStart, moveBlock, moveBlockBy, MoveBlocks } from '../../src/web/docs/editor/moveBlocks.ts';
+import { diffBlocks } from '../../src/web/docs/editor/syncPlan.ts';
+
+const para = (id: string, text?: string) => ({ type: 'paragraph', attrs: { id }, content: text ? [{ type: 'text', text }] : [] });
+const embed = (id: string) => ({ type: 'embed', attrs: { id, item: { type: 'flow', id: 'checkout' } } });
+
+/** An editor with the page's schema and plugins (UniqueID among them), holding the given top-level nodes. */
+function page(...content: object[]) {
+  return new Editor({ element: null, extensions: [...schemaExtensions({}), MoveBlocks], content: { type: 'doc', content } });
+}
+
+const ids = (editor: Editor) => {
+  const out: string[] = [];
+  editor.state.doc.forEach((node) => void out.push(node.attrs.id));
+  return out;
+};
+
+describe('moving blocks', () => {
+  it('moves the node itself, so it keeps its id, and the sync sends a move', () => {
+    const editor = page(para('a', 'A'), embed('e'), para('b', 'B'), para('c', 'C'));
+    const known = editorBlocks(editor.state.doc, editor.markdown!);
+    const doc = editor.state.doc;
+    const tr = editor.state.tr;
+    expect(moveBlock(tr, blockStart(doc, 1), blockStart(doc, 4))).toBe(blockStart(doc, 4) - doc.child(1).nodeSize);
+    editor.view.dispatch(tr);
+    expect(ids(editor)).toEqual(['a', 'b', 'c', 'e']);
+    expect(diffBlocks('d', known, editorBlocks(editor.state.doc, editor.markdown!))).toEqual({ id: 'd', moveBlocks: [{ id: 'e', after: 'c' }] });
+    editor.destroy();
+  });
+
+  it('does nothing for a gap right beside the block', () => {
+    const editor = page(para('a', 'A'), para('b', 'B'));
+    const doc = editor.state.doc;
+    expect(moveBlock(editor.state.tr, blockStart(doc, 1), blockStart(doc, 1))).toBeUndefined();
+    expect(moveBlock(editor.state.tr, blockStart(doc, 1), blockStart(doc, 2))).toBeUndefined();
+    editor.destroy();
+  });
+
+  it('moves the block with the caret one place, the caret going along, never below the empty paragraph at the end', () => {
+    const editor = page(para('a', 'Alpha'), para('b', 'Beta'), para('t'));
+    const inBeta = blockStart(editor.state.doc, 1) + 3;
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, inBeta)));
+    editor.view.dispatch(moveBlockBy(editor.state, -1)!);
+    expect(ids(editor)).toEqual(['b', 'a', 't']);
+    expect(editor.state.selection.from).toBe(3);
+    editor.view.dispatch(moveBlockBy(editor.state, 1)!);
+    expect(ids(editor)).toEqual(['a', 'b', 't']);
+    expect(moveBlockBy(editor.state, 1)).toBeUndefined();
+    editor.destroy();
+  });
+
+  it('moves a selected embed and keeps it selected', () => {
+    const editor = page(para('a', 'A'), embed('e'), para('b', 'B'));
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, blockStart(editor.state.doc, 1))));
+    editor.view.dispatch(moveBlockBy(editor.state, -1)!);
+    expect(ids(editor)).toEqual(['e', 'a', 'b']);
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+    expect((editor.state.selection as NodeSelection).node.attrs.id).toBe('e');
+    editor.destroy();
+  });
+});

@@ -7,6 +7,7 @@ import { Extension, mergeAttributes, Node } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin } from '@tiptap/pm/state';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { UniqueID } from '@tiptap/extension-unique-id';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
@@ -15,7 +16,18 @@ import { embedLine, newBlockId } from '../../../shared/docs/pages.ts';
 import { formatRef, parseRef } from '../../../shared/docs/refs.ts';
 
 /** The node types a page is made of at the top level: each is one block. */
-export const BLOCK_TYPES = ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock', 'horizontalRule', 'embed'];
+export const BLOCK_TYPES = ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock', 'horizontalRule', 'table', 'embed'];
+
+/**
+ * A GFM table: cells hold one paragraph of inline content, which is all a Markdown table cell can store. A plain
+ * `<table>` (no node view): no column resizing, so no widths to lose on the way to Markdown.
+ */
+const tableExtensions = [
+  Table.configure({ resizable: false, View: null }),
+  TableRow,
+  TableHeader.extend({ content: 'paragraph' }),
+  TableCell.extend({ content: 'paragraph' }),
+];
 
 /** A model item shown live; an atom, rendered by a node view. */
 export const EmbedNode = Node.create({
@@ -88,6 +100,7 @@ export function schemaExtensions(options: { placeholder?: boolean; embed?: typeo
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
+    ...tableExtensions,
     options.embed ?? EmbedNode,
     BlockSources,
     UniqueID.configure({ types: BLOCK_TYPES, generateID: () => newBlockId(new Set()) }),

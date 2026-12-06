@@ -31,7 +31,11 @@ export function nodeToBlock(node: PMNode, markdown: MarkdownManager): Block | un
   let md = serialized.get(node);
   if (md === undefined) {
     // Paragraph keeps an empty paragraph as "&nbsp;" so whole documents keep blank lines; a block needs none.
-    md = markdown.serialize({ type: 'doc', content: [node.toJSON() as JSONContent] }).replace(/^(?:&nbsp;| )$/, '');
+    // A table comes wrapped in newlines; a block is stored without them, as splitting writes it.
+    md = markdown
+      .serialize({ type: 'doc', content: [node.toJSON() as JSONContent] })
+      .replace(/^(?:&nbsp;| )$/, '')
+      .replace(/^\n+|\n+$/g, '');
     serialized.set(node, md);
   }
   return { ...base, md };

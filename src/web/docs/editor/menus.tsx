@@ -1,12 +1,12 @@
 /**
- * The editor's floating parts: the slash menu, the selection bubble and the target picker at the caret.
+ * The editor's floating parts: the slash menu, the selection bubble, the table bar and the target picker at the caret.
  */
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/core';
 import { BubbleMenu } from '@tiptap/react/menus';
-import { ArrowUpRight, Bold, Code, FileText, Italic, Link2, Link2Off, Quote } from 'lucide-react';
-import { describeRef, type ItemRef, parseRef } from '../../../shared/docs/refs.ts';
+import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, FileText, Italic, Link2, Link2Off, Quote, Trash2 } from 'lucide-react';
+import { describeRef, type ItemRef, parseLink } from '../../../shared/docs/refs.ts';
 import type { DocRef } from '../../../shared/model.ts';
 import { cx } from '../../lib/dom.ts';
 import { useStore } from '../../state/store.ts';
@@ -114,7 +114,8 @@ function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickR
   }, [editor]);
   const model = useStore((s) => s.model);
   const href = editor.getAttributes('link').href as string | undefined;
-  const ref = href ? parseRef(href) : undefined;
+  const link = href ? parseLink(href) : undefined;
+  const ref = link?.ref;
 
   if (editor.state.selection.empty && href) {
     const info = ref ? describeRef(model, ref, (id) => model.documents.find((d) => d.id === id)) : undefined;
@@ -122,7 +123,7 @@ function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickR
       <div className="page-bubble-link">
         <span className={cx('page-bubble-target', info && !info.exists && 'is-missing')}>{info ? (info.exists ? `${info.name} · ${info.label}` : `Missing ${info.label}: ${ref!.id}`) : href}</span>
         {(info?.exists || !ref) && (
-          <button type="button" className="page-bubble-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => (ref ? openRef(ref) : window.open(href, '_blank', 'noopener'))}>
+          <button type="button" className="page-bubble-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => (ref ? openRef(ref, link?.block) : window.open(href, '_blank', 'noopener'))}>
             <ArrowUpRight {...ICON} />
             Open
           </button>
@@ -163,6 +164,48 @@ function BubbleBody({ editor, ask }: { editor: Editor; ask: (request: Omit<PickR
         Add source
       </button>
     </div>
+  );
+}
+
+/** The table the selection is in, as the editor shows it. */
+function tableAround(editor: Editor): HTMLElement | null {
+  const { $from } = editor.state.selection;
+  for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.name === 'table') return editor.view.nodeDOM($from.before(d)) as HTMLElement | null;
+  return null;
+}
+
+/** Above a table with the caret in it: rows and columns added and removed beside the caret's cell. */
+export function TableBar({ editor }: { editor: Editor }) {
+  const button = (label: string, Icon: typeof Bold, run: () => boolean, text?: string) => (
+    <button type="button" className={cx('page-bubble-btn', text && 'is-wide')} aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={run}>
+      <Icon {...ICON} />
+      {text}
+    </button>
+  );
+  const chain = () => editor.chain().focus();
+  return (
+    <BubbleMenu
+      editor={editor}
+      pluginKey="tableBar"
+      className="page-bubble"
+      options={{ placement: 'top-end', offset: 8 }}
+      getReferencedVirtualElement={() => {
+        const table = tableAround(editor);
+        return table ? { getBoundingClientRect: () => table.getBoundingClientRect() } : null;
+      }}
+      shouldShow={({ editor: e, state }) => e.isEditable && e.isFocused && e.isActive('table') && (state.selection.empty || '$anchorCell' in state.selection)}
+    >
+      <div className="page-bubble-row">
+        {button('Row above', BetweenHorizontalStart, () => chain().addRowBefore().run())}
+        {button('Row below', BetweenHorizontalEnd, () => chain().addRowAfter().run())}
+        {button('Column left', BetweenVerticalStart, () => chain().addColumnBefore().run())}
+        {button('Column right', BetweenVerticalEnd, () => chain().addColumnAfter().run())}
+        <span className="page-bubble-sep" />
+        {button('Delete row', Trash2, () => chain().deleteRow().run(), 'Row')}
+        {button('Delete column', Trash2, () => chain().deleteColumn().run(), 'Column')}
+        {button('Delete table', Trash2, () => chain().deleteTable().run(), 'Table')}
+      </div>
+    </BubbleMenu>
   );
 }
 

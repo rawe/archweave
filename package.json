@@ -23,6 +23,7 @@
     "@resvg/resvg-wasm": "^2.6.2",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
     "@tiptap/extension-unique-id": "^3.35.1",
     "@tiptap/extensions": "^3.35.1",
     "@tiptap/markdown": "^3.35.1",

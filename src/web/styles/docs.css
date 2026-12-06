@@ -239,6 +239,44 @@
   cursor: text;
 }
 
+/* Tables, in the editor and on static pages alike: header row on a quiet ground, inline content only. */
+.page-body table,
+.page-static-block table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.page-body th,
+.page-body td,
+.page-static-block th,
+.page-static-block td {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+/* An empty cell on a static page still holds a line, as it does in the editor. */
+.page-static-block td:empty::before {
+  content: '\200b';
+}
+
+.page-body th,
+.page-static-block th {
+  background: var(--surface-2);
+  font-weight: 560;
+}
+
+/* Alignment comes as a style in the editor and as an `align` attribute from Markdown; without either, left. */
+.page-body th:not([style*='text-align']),
+.page-static-block th:not([align]) {
+  text-align: left;
+}
+
+.page-body .selectedCell {
+  background: var(--human-soft);
+}
+
 /* Links into the model and to other pages: a quiet dotted line, so references read as such. */
 .page-body a[href^='archweave:'] {
   text-decoration-style: dotted;
@@ -414,6 +452,69 @@
 .conflict-actions {
   display: flex;
   gap: 6px;
+}
+
+/* The block handle, in the left margin beside the hovered block's first line; the strip it sits on keeps the hover. */
+.page-flow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 36px;
+}
+
+.block-handle {
+  position: absolute;
+  left: -30px;
+  display: flex;
+  width: 30px;
+  height: 24px;
+}
+
+.block-handle-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--ink-3);
+  cursor: grab;
+}
+
+.block-handle-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+/* Where a dragged block lands: a line in the gap above the block below it, or under the last one. */
+.page-body > .is-drop-before,
+.page-body > .is-drop-after {
+  position: relative;
+}
+
+.page-body > .is-drop-before::after,
+.page-body > .is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--human);
+  pointer-events: none;
+}
+
+.page-body > .is-drop-before::after {
+  top: -6px;
+}
+
+.page-body > .is-drop-after::after {
+  bottom: -6px;
+}
+
+.page-flow:has(.is-moving-block) :is(.prosemirror-dropcursor-block, .prosemirror-dropcursor-inline) {
+  display: none;
 }
 
 /* Narrow screens: the margin keeps only the icons; each still names its source on hover and to screen readers. */

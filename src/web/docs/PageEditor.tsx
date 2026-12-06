@@ -10,16 +10,20 @@ import { describeRef, formatRef, type ItemRef } from '../../shared/docs/refs.ts'
 import { mentions } from '../../shared/docs/pages.ts';
 import type { Document, DocRef } from '../../shared/model.ts';
 import { cx } from '../lib/dom.ts';
+import { docChannel } from '../state/docChannel.ts';
 import { commit, getState, openDoc, setState, useStore } from '../state/store.ts';
 import { RefIcon } from './embeds/EmbedFrame.tsx';
 import { openRef } from './openRef.ts';
 import { type Block, documentContent } from './editor/blocks.ts';
 import { EmbedBlock } from './editor/EmbedBlock.tsx';
+import { BlockHandle } from './editor/BlockHandle.tsx';
 import { EmbedNode, schemaExtensions } from './editor/extensions.ts';
-import { addSource, Bubble, insertLink, PickerAt, SlashMenu, usePageEntries } from './editor/menus.tsx';
+import { addSource, Bubble, insertLink, PickerAt, SlashMenu, TableBar, usePageEntries } from './editor/menus.tsx';
+import { MoveBlocks } from './editor/moveBlocks.ts';
 import { selectionReport } from './editor/selection.ts';
 import { pageCommands, type PickRequest } from './editor/slash.ts';
 import { PageSync, type SyncStatus } from './editor/sync.ts';
+import type { Conflict } from './editor/syncPlan.ts';
 import { PageMenu } from './PageMenu.tsx';
 
 const SELECTION_MS = 250;
@@ -45,6 +49,7 @@ export function PageEditor({ doc }: { doc: Document }) {
       extensions: [
         ...schemaExtensions({ placeholder: true, embed: EmbedNode.extend({ addNodeView: () => ReactNodeViewRenderer(EmbedBlock) }) }),
         pageCommands((request) => askRef.current(request)),
+        MoveBlocks,
       ],
       editorProps: { attributes: { class: 'page-body', 'aria-label': 'Page text', spellcheck: 'true' } },
       shouldRerenderOnTransaction: false,
@@ -59,7 +64,7 @@ export function PageEditor({ doc }: { doc: Document }) {
     const markdown = editor.markdown!;
     const blocks = getState().server?.model.documents.find((d) => d.id === doc.id)?.blocks ?? doc.blocks;
     editor.chain().setMeta('addToHistory', false).setMeta('remote', true).setContent(documentContent(blocks, markdown), { emitUpdate: false }).run();
-    const instance = new PageSync(doc.id, editor, markdown, blocks as Block[]);
+    const instance = new PageSync(doc.id, editor, markdown, blocks as Block[], docChannel);
     setSync(instance);
     let selTimer: ReturnType<typeof setTimeout> | undefined;
     const report = () => {
@@ -136,9 +141,11 @@ export function PageEditor({ doc }: { doc: Document }) {
       <div className="page-flow">
         <EditorContent editor={editor} />
         {editor && sync && <Margin editor={editor} sync={sync} />}
+        {editor && <BlockHandle editor={editor} docId={doc.id} />}
       </div>
       <LinkedFrom docId={doc.id} />
       {editor && <Bubble editor={editor} ask={(request) => setPicker({ ...request, at: bubbleAnchor(editor) })} />}
+      {editor && <TableBar editor={editor} />}
       <SlashMenu />
       {picker && <PickerAt request={picker} pages={pages} onPick={pick} onClose={closePicker} />}
     </article>
@@ -270,7 +277,7 @@ function Margin({ editor, sync }: { editor: Editor; sync: PageSync }) {
     <div className="page-margin" aria-label="Sources">
       {rows.map((row) => (
         <div key={row.id} className="page-margin-row" style={{ top: row.top }}>
-          {status.conflicts.has(row.id) && <ConflictCard theirs={status.conflicts.get(row.id)!} onResolve={(choice) => sync.resolve(row.id, choice)} />}
+          {status.conflicts.has(row.id) && <ConflictCard conflict={status.conflicts.get(row.id)!} onResolve={(choice) => sync.resolve(row.id, choice)} />}
           {row.sources.map((ref) => (
             <SourceChip key={formatRef(ref)} source={ref} onRemove={() => removeSource(row, ref)} />
           ))}
@@ -296,17 +303,19 @@ function SourceChip({ source, onRemove }: { source: DocRef; onRemove: () => void
   );
 }
 
-function ConflictCard({ theirs, onResolve }: { theirs: Block; onResolve: (choice: 'mine' | 'theirs') => void }) {
+function ConflictCard({ conflict, onResolve }: { conflict: Conflict; onResolve: (choice: 'mine' | 'theirs') => void }) {
+  // A deleted block is back in the page with the agent's text, so the card only asks; "mine" deletes it again.
+  const [text, mine, theirs] = conflict.deleted ? ['Changed by the agent after you deleted it.', 'Delete anyway', 'Keep it'] : ['Changed by the agent while you were typing.', 'Keep mine', 'Take theirs'];
   return (
     <div className="conflict-card" role="alert">
-      <p>Changed by the agent while you were typing.</p>
-      <blockquote>{theirs.md ?? 'An embed'}</blockquote>
+      <p>{text}</p>
+      {!conflict.deleted && <blockquote>{conflict.theirs.md ?? 'An embed'}</blockquote>}
       <div className="conflict-actions">
         <button type="button" className="btn btn-small" onClick={() => onResolve('mine')}>
-          Keep mine
+          {mine}
         </button>
         <button type="button" className="btn btn-small" onClick={() => onResolve('theirs')}>
-          Take theirs
+          {theirs}
         </button>
       </div>
     </div>

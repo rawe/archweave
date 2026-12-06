@@ -35,6 +35,25 @@ export function parseRef(uri: string): ItemRef | undefined {
   }
 }
 
+/** A link target: the referenced item and, for a link into a page, the block it points at. */
+export interface LinkTarget {
+  ref: ItemRef;
+  block?: string;
+}
+
+/** `archweave:doc/<id>#<block>` for a block of a page; any other link as `formatRef` writes it. */
+export function formatLink({ ref, block }: LinkTarget): string {
+  return block && ref.type === 'doc' ? `${formatRef(ref)}#${block}` : formatRef(ref);
+}
+
+/** What a link points at, or undefined for anything that is not an ArchWeave reference. Only page links keep a block. */
+export function parseLink(uri: string): LinkTarget | undefined {
+  const [target, block] = uri.split('#') as [string, string?];
+  const ref = parseRef(target);
+  if (!ref) return undefined;
+  return block && ref.type === 'doc' ? { ref, block } : { ref };
+}
+
 export function sameRef(a: ItemRef, b: ItemRef): boolean {
   return a.type === b.type && a.id === b.id;
 }
