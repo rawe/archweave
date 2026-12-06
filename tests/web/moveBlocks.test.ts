@@ -1,5 +1,5 @@
 import { Editor } from '@tiptap/core';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { describe, expect, it, vi } from 'vitest';
 import { editorBlocks } from '../../src/web/docs/editor/blocks.ts';
@@ -78,6 +78,48 @@ describe('moving blocks', () => {
     vi.runAllTimers();
     expect(view.dragging).toBeNull();
     vi.useRealTimers();
+    editor.destroy();
+  });
+
+  it('moves the block that now carries the dragged id after a remote change replaced it, and never drops the stale slice', () => {
+    const editor = page(para('a', 'A'), para('b', 'B'), para('c', 'C'));
+    const plugin = editor.extensionManager.plugins.find((p) => (p as unknown as { key: string }).key === 'moveBlocks$')!;
+    const { dragover, drop } = plugin.spec.props!.handleDOMEvents!;
+    // A headless stand-in for the view (an unmounted editor's state has no plugins): no DOM, so the pointer is
+    // below every block and the gap is the end.
+    const view = {
+      state: editor.state.reconfigure({ plugins: editor.extensionManager.plugins }),
+      dragging: null,
+      dispatch: (tr: Transaction) => (view.state = view.state.apply(tr)),
+      nodeDOM: () => null,
+      focus: () => undefined,
+    } as unknown as EditorView;
+    const event = () => ({ preventDefault: vi.fn(), clientY: 0, dataTransfer: null, relatedTarget: null }) as unknown as DragEvent;
+    /** A remote change to the block, and what ProseMirror's \`updateDraggedNode\` then does: the node is gone, the slice stays. */
+    const remote = (change: (tr: Transaction) => void) => {
+      const tr = view.state.tr;
+      change(tr);
+      view.dispatch(tr);
+      view.dragging = { slice: view.dragging!.slice, move: true } as EditorView['dragging'];
+    };
+    const ids = () => {
+      const out: string[] = [];
+      view.state.doc.forEach((node) => void out.push(`${node.attrs.id}:${node.textContent}`));
+      return out;
+    };
+
+    dragBlock(view, 0);
+    remote((tr) => tr.replaceWith(0, 3, view.state.schema.nodes.paragraph!.create({ id: 'a' }, view.state.schema.text('Agent'))));
+    expect(dragover!.call(plugin, view, event())).toBe(true);
+    expect(drop!.call(plugin, view, event())).toBe(true);
+    expect(ids()).toEqual(['b:B', 'c:C', 'a:Agent']);
+
+    dragBlock(view, 0);
+    remote((tr) => tr.delete(0, 3));
+    expect(dragover!.call(plugin, view, event())).toBe(true);
+    expect(drop!.call(plugin, view, event())).toBe(true);
+    expect(ids()).toEqual(['c:C', 'a:Agent']);
+    expect(view.dragging).toBeNull();
     editor.destroy();
   });
 });

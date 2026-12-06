@@ -5,7 +5,8 @@
  * `DocumentPatch`, one patch at a time. Server snapshots are merged block by block once no patch is in flight
  * and the snapshot holds the last acknowledged one; remote changes skip the undo history and leave the caret
  * in its block. A block both sides changed becomes a conflict the human settles; a rejected patch is sent once
- * more without the blocks in conflict. Closing keeps the editor's last state and sends it after the patch in flight.
+ * more without the blocks in conflict. Closing keeps the editor's last state and sends it after the patch in flight,
+ * a text conflict still standing settled as "Keep mine".
  * The server is reached through the store's `DocChannel`, which also asks for unsent edits before an undo.
  */
 import type { Editor } from '@tiptap/core';
@@ -112,19 +113,37 @@ export class PageSync {
     this.draft = this.current();
     this.closed = true;
     this.unsubscribe();
+    this.keepMine();
     // Still held until the server has it, so an undo right after leaving the page waits for these edits.
     void this.settle().finally(this.release);
   }
 
-  /** Sends unsent edits now; resolves true once the server has them, false when some are still not there. */
+  /**
+   * Sends unsent edits now; resolves true once the server has them, false when some are still not there, which
+   * includes the human's text in a block in conflict, held back until the human decides.
+   */
   async settle(): Promise<boolean> {
     // A few rounds: a refused patch is sent once more, and edits made meanwhile go along.
     for (let round = 0; ; round++) {
       if (this.inFlight) await new Promise<void>((resolve) => this.waiters.push(resolve));
-      if (!this.diff(this.current())) return true;
+      if (!this.diff(this.current())) return ![...this.conflicts.values()].some((c) => !c.deleted);
       if (round === 3) return false;
       await this.flush();
     }
+  }
+
+  /**
+   * On a closed page, every text conflict is settled as "Keep mine": the agent's version is in the journal and
+   * Undo brings it back, while the human's unsent draft exists nowhere else. A deleted block that came back stays.
+   */
+  private keepMine(): void {
+    const text = [...this.conflicts].filter(([, c]) => !c.deleted);
+    if (!text.length) return;
+    for (const [id, conflict] of text) {
+      this.known = this.known.map((b) => (b.id === id ? conflict.theirs : b));
+      this.conflicts.delete(id);
+    }
+    this.setStatus({ conflicts: new Map(this.conflicts) });
   }
 
   private current(): Block[] {
@@ -215,9 +234,13 @@ export class PageSync {
     for (const [id, conflict] of plan.conflicts) next.set(id, conflict);
     for (const [id, c] of next) if (!c.deleted && sameBlock(after.get(id), this.form(c.theirs))) next.delete(id);
     if (next.size !== this.conflicts.size || [...next].some(([id, c]) => this.conflicts.get(id) !== c)) {
+      // A text conflict gone (the agent's change undone, say) leaves the human's edit unsent: it needs a save.
+      const freed = [...this.conflicts].some(([id, c]) => !c.deleted && !next.has(id));
       this.conflicts = next;
       this.setStatus({ conflicts: new Map(next) });
+      if (freed) this.changed();
     }
+    if (this.closed) this.keepMine();
   }
 
   /** Applies remote changes to the editor in one transaction outside the undo history; the caret stays in its block. */

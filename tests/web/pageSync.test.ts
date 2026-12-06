@@ -5,12 +5,12 @@ import { Store } from '../../src/server/store.ts';
 import type { DocBlock, DocumentPatch } from '../../src/shared/model.ts';
 import { documentContent, editorBlocks } from '../../src/web/docs/editor/blocks.ts';
 import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
-import { PageSync } from '../../src/web/docs/editor/sync.ts';
+import { FLUSH_MS, PageSync } from '../../src/web/docs/editor/sync.ts';
 import type { DocChannel } from '../../src/web/state/docChannel.ts';
 
 vi.mock('../../src/web/api.ts', () => ({
   ApiError: class extends Error {},
-  api: { undo: vi.fn(async () => ({ revision: 1 })) },
+  api: { undo: vi.fn(async () => ({ revision: 1 })), publish: vi.fn(async () => ({ folder: '.archweave/published', pages: 1, files: [] })) },
 }));
 
 const extensions = schemaExtensions({});
@@ -262,6 +262,58 @@ describe('PageSync', () => {
     await page.sync.settle();
     expect(page.stored()).toEqual([['b-1', 'Old mine']]);
   });
+
+  it('saves the human\'s edit by itself once the conflict goes because the agent\'s change was undone', async () => {
+    vi.useFakeTimers();
+    try {
+      const page = openPage([{ id: 'b-1', md: 'Old' }]);
+      page.append('b-1', ' mine');
+      page.agent({ setBlocks: [{ id: 'b-1', md: 'Agent' }] });
+      await vi.advanceTimersByTimeAsync(FLUSH_MS);
+      expect(page.sent).toEqual([]);
+      page.server.undo();
+      expect(page.sync.getStatus().conflicts.size).toBe(0);
+      await vi.advanceTimersByTimeAsync(FLUSH_MS);
+      expect(page.stored()).toEqual([['b-1', 'Old mine']]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reports a text conflict as not saved, and keeps the human\'s draft when the page is left with it', async () => {
+    const page = openPage([
+      { id: 'b-1', md: 'Alpha' },
+      { id: 'b-2', md: 'Beta' },
+    ]);
+    page.append('b-1', ' mine');
+    page.agent({ setBlocks: [{ id: 'b-1', md: 'Agent' }] });
+    expect(await page.sync.settle()).toBe(false);
+    page.sync.close();
+    expect(await page.sync.settle()).toBe(true);
+    expect(page.stored()).toEqual([
+      ['b-1', 'Alpha mine'],
+      ['b-2', 'Beta'],
+    ]);
+    // The agent's version is one Undo away.
+    page.server.undo();
+    expect(page.stored()[0]).toEqual(['b-1', 'Agent']);
+  });
+
+  it('leaves a deleted block the agent changed in place when the page is left with that conflict', async () => {
+    const page = openPage([
+      { id: 'b-1', md: 'Keep' },
+      { id: 'b-2', md: 'Old text' },
+    ]);
+    page.edit((tr) => tr.delete(page.at('b-2').pos, page.at('b-2').pos + page.at('b-2').size));
+    page.agent({ setBlocks: [{ id: 'b-2', md: 'Agent text' }] });
+    expect(await page.sync.settle()).toBe(true);
+    page.sync.close();
+    await page.sync.settle();
+    expect(page.stored()).toEqual([
+      ['b-1', 'Keep'],
+      ['b-2', 'Agent text'],
+    ]);
+  });
 });
 
 describe('the global undo', () => {
@@ -288,6 +340,17 @@ describe('the global undo', () => {
     await undo();
     release();
     expect(api.undo).not.toHaveBeenCalled();
-    expect(getState().toasts.at(-1)).toMatchObject({ tone: 'error', text: 'Undo skipped: the page has changes that could not be saved' });
+    expect(getState().toasts.at(-1)).toMatchObject({ tone: 'error', text: 'Undo skipped: the page has changes that are not saved yet' });
+  });
+
+  it('publishes what the server has while page edits are not saved, and says they are not included', async () => {
+    const { getState, holdUnsaved } = await import('../../src/web/state/store.ts');
+    const { publishPages } = await import('../../src/web/docs/pageActions.ts');
+    const { api } = await import('../../src/web/api.ts');
+    const release = holdUnsaved(async () => false);
+    await publishPages();
+    release();
+    expect(api.publish).toHaveBeenCalled();
+    expect(getState().toasts.at(-1)).toMatchObject({ text: 'Published 1 page to .archweave/published', detail: 'Changes on the page that are not saved yet are not included.' });
   });
 });

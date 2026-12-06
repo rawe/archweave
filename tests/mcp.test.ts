@@ -460,13 +460,13 @@ describe('publish_documents', () => {
     const repoDir = tempRepo({});
     const model = { ...MODEL, documents: [{ id: 'guide', name: 'Guide', blocks: [{ id: 'b-1', md: 'The [order API](archweave:element/api).' }] }] };
     const { call, store, client } = await harness({ repoDir, model });
-    expect(await call('publish_documents')).toEqual({ folder: '.archweave/published', pages: 1, files: ['published/guide.md', 'published/index.md'] });
+    expect(await call('publish_documents')).toEqual({ folder: '.archweave/published', pages: 1, files: ['published/_index.md', 'published/guide.md'] });
     expect(fs.readFileSync(path.join(repoDir, '.archweave', 'published', 'guide.md'), 'utf8')).toContain('The order API.');
     expect(await call('publish_documents', { document: 'guide' })).toMatchObject({ pages: 1 });
     await expect(call('publish_documents', { document: 'guid' })).rejects.toThrow(/Unknown document `guid`\. Did you mean `guide`\?/);
     expect(store.currentRevision).toBe(0);
     const { tools } = await client.listTools();
-    expect(tools.find((t) => t.name === 'publish_documents')!.description).toMatch(/published\/[\s\S]*index\.md[\s\S]*Does not change the model/);
+    expect(tools.find((t) => t.name === 'publish_documents')!.description).toMatch(/published\/[\s\S]*_index\.md[\s\S]*Does not change the model/);
     expect(await call('get_guide', { topic: 'documents' })).toMatch(/## Publishing[\s\S]*publish_documents/);
   });
 });

@@ -282,8 +282,9 @@ export async function settleUnsaved(): Promise<boolean> {
 export async function undo() {
   // Undo reverts what the human sees as their last change: typing not sent yet goes first, so the undo takes
   // it back with the rest instead of meeting it afterwards as a conflict. Typing the server would not take
-  // stops it: the server's last step may be someone else's change, undone under the human's draft.
-  if (!(await settleUnsaved())) return toast({ tone: 'error', text: 'Undo skipped: the page has changes that could not be saved' });
+  // stops it, as does a draft held back by a conflict: the server's last step may be someone else's change, undone
+  // under the human's draft.
+  if (!(await settleUnsaved())) return toast({ tone: 'error', text: 'Undo skipped: the page has changes that are not saved yet' });
   try {
     await api.undo();
     toast({ tone: 'info', text: 'Undone' });

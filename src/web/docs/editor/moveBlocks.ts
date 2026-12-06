@@ -5,7 +5,7 @@
  * dropped node a new id, and can land inside a list or a table cell; a moved block lands between blocks only.
  */
 import { Extension } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { Node as PMNode, Slice } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Plugin, PluginKey, Selection, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 
@@ -57,6 +57,7 @@ export function dragBlock(view: EditorView, pos: number): () => void {
   const node = NodeSelection.create(view.state.doc, pos);
   const dragging = { slice: node.content(), move: true, node };
   view.dragging = dragging;
+  blockDrags.set(view, { id: node.node.attrs.id as string, slice: dragging.slice });
   return () => {
     // Not the object set above: ProseMirror replaces it when the document changes during the drag. Later, as
     // ProseMirror's own dragend does, in case the drop comes after the end.
@@ -67,10 +68,28 @@ export function dragBlock(view: EditorView, pos: number): () => void {
   };
 }
 
-/** The top-level node being dragged as a whole (from the handle, or an embed itself), when it is moved, not copied. */
-function draggedBlock(view: EditorView): number | undefined {
-  const node = (view.dragging as { move: boolean; node?: NodeSelection } | null)?.node;
-  return view.dragging?.move && node && node.$from.depth === 0 ? node.from : undefined;
+/**
+ * The block of each view's block drag, by id, with the drag's slice: when a remote change replaces the dragged
+ * node, ProseMirror drops it from `view.dragging` but keeps the slice, which still tells the drag is ours.
+ */
+const blockDrags = new WeakMap<EditorView, { id: string; slice: Slice }>();
+
+/**
+ * For a whole top-level block dragged as a move (from the handle, or an embed itself): where the block carrying
+ * its id is now, or null when it is gone. Undefined for any other drag, which ProseMirror handles.
+ */
+function draggedBlock(view: EditorView): number | null | undefined {
+  const dragging = view.dragging as { slice: Slice; move: boolean; node?: NodeSelection } | null;
+  if (!dragging?.move) return undefined;
+  const { node } = dragging;
+  if (node && node.$from.depth === 0) blockDrags.set(view, { id: node.node.attrs.id as string, slice: dragging.slice });
+  const drag = blockDrags.get(view);
+  if (drag?.slice !== dragging.slice) return undefined;
+  let at: number | null = null;
+  view.state.doc.forEach((child, pos) => {
+    if (at === null && child.attrs.id === drag.id) at = pos;
+  });
+  return at;
 }
 
 /** The gap nearest to a pointer height: before the first block whose middle is below it. */
@@ -139,6 +158,7 @@ export const MoveBlocks = Extension.create({
               if (from === undefined) return false;
               event.preventDefault();
               if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+              if (from === null) return (show(view, { gap: null }), true);
               const size = view.state.doc.nodeAt(from)!.nodeSize;
               const gap = gapAt(view, event.clientY);
               show(view, { gap: gap === from || gap === from + size ? null : gap });
@@ -148,6 +168,8 @@ export const MoveBlocks = Extension.create({
               if (draggedBlock(view) !== undefined && !view.dom.contains(event.relatedTarget as Node | null)) show(view, null);
               return false;
             },
+            // Always taken while a block is dragged: ProseMirror's own drop would paste the slice, stale once a
+            // remote change replaced the block, and could delete the selection. A block that is gone stays gone.
             drop(view, event) {
               const from = draggedBlock(view);
               if (from === undefined) return false;
@@ -155,7 +177,7 @@ export const MoveBlocks = Extension.create({
               const gap = key.getState(view.state)?.gap;
               view.dragging = null;
               const tr = view.state.tr.setMeta(key, null);
-              const at = gap == null ? undefined : moveBlock(tr, from, gap);
+              const at = gap == null || from === null ? undefined : moveBlock(tr, from, gap);
               if (at !== undefined) tr.setSelection(Selection.near(tr.doc.resolve(at)));
               view.dispatch(tr);
               view.focus();

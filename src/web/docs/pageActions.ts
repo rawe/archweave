@@ -40,9 +40,13 @@ export function renamePage(doc: Document, name: string) {
   if (next && next !== doc.name) void commit({ summary: `Renamed page ${doc.name} to ${next}`, documents: [{ id: doc.id, name: next }] });
 }
 
-/** Writes one page, or all, as Markdown to `published/` on the server, after the typing not sent yet. */
+/**
+ * Writes one page, or all, as Markdown to `published/` on the server, after the typing not sent yet. Edits that
+ * cannot be sent (a conflict not settled, a refusal) do not stop it: it publishes what the server has, and says so.
+ */
 export async function publishPages(doc?: Document) {
-  if (!(await settleUnsaved())) return toast({ tone: 'error', text: 'Publish skipped: the page has changes that could not be saved' });
+  const saved = await settleUnsaved();
   const { folder, pages } = await api.publish(doc?.id);
-  toast({ tone: 'info', text: `Published ${pages} ${pages === 1 ? 'page' : 'pages'} to ${folder}` });
+  const text = `Published ${pages} ${pages === 1 ? 'page' : 'pages'} to ${folder}`;
+  toast(saved ? { tone: 'info', text } : { tone: 'error', text, detail: 'Changes on the page that are not saved yet are not included.' });
 }
