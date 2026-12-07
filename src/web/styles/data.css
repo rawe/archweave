@@ -226,6 +226,7 @@ button.catalog-owner:hover {
 
 .catalog-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -283,7 +284,12 @@ button.catalog-owner:hover {
 }
 
 .catalog-format {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-3);
   font-size: 11px;
 }
@@ -449,6 +455,11 @@ button.catalog-owner:hover {
 
 .dcard-format {
   flex: none;
+  /* Matches FORMAT_MAX in focusLayout.ts, which sizes the header from it. */
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0 6px;
   height: 18px;
   line-height: 17px;
@@ -456,6 +467,10 @@ button.catalog-owner:hover {
   background: var(--surface-2);
   color: var(--ink-2);
   font-size: 11px;
+}
+
+.dcard.is-center .dcard-format {
+  max-width: 104px;
 }
 
 .dcard-owner {

@@ -88,7 +88,7 @@ export function DataCatalog() {
                       {fresh[d.id] && <span key={fresh[d.id]} className="node-ring" aria-hidden />}
                       <span className="catalog-name">{d.name}</span>
                       {staleOwners.has(d.id) && <span className="node-stale" title="A code link no longer matches the code" />}
-                      {d.format && <span className="catalog-format mono">{d.format}</span>}
+                      {d.format && <span className="catalog-format mono" title={d.format}>{d.format}</span>}
                       <span className="catalog-fields" title={plural(d.fields.length, 'field')}>
                         {d.fields.length}
                       </span>

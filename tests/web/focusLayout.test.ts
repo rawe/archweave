@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
-import { CENTER_W, ROW, layoutFocus, rowHeight } from '../../src/web/data/focusLayout.ts';
+import { CENTER_W, ROW, headHeight, layoutFocus, rowHeight } from '../../src/web/data/focusLayout.ts';
 import { estimateMeasure } from '../../src/web/lib/text.ts';
 import { groupStructures } from '../../src/web/data/groups.ts';
 import { buildIndex } from '../../src/web/state/selectors.ts';
@@ -106,5 +106,13 @@ describe('structure groups', () => {
     expect(groups.map((g) => g.name)).toEqual(['Shared', 'API', 'Database']);
     expect(groups[1]!.items.map((d) => d.name)).toEqual(['Line', 'Order']);
     expect(groupStructures(buildIndex(model), 'total').flatMap((g) => g.items.map((d) => d.id))).toEqual(['invoice']);
+  });
+
+  it('keeps a header compact when the format is a long sentence', () => {
+    const el = (format?: string) => Model.parse({ elements: [{ id: 'x', kind: 'data', name: 'Run-Sperre und Abbruchmarke', format }] }).elements[0]!;
+    const long = el('Schlüssel im Key-Value-Store und Pub/Sub-Kanal mit Ablauf nach 24 h');
+    for (const role of ['center', 'left'] as const) {
+      expect(headHeight(long, role, undefined, estimateMeasure)).toBe(headHeight(el('TypeScript-Typen'), role, undefined, estimateMeasure));
+    }
   });
 });
