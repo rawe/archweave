@@ -70,7 +70,7 @@ function DataCardImpl({ data }: NodeProps<DataCardType>) {
             </span>
           )}
           {data.stale && <span className="node-stale" title="A code link no longer matches the code" />}
-          {el.format && <span className="dcard-format mono">{el.format}</span>}
+          {el.format && <span className="dcard-format mono" title={el.format}>{el.format}</span>}
           {data.unseen && <span className="node-unseen" title="Changed by the agent" />}
         </div>
         {center && data.ownerName && (

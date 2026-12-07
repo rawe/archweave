@@ -4,8 +4,9 @@
  * structures that reference it on the left, and the elements that touch it
  * below. Positions are computed from the model alone; nothing is stored.
  *
- * Nothing is shortened: every header and field row is as tall as its wrapped
- * text, so names and long types read in full and the cards grow to fit.
+ * Names and field types are never shortened: every header and field row is as
+ * tall as its wrapped text, so they read in full and the cards grow to fit.
+ * Only a long format tag is cut short, so it cannot squeeze the name.
  */
 import type { Element, Field, Model, Relation, RelationKind } from '../../shared/model.ts';
 import { canvasMeasure, lineCount, MONO, SANS, type Measure } from '../lib/text.ts';
@@ -18,6 +19,8 @@ export const ROW = 28;
 export const MORE = 28;
 export const PAD = 6;
 const LINE = 16;
+/** Widest a format tag gets, padding included; a longer format is cut with an ellipsis (see .dcard-format). */
+export const FORMAT_MAX = { center: 104, side: 80 };
 const STACK = 12;
 const USERS_GAP = 44;
 /** How far below a header line a thread pointing back runs, so two opposite relations do not overlap. */
@@ -134,7 +137,8 @@ export function rowHeight(field: Field, cardWidth: number, measure: Measure = ca
 /** Header height of a card: the name wraps next to the format tag, the owner line below it on the center card. */
 export function headHeight(el: Element, role: FocusCard['role'], owner: string | undefined, measure: Measure = canvasMeasure): number {
   const w = role === 'center' ? CENTER_W : SIDE_W;
-  const format = el.format ? measure.width(el.format, FONT.format) + 12 + 7 : 0;
+  const max = role === 'center' ? FORMAT_MAX.center : FORMAT_MAX.side;
+  const format = el.format ? Math.min(measure.width(el.format, FONT.format) + 12, max) + 7 : 0;
   if (role === 'center') {
     const nameLines = lineCount(el.name, FONT.centerName, w - 24 - 22 - format, measure);
     const ownerLines = owner ? lineCount(`in ${owner}`, FONT.owner, w - 24 - 23, measure) : 0;
