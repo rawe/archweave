@@ -83,6 +83,8 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
         <MarkdownField value={el.description} onCommit={(description) => patch({ description })} placeholder="Add a description" label="Description" />
       </div>
 
+      <ElementDecisions el={el} />
+
       <CodeRefs owner={{ type: 'element', id: el.id }} refs={el.codeRefs} onChange={(codeRefs) => patch({ codeRefs })} />
 
       {isData ? (
@@ -106,7 +108,6 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
 
       <Relations el={el} index={index} />
       <Documents type="element" id={el.id} />
-      <ElementDecisions el={el} />
       <Notes el={el} />
       <Footer el={el} index={index} />
 

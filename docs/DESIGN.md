@@ -394,11 +394,11 @@ For an element, top to bottom, with sections collapsed when empty and no section
 1. Kind icon and name (click to rename), status control, technology.
 2. Summary (single line, editable in place).
 3. Description (rendered markdown, click to edit).
-4. **Code**: each ref as path, symbol and line range in mono. Click opens the code drawer at that location. Stale refs show in `--warn` with the reason. "Link code" opens a fuzzy file picker backed by `/api/code/files`.
-5. **Data** (non-data elements): structures it touches with the verb. **Fields** (data elements).
-6. **Relations**: incoming and outgoing, each a row that selects the other end. "Add" picks any other element, also one on another canvas, and a direction (to or from), creates a `uses` relation and opens it with the label field focused.
-7. **Documents**: the pages that link to, embed or cite the element, with a mention count; one opens at its first mention.
-8. **Decisions**: the decisions about the element that still apply, each a status glyph and title that opens it in Decisions; "n more inside" when its descendants have some, opening Decisions filtered to the element; "Add" (Question or Decision) types a title in place and creates one about the element.
+4. **Decisions**, right under the description so it is found at once: the decisions about the element that still apply, each a status glyph and title that opens it in Decisions; "n more inside" when its descendants have some, opening Decisions filtered to the element; "Add" (Question or Decision) types a title in place and creates one about the element.
+5. **Code**: each ref as path, symbol and line range in mono. Click opens the code drawer at that location. Stale refs show in `--warn` with the reason. "Link code" opens a fuzzy file picker backed by `/api/code/files`.
+6. **Data** (non-data elements): structures it touches with the verb. **Fields** (data elements).
+7. **Relations**: incoming and outgoing, each a row that selects the other end. "Add" picks any other element, also one on another canvas, and a direction (to or from), creates a `uses` relation and opens it with the label field focused.
+8. **Documents**: the pages that link to, embed or cite the element, with a mention count; one opens at its first mention.
 9. **Notes**: open notes, a field to add one ("Note for the agent"), resolved notes folded away.
 10. A quiet footer row: "Copy prompt" with a menu (Explain, Investigate, Change…) that copies a ready sentence referencing the element by name and id, for pasting into the agent. Delete.
 
