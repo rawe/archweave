@@ -1,120 +1,244 @@
 {
   "structure:archweave-server": {
     "code-link-checker": {
-      "x": 660,
-      "y": 698
+      "x": 904,
+      "y": 385
     },
     "coding-agent": {
-      "x": 57,
-      "y": 742
+      "x": 56,
+      "y": 490
     },
     "data-dir": {
-      "x": 1114,
-      "y": 44
+      "x": 1132,
+      "y": 726
     },
     "developer": {
-      "x": 77,
-      "y": 263
+      "x": 72,
+      "y": 563
     },
     "exporter": {
-      "x": 660,
-      "y": 541
+      "x": 904,
+      "y": 58
     },
     "health-check": {
-      "x": 434,
-      "y": 197
+      "x": 196,
+      "y": 528
     },
     "mcp-endpoint": {
-      "x": 434,
-      "y": 647
+      "x": 432,
+      "y": 438
     },
     "mcp-shell-client": {
       "x": 40,
-      "y": 688
+      "y": 439
     },
     "model-store": {
-      "x": 660,
-      "y": 187
+      "x": 904,
+      "y": 599
     },
     "modeled-repo": {
-      "x": 1114,
-      "y": 756
+      "x": 1132,
+      "y": 277
     },
     "persistence": {
-      "x": 434,
-      "y": 40
+      "x": 432,
+      "y": 624
     },
     "repo-access": {
-      "x": 886,
-      "y": 638
+      "x": 904,
+      "y": 225
     },
     "rest-api": {
-      "x": 434,
-      "y": 352
+      "x": 432,
+      "y": 58
     },
     "server-host": {
-      "x": 208,
-      "y": 66
+      "x": 196,
+      "y": 314
     },
     "session": {
-      "x": 660,
-      "y": 384
+      "x": 432,
+      "y": 253
     },
     "shared-contract": {
-      "x": 1114,
-      "y": 625
+      "x": 1132,
+      "y": 549
     },
     "web-ui": {
-      "x": 1114,
-      "y": 109
+      "x": 87,
+      "y": 300
     }
   },
-  "structure:model-store": {
-    "change-engine": {
+  "structure:client-state": {
+    "model-edits": {
       "x": 40,
       "y": 40
     },
-    "integrity-check": {
+    "optimistic-apply": {
       "x": 40,
       "y": 197
     },
     "shared-contract": {
       "x": 268,
-      "y": 92
+      "y": 257
+    }
+  },
+  "structure:code-link-checker": {
+    "code-link-repair": {
+      "x": 205,
+      "y": 40
+    },
+    "mcp-endpoint": {
+      "x": 60,
+      "y": 56
+    },
+    "model-store": {
+      "x": 433,
+      "y": 83
+    },
+    "rest-api": {
+      "x": 40,
+      "y": 110
+    }
+  },
+  "structure:mcp-endpoint": {
+    "model-views": {
+      "x": 40,
+      "y": 40
+    },
+    "modeling-guide": {
+      "x": 40,
+      "y": 214
+    },
+    "shared-contract": {
+      "x": 268,
+      "y": 100
+    }
+  },
+  "structure:model-store": {
+    "change-engine": {
+      "x": 40,
+      "y": 135
+    },
+    "code-link-checker": {
+      "x": 494,
+      "y": 186
+    },
+    "integrity-check": {
+      "x": 266,
+      "y": 40
+    },
+    "shared-contract": {
+      "x": 494,
+      "y": 240
+    }
+  },
+  "structure:persistence": {
+    "canonical-json": {
+      "x": 40,
+      "y": 40
     }
   },
   "structure:root": {
     "archweave-server": {
-      "x": 718,
-      "y": 153
+      "x": 496,
+      "y": 210
     },
     "coding-agent": {
-      "x": 266,
-      "y": 214
+      "x": 40,
+      "y": 128
     },
     "data-dir": {
-      "x": 944,
-      "y": 364
+      "x": 724,
+      "y": 522
     },
     "developer": {
       "x": 40,
-      "y": 258
+      "y": 523
     },
     "mcp-shell-client": {
-      "x": 492,
-      "y": 214
+      "x": 268,
+      "y": 40
     },
     "modeled-repo": {
-      "x": 944,
+      "x": 724,
+      "y": 118
+    },
+    "shared-contract": {
+      "x": 724,
+      "y": 343
+    },
+    "web-ui": {
+      "x": 496,
+      "y": 395
+    }
+  },
+  "structure:shared-contract": {
+    "archweave-server": {
+      "x": 40,
+      "y": 152
+    },
+    "decision-rules": {
+      "x": 208,
+      "y": 354
+    },
+    "model-schema": {
+      "x": 208,
+      "y": 40
+    },
+    "structure-projection": {
+      "x": 208,
+      "y": 197
+    },
+    "web-ui": {
+      "x": 99,
+      "y": 276
+    }
+  },
+  "structure:web-ui": {
+    "app-chrome": {
+      "x": 276,
+      "y": 40
+    },
+    "archweave-server": {
+      "x": 976,
+      "y": 184
+    },
+    "client-state": {
+      "x": 512,
+      "y": 370
+    },
+    "code-drawer": {
+      "x": 512,
+      "y": 153
+    },
+    "data-perspective": {
+      "x": 40,
+      "y": 277
+    },
+    "decisions-perspective": {
+      "x": 276,
+      "y": 686
+    },
+    "flows-perspective": {
+      "x": 40,
+      "y": 454
+    },
+    "inspector": {
+      "x": 276,
+      "y": 217
+    },
+    "server-sync": {
+      "x": 748,
       "y": 204
     },
     "shared-contract": {
-      "x": 944,
-      "y": 57
+      "x": 976,
+      "y": 534
     },
-    "web-ui": {
-      "x": 492,
-      "y": 40
+    "structure-canvas": {
+      "x": 40,
+      "y": 615
     }
   }
 }
