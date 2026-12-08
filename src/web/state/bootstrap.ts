@@ -73,6 +73,7 @@ export function bootstrap(): () => void {
           docId: ui.docId,
           decisionId: ui.decisionId,
           decisionAbout: ui.decisionAbout,
+          decisionOnly: false,
         });
       }
     })
@@ -178,7 +179,7 @@ export function bootstrap(): () => void {
     const goneDecision = !!patch.decisionId && !s.model.decisions.some((d) => d.id === patch.decisionId);
     const goneAbout = !!patch.decisionAbout && !s.model.elements.some((e) => e.id === patch.decisionAbout);
     if (goneDecision) patch.decisionId = undefined;
-    if (goneAbout) patch.decisionAbout = undefined;
+    if (goneAbout) Object.assign(patch, { decisionAbout: undefined, decisionOnly: false });
     // What this sets is the entry just shown: it must not count as a new view.
     lastHash = hashOf({ ...s, ...patch } as State);
     setState(patch);

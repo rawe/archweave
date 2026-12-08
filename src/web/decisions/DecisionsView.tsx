@@ -1,37 +1,40 @@
 /**
  * The Decisions perspective: what has been asked, assumed and decided about the architecture, in one calm reading
- * column. Filters on top, then the decisions that need attention, the decided ones and the folded history.
+ * column. Filters on top (status chips, then the element and the text), then the list grouped by the same words
+ * as the chips: open, assumed, decided, history.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Plus, X } from 'lucide-react';
+import { ChevronDown, Download, Plus, X } from 'lucide-react';
 import type { Decision, Element } from '../../shared/model.ts';
 import { Picker } from '../chrome/Picker.tsx';
-import { IconButton, Menu } from '../chrome/primitives.tsx';
+import { IconButton, Menu, Tip } from '../chrome/primitives.tsx';
 import { Segmented } from '../inspector/fields.tsx';
 import { onCanvasCommand } from '../lib/commands.ts';
 import { cx } from '../lib/dom.ts';
 import { KindIcon } from '../lib/kinds.tsx';
 import { scopePath, useIndex, type ModelIndex } from '../state/selectors.ts';
-import { openDecision, setState, useStore } from '../state/store.ts';
+import { decisionFilterOf, decisionFilterState, openDecision, setState, useStore } from '../state/store.ts';
 import { createDecision, exportDecisions, type DraftKind } from './actions.ts';
 import { DecisionDraft } from './DecisionDraft.tsx';
 import { DecisionRow } from './DecisionRow.tsx';
-import { filterDecisions, groupDecisions, inListOrder, revealIn, STATUS_FILTERS, type StatusFilter } from './filter.ts';
-import { STATUS_ICON } from './glyph.tsx';
+import { filterDecisions, groupDecisions, inListOrder, revealIn, STATUS_CHIPS, type FilteredDecisions, type StatusChip } from './filter.ts';
+import { STATUS_ICON, StatusIcon } from './glyph.tsx';
 
 export function DecisionsView() {
   const model = useStore((s) => s.model);
-  const status = useStore((s) => s.decisionStatus);
+  const statuses = useStore((s) => s.decisionStatuses);
   const about = useStore((s) => s.decisionAbout);
+  const only = useStore((s) => s.decisionOnly);
   const query = useStore((s) => s.decisionQuery);
   const selected = useStore((s) => s.model.decisions.find((d) => d.id === s.decisionId));
   const index = useIndex();
   const [draft, setDraft] = useState<DraftKind | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
 
-  const { list, counts } = useMemo(() => filterDecisions(model, { status, about, query }), [model, status, about, query]);
-  const groups = useMemo(() => groupDecisions(list), [list]);
+  const filtered = useMemo(() => filterDecisions(model, { statuses, about, only, query }), [model, statuses, about, only, query]);
+  const groups = useMemo(() => groupDecisions(filtered.list), [filtered.list]);
   const aboutEl = about ? index.byId.get(about) : undefined;
+  // Including what is inside, the filtered element's chip stands out, so a row about something deeper reads as such.
+  const marked = aboutEl && !only ? aboutEl.id : undefined;
 
   useEffect(
     () =>
@@ -49,14 +52,10 @@ export function DecisionsView() {
     const s = useStore.getState();
     const decision = s.model.decisions.find((d) => d.id === selectedId);
     if (!decision) return;
-    const filter = revealIn({ status: s.decisionStatus, about: s.decisionAbout, query: s.decisionQuery }, decision, s.model);
-    setState({ decisionStatus: filter.status, decisionAbout: filter.about, decisionQuery: filter.query });
+    const filter = decisionFilterOf(s);
+    const next = revealIn(filter, decision, s.model);
+    if (next !== filter) setState(decisionFilterState(next));
   }, [selectedId, selectedStatus]);
-  // A selected decision of the history is shown, not folded away.
-  const selectedInHistory = !!selected && groups.history.some((d) => d.id === selected.id);
-  useEffect(() => {
-    if (selectedInHistory) setHistoryOpen(true);
-  }, [selectedInHistory]);
   // Opened from elsewhere: bring the row into view.
   const revealToken = useStore((s) => s.revealToken);
   useEffect(() => {
@@ -88,20 +87,12 @@ export function DecisionsView() {
             </div>
           ) : (
             <>
-              <Filters counts={counts} aboutEl={aboutEl} index={index} onNew={setDraft} list={inListOrder(groups)} />
+              <Filters filtered={filtered} aboutEl={aboutEl} index={index} onNew={setDraft} list={inListOrder(groups)} />
               {draftRow}
-              <Group label="Needs attention" decisions={groups.attention} index={index} />
-              <Group label="Decided" decisions={groups.decided} index={index} />
-              {groups.history.length > 0 && (
-                <section className="dec-group">
-                  <button type="button" className="fold dec-fold" aria-expanded={historyOpen} onClick={() => setHistoryOpen((v) => !v)}>
-                    <ChevronRight size={12} strokeWidth={1.8} className={cx('fold-chev', historyOpen && 'is-open')} aria-hidden />
-                    History ({groups.history.length})
-                  </button>
-                  {historyOpen && <Rows decisions={groups.history} index={index} />}
-                </section>
-              )}
-              {!list.length && !draft && <p className="dec-none">No decisions match these filters.</p>}
+              {STATUS_CHIPS.map((c) => (
+                <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} />
+              ))}
+              {!filtered.list.length && !draft && <p className="dec-none">No decisions match these filters.</p>}
             </>
           )}
         </div>
@@ -110,40 +101,35 @@ export function DecisionsView() {
   );
 }
 
-function Group({ label, decisions, index }: { label: string; decisions: Decision[]; index: ModelIndex }) {
+function Group({ label, decisions, index, marked }: { label: string; decisions: Decision[]; index: ModelIndex; marked?: string }) {
   if (!decisions.length) return null;
   return (
     <section className="dec-group">
       <h2 className="section-label dec-group-label">{label}</h2>
-      <Rows decisions={decisions} index={index} />
+      <ul className="dec-list">
+        {decisions.map((d) => (
+          <DecisionRow key={d.id} decision={d} index={index} marked={marked} />
+        ))}
+      </ul>
     </section>
   );
 }
 
-function Rows({ decisions, index }: { decisions: Decision[]; index: ModelIndex }) {
-  return (
-    <ul className="dec-list">
-      {decisions.map((d) => (
-        <DecisionRow key={d.id} decision={d} index={index} />
-      ))}
-    </ul>
-  );
-}
-
 function Filters({
-  counts,
+  filtered,
   aboutEl,
   index,
   onNew,
   list,
 }: {
-  counts: Record<StatusFilter, number>;
+  filtered: FilteredDecisions;
   aboutEl: Element | undefined;
   index: ModelIndex;
   onNew: (kind: DraftKind) => void;
   list: Decision[];
 }) {
-  const status = useStore((s) => s.decisionStatus);
+  const statuses = useStore((s) => s.decisionStatuses);
+  const only = useStore((s) => s.decisionOnly);
   const query = useStore((s) => s.decisionQuery);
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -153,51 +139,70 @@ function Filters({
     () => [...index.byId.values()].map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index) || undefined, icon: <KindIcon kind={e.kind} size={13} /> })),
     [index],
   );
+  const toggle = (chip: StatusChip) =>
+    setState({ decisionStatuses: statuses.includes(chip) ? statuses.filter((c) => c !== chip) : STATUS_CHIPS.map((c) => c.id).filter((c) => c === chip || statuses.includes(c)) });
   return (
     <div className="dec-filters">
       <div className="dec-filter-row">
-        <Segmented
-          label="Statuses"
-          className="dec-status-filter"
-          value={status}
-          onChange={(decisionStatus) => setState({ decisionStatus })}
-          options={STATUS_FILTERS.map((f) => ({
-            value: f.id,
-            label: (
-              <>
-                {f.label}
-                <span className="dec-count">{counts[f.id]}</span>
-              </>
-            ),
-          }))}
-        />
-        <span className="foot-spacer" />
-        <button ref={newRef} type="button" className="btn btn-small" aria-haspopup="menu" onClick={() => setMenu(true)}>
-          <Plus size={14} strokeWidth={1.8} aria-hidden />
-          New
-          <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
-        </button>
-        <IconButton icon={Download} label="Export the list as Markdown" size={15} disabled={!list.length} onClick={() => exportDecisions(list, aboutEl ? `Decisions about ${aboutEl.name}` : undefined)} />
+        <div className="dec-chips" role="group" aria-label="Statuses">
+          {STATUS_CHIPS.map((c) => {
+            const on = statuses.includes(c.id);
+            const count = filtered.counts[c.id];
+            return (
+              <Tip key={c.id} label={c.meaning}>
+                <button type="button" className={cx('dec-chip', on && 'is-on', !count && 'is-empty')} aria-pressed={on} onClick={() => toggle(c.id)}>
+                  <StatusIcon status={c.glyph} />
+                  {c.label}
+                  <span className="dec-count">{count}</span>
+                </button>
+              </Tip>
+            );
+          })}
+        </div>
+        <span className="dec-actions">
+          <button ref={newRef} type="button" className="btn btn-small" aria-haspopup="menu" onClick={() => setMenu(true)}>
+            <Plus size={14} strokeWidth={1.8} aria-hidden />
+            New
+            <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
+          </button>
+          <IconButton icon={Download} label="Export the list as Markdown" size={15} disabled={!list.length} onClick={() => exportDecisions(list, aboutEl ? `Decisions about ${aboutEl.name}` : undefined)} />
+        </span>
       </div>
       <div className="dec-filter-row">
         <span className={cx('dec-about-filter', aboutEl && 'is-set')}>
-          <button ref={aboutRef} type="button" className="dec-about-btn" aria-haspopup="dialog" onClick={() => setPicking(true)}>
-            {aboutEl ? (
-              <>
-                <KindIcon kind={aboutEl.kind} size={13} />
-                <span>{aboutEl.name} and inside</span>
-              </>
-            ) : (
-              'All elements'
-            )}
-            <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
-          </button>
+          <Tip label={aboutEl ? 'Choose another element' : 'Only decisions about one element'}>
+            <button ref={aboutRef} type="button" className="dec-about-btn" aria-haspopup="dialog" onClick={() => setPicking(true)}>
+              {aboutEl ? (
+                <>
+                  <KindIcon kind={aboutEl.kind} size={13} />
+                  <span>{aboutEl.name}</span>
+                </>
+              ) : (
+                <>
+                  All elements
+                  <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
+                </>
+              )}
+            </button>
+          </Tip>
           {aboutEl && (
-            <button type="button" className="dec-about-clear" aria-label="Show decisions about all elements" onClick={() => setState({ decisionAbout: undefined })}>
+            <button type="button" className="dec-about-clear" aria-label="Show decisions about all elements" onClick={() => setState({ decisionAbout: undefined, decisionOnly: false })}>
               <X size={13} strokeWidth={1.8} aria-hidden />
             </button>
           )}
         </span>
+        {aboutEl && filtered.scope && (
+          <Segmented
+            label="Which decisions about the element"
+            className="dec-scope"
+            value={only ? 'only' : 'inside'}
+            onChange={(v) => setState({ decisionOnly: v === 'only' })}
+            options={[
+              { value: 'only', label: <ScopeLabel text="This element" count={filtered.scope.only} />, tip: `Only decisions about ${aboutEl.name} itself` },
+              { value: 'inside', label: <ScopeLabel text="Including inside" count={filtered.scope.inside} />, tip: `Also decisions about what is inside ${aboutEl.name}` },
+            ]}
+          />
+        )}
         <input
           className="rail-filter dec-query"
           value={query}
@@ -234,5 +239,14 @@ function Filters({
         />
       )}
     </div>
+  );
+}
+
+function ScopeLabel({ text, count }: { text: string; count: number }) {
+  return (
+    <>
+      {text}
+      <span className="dec-count">{count}</span>
+    </>
   );
 }

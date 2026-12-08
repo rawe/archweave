@@ -8,8 +8,11 @@ import type { ModelIndex } from '../state/selectors.ts';
 import { navigateToElement, openDecision, selectDecision, useStore } from '../state/store.ts';
 import { StatusGlyph } from './glyph.tsx';
 
-/** The elements a decision is about, by their live names; a click goes to the element where it lives. */
-export function AboutChips({ decision, index, onRemove }: { decision: Decision; index: ModelIndex; onRemove?: (id: string) => void }) {
+/**
+ * The elements a decision is about, by their live names; a click goes to the element where it lives. `marked` is
+ * the element the list is filtered to, whose chip stands out.
+ */
+export function AboutChips({ decision, index, onRemove, marked }: { decision: Decision; index: ModelIndex; onRemove?: (id: string) => void; marked?: string }) {
   if (!decision.about.length) return null;
   return (
     <span className="dec-about">
@@ -17,7 +20,7 @@ export function AboutChips({ decision, index, onRemove }: { decision: Decision; 
         const el = index.byId.get(id);
         if (!el) return null;
         return (
-          <span key={id} className={cx('chip', onRemove ? 'chip-data' : 'is-small')}>
+          <span key={id} className={cx('chip', onRemove ? 'chip-data' : 'is-small', id === marked && 'is-marked')}>
             <button type="button" className={onRemove ? 'chip-main' : 'dec-chip-main'} onClick={() => navigateToElement(id)} title="Show where it lives">
               <KindIcon kind={el.kind} size={11} />
               <span className="chip-text">{el.name}</span>
@@ -35,7 +38,7 @@ export function AboutChips({ decision, index, onRemove }: { decision: Decision; 
 }
 
 /** One decision in the list: status, title, what it is about, when, and whether the agent recorded it. */
-export function DecisionRow({ decision, index }: { decision: Decision; index: ModelIndex }) {
+export function DecisionRow({ decision, index, marked }: { decision: Decision; index: ModelIndex; marked?: string }) {
   const selected = useStore((s) => s.decisionId === decision.id);
   const fresh = useStore((s) => s.fresh[`decision:${decision.id}`]);
   const unseen = useStore((s) => !!s.unseen[`decision:${decision.id}`]);
@@ -62,7 +65,7 @@ export function DecisionRow({ decision, index }: { decision: Decision; index: Mo
             {successor.title}
           </button>
         )}
-        <AboutChips decision={decision} index={index} />
+        <AboutChips decision={decision} index={index} marked={marked} />
       </div>
       <span className="dec-meta">
         {decision.author === 'agent' && (

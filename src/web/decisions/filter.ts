@@ -2,34 +2,42 @@
  * What the Decisions perspective lists: the filters (status, element, text), the groups the list falls into,
  * and the per-element counts the structure canvas marks. Pure, so it is tested without a browser.
  */
-import { decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
+import { DECISION_STATUS_MEANING, decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
 import type { Decision, DecisionStatus, Model } from '../../shared/model.ts';
 import { indexById } from '../../shared/projection.ts';
 
-export type StatusFilter = 'active' | 'attention' | 'decided' | 'all';
+/** What the status chips of the filter bar toggle: each status that still applies, and the history as one. */
+export type StatusChip = 'open' | 'assumed' | 'decided' | 'history';
 
-export const STATUS_FILTERS: { id: StatusFilter; label: string; statuses: readonly DecisionStatus[] }[] = [
-  { id: 'active', label: 'Active', statuses: ['open', 'assumed', 'decided'] },
-  { id: 'attention', label: 'Needs attention', statuses: NEEDS_ATTENTION },
-  { id: 'decided', label: 'Decided', statuses: ['decided'] },
-  { id: 'all', label: 'All', statuses: ['open', 'assumed', 'decided', 'superseded', 'dropped'] },
+export const STATUS_CHIPS: { id: StatusChip; label: string; glyph: DecisionStatus; statuses: readonly DecisionStatus[]; meaning: string }[] = [
+  { id: 'open', label: 'Open', glyph: 'open', statuses: ['open'], meaning: DECISION_STATUS_MEANING.open },
+  { id: 'assumed', label: 'Assumed', glyph: 'assumed', statuses: ['assumed'], meaning: DECISION_STATUS_MEANING.assumed },
+  { id: 'decided', label: 'Decided', glyph: 'decided', statuses: ['decided'], meaning: DECISION_STATUS_MEANING.decided },
+  { id: 'history', label: 'History', glyph: 'superseded', statuses: HISTORY, meaning: 'Superseded or dropped: replaced by a later decision, or no longer relevant.' },
 ];
 
+/** What still applies: everything but the history. */
+export const DEFAULT_STATUS_CHIPS: readonly StatusChip[] = ['open', 'assumed', 'decided'];
+
+export const chipOf = (status: DecisionStatus): StatusChip => STATUS_CHIPS.find((c) => c.statuses.includes(status))!.id;
+
 export interface DecisionFilter {
-  status: StatusFilter;
-  /** Only decisions about this element or something inside it. */
+  /** The status chips that are on; their decisions are listed. */
+  statuses: readonly StatusChip[];
+  /** Only decisions about this element or, unless `only`, something inside it. */
   about?: string;
+  /** With `about`: only the decisions about that element itself. */
+  only?: boolean;
   /** Words that must all occur in the title, context, outcome or the names of the elements it is about. */
   query: string;
 }
 
 type DecisionModel = Pick<Model, 'elements' | 'decisions'>;
 
-const statusesOf = (filter: StatusFilter) => STATUS_FILTERS.find((f) => f.id === filter)!.statuses;
-
 /** The decisions the element and text filters keep, before the status filter. */
-function narrowed(model: DecisionModel, filter: Omit<DecisionFilter, 'status'>): Decision[] {
-  const base = filter.about ? decisionsWithin(model, filter.about) : model.decisions;
+function narrowed(model: DecisionModel, filter: Omit<DecisionFilter, 'statuses'>): Decision[] {
+  const { about } = filter;
+  const base = !about ? model.decisions : filter.only ? model.decisions.filter((d) => d.about.includes(about)) : decisionsWithin(model, about);
   const words = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return base;
   const byId = indexById(model.elements);
@@ -39,18 +47,34 @@ function narrowed(model: DecisionModel, filter: Omit<DecisionFilter, 'status'>):
   });
 }
 
-/** The decisions to list, and how many each status filter would show with the same element and text filters. */
-export function filterDecisions(model: DecisionModel, filter: DecisionFilter): { list: Decision[]; counts: Record<StatusFilter, number> } {
-  const kept = narrowed(model, filter);
-  const counts = Object.fromEntries(STATUS_FILTERS.map((f) => [f.id, kept.filter((d) => f.statuses.includes(d.status)).length])) as Record<StatusFilter, number>;
-  const statuses = statusesOf(filter.status);
-  return { list: kept.filter((d) => statuses.includes(d.status)), counts };
+const shownBy = (statuses: readonly StatusChip[]) => (d: Decision) => statuses.includes(chipOf(d.status));
+
+export interface FilteredDecisions {
+  /** The decisions to list. */
+  list: Decision[];
+  /** Per status chip, how many decisions it would list with the same element and text filters. */
+  counts: Record<StatusChip, number>;
+  /** With an element filter: how many the list holds about the element itself and including what is inside it. */
+  scope?: { only: number; inside: number };
 }
 
+export function filterDecisions(model: DecisionModel, filter: DecisionFilter): FilteredDecisions {
+  const kept = narrowed(model, filter);
+  const counts = Object.fromEntries(STATUS_CHIPS.map((c) => [c.id, kept.filter((d) => c.statuses.includes(d.status)).length])) as Record<StatusChip, number>;
+  const shown = shownBy(filter.statuses);
+  const scope = filter.about
+    ? { only: narrowed(model, { ...filter, only: true }).filter(shown).length, inside: narrowed(model, { ...filter, only: false }).filter(shown).length }
+    : undefined;
+  return { list: kept.filter(shown), counts, scope };
+}
+
+/** The list in groups named like the status chips; superseded and dropped together as the history. */
 export interface DecisionGroups {
-  /** Open and assumed, newest first. */
-  attention: Decision[];
-  /** Decided, most recently decided first. */
+  /** Newest first. */
+  open: Decision[];
+  /** Newest first. */
+  assumed: Decision[];
+  /** Most recently decided first. */
   decided: Decision[];
   /** Superseded and dropped, newest first. */
   history: Decision[];
@@ -60,27 +84,28 @@ const when = (d: Decision) => d.decidedAt ?? d.createdAt;
 const newestFirst = (a: Decision, b: Decision) => when(b).localeCompare(when(a)) || a.title.localeCompare(b.title);
 
 export function groupDecisions(list: readonly Decision[]): DecisionGroups {
-  return {
-    attention: list.filter((d) => NEEDS_ATTENTION.includes(d.status)).sort(newestFirst),
-    decided: list.filter((d) => d.status === 'decided').sort(newestFirst),
-    history: list.filter((d) => HISTORY.includes(d.status)).sort(newestFirst),
-  };
+  const of = (chip: StatusChip) => list.filter((d) => chipOf(d.status) === chip).sort(newestFirst);
+  return { open: of('open'), assumed: of('assumed'), decided: of('decided'), history: of('history') };
 }
 
 /** The list in the order the view shows it, for the export. */
 export function inListOrder(groups: DecisionGroups): Decision[] {
-  return [...groups.attention, ...groups.decided, ...groups.history];
+  return STATUS_CHIPS.flatMap((c) => groups[c.id]);
 }
 
 /**
  * The filter widened just enough that the decision is listed: a decision opened from elsewhere must never be
- * selected while hidden. Returns the same object when it is listed already.
+ * selected while hidden. Its status chip turns on; an element filter it is not about is first widened to what is
+ * inside, then cleared; a text filter it does not match is cleared. Returns the same object when it is listed already.
  */
 export function revealIn(filter: DecisionFilter, decision: Decision, model: DecisionModel): DecisionFilter {
   let next = filter;
-  if (!statusesOf(next.status).includes(decision.status)) next = { ...next, status: HISTORY.includes(decision.status) ? 'all' : 'active' };
-  if (next.about && !decisionsWithin(model, next.about).some((d) => d.id === decision.id)) next = { ...next, about: undefined };
-  if (next.query && !narrowed(model, { query: next.query }).some((d) => d.id === decision.id)) next = { ...next, query: '' };
+  const chip = chipOf(decision.status);
+  if (!next.statuses.includes(chip)) next = { ...next, statuses: STATUS_CHIPS.map((c) => c.id).filter((id) => id === chip || next.statuses.includes(id)) };
+  const listed = (f: Omit<DecisionFilter, 'statuses'>) => narrowed(model, f).some((d) => d.id === decision.id);
+  if (next.about && next.only && !listed({ about: next.about, only: true, query: '' })) next = { ...next, only: false };
+  if (next.about && !listed({ about: next.about, query: '' })) next = { ...next, about: undefined, only: false };
+  if (next.query && !listed({ query: next.query })) next = { ...next, query: '' };
   return next;
 }
 

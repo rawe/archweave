@@ -12,7 +12,7 @@ import type {
   UiState,
 } from '../../shared/model.ts';
 import { api, ApiError } from '../api.ts';
-import { revealIn, type StatusFilter } from '../decisions/filter.ts';
+import { DEFAULT_STATUS_CHIPS, revealIn, type DecisionFilter, type StatusChip } from '../decisions/filter.ts';
 import { applyLocal, isLayoutOnly, type PlainChangeSet } from './apply.ts';
 
 interface Pending {
@@ -132,8 +132,10 @@ export interface State {
   decisionId?: string;
   /** Decisions perspective: the element filter; the list shows decisions about it and everything inside it. */
   decisionAbout?: string;
-  /** Decisions perspective: which statuses the list shows. */
-  decisionStatus: StatusFilter;
+  /** Decisions perspective: with `decisionAbout`, only the decisions about the element itself, not inside it. */
+  decisionOnly: boolean;
+  /** Decisions perspective: the status chips that are on. */
+  decisionStatuses: readonly StatusChip[];
   /** Decisions perspective: the text filter. */
   decisionQuery: string;
   /** Bumped to ask the active canvas to center on the selection. */
@@ -183,7 +185,8 @@ export const useStore = create<State>(() => ({
   stepIndex: null,
   selection: EMPTY_SELECTION,
   selectedShapeIds: [],
-  decisionStatus: 'active',
+  decisionOnly: false,
+  decisionStatuses: DEFAULT_STATUS_CHIPS,
   decisionQuery: '',
   revealToken: 0,
   navToken: 0,
@@ -474,13 +477,11 @@ export function openDecision(decisionId: string) {
   const s = get();
   const decision = s.model.decisions.find((d) => d.id === decisionId);
   if (!decision) return;
-  const filter = revealIn({ status: s.decisionStatus, about: s.decisionAbout, query: s.decisionQuery }, decision, s.model);
+  const filter = revealIn(decisionFilterOf(s), decision, s.model);
   set((x) => ({
     perspective: 'decisions',
     decisionId,
-    decisionStatus: filter.status,
-    decisionAbout: filter.about,
-    decisionQuery: filter.query,
+    ...decisionFilterState(filter),
     selection: EMPTY_SELECTION,
     stepIndex: null,
     selectedShapeIds: [],
@@ -490,14 +491,25 @@ export function openDecision(decisionId: string) {
   markSeen([`decision:${decisionId}`]);
 }
 
-/** Opens the Decisions perspective listing what is decided and open about an element and everything inside it. */
+/** The filters of the Decisions perspective. */
+export function decisionFilterOf(s: Pick<State, 'decisionStatuses' | 'decisionAbout' | 'decisionOnly' | 'decisionQuery'>): DecisionFilter {
+  return { statuses: s.decisionStatuses, about: s.decisionAbout, only: s.decisionOnly, query: s.decisionQuery };
+}
+
+/** The store fields that hold a filter of the Decisions perspective. */
+export function decisionFilterState(filter: DecisionFilter): Pick<State, 'decisionStatuses' | 'decisionAbout' | 'decisionOnly' | 'decisionQuery'> {
+  return { decisionStatuses: filter.statuses, decisionAbout: filter.about, decisionOnly: !!filter.about && !!filter.only, decisionQuery: filter.query };
+}
+
+/**
+ * Opens the Decisions perspective listing what still applies about an element and everything inside it: the set
+ * the element's decision mark counts.
+ */
 export function openDecisionsAbout(elementId: string | undefined) {
   set((s) => ({
     perspective: 'decisions',
-    decisionAbout: elementId,
     decisionId: undefined,
-    decisionQuery: '',
-    decisionStatus: s.decisionStatus === 'all' ? 'all' : 'active',
+    ...decisionFilterState({ statuses: DEFAULT_STATUS_CHIPS, about: elementId, query: '' }),
     selection: EMPTY_SELECTION,
     stepIndex: null,
     selectedShapeIds: [],
@@ -710,7 +722,7 @@ function sanitizeView(before: Model) {
     if (kept.length !== s.selectedShapeIds.length) patch.selectedShapeIds = kept;
   }
   if (s.decisionId && !s.model.decisions.some((d) => d.id === s.decisionId)) patch.decisionId = undefined;
-  if (s.decisionAbout && !ids.has(s.decisionAbout)) patch.decisionAbout = undefined;
+  if (s.decisionAbout && !ids.has(s.decisionAbout)) Object.assign(patch, { decisionAbout: undefined, decisionOnly: false });
   if (Object.keys(patch).length) set(patch);
 }
 

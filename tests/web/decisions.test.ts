@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
 import { decisionsHash, parseDecisionsAddress } from '../../src/web/decisions/address.ts';
-import { decisionMarks, filterDecisions, groupDecisions, inListOrder, marksTip, revealIn, type DecisionFilter } from '../../src/web/decisions/filter.ts';
+import { decisionMarks, DEFAULT_STATUS_CHIPS, filterDecisions, groupDecisions, inListOrder, marksTip, revealIn, type DecisionFilter } from '../../src/web/decisions/filter.ts';
 
 const model = Model.parse({
   elements: [
@@ -22,19 +22,38 @@ const model = Model.parse({
 });
 
 const ids = (list: { id: string }[]) => list.map((d) => d.id);
-const all: DecisionFilter = { status: 'all', query: '' };
+const decision = (id: string) => model.decisions.find((d) => d.id === id)!;
+const all: DecisionFilter = { statuses: ['open', 'assumed', 'decided', 'history'], query: '' };
+const standard: DecisionFilter = { statuses: DEFAULT_STATUS_CHIPS, query: '' };
 
 describe('the decisions list', () => {
-  it('shows the active ones by default and counts every status filter', () => {
-    const { list, counts } = filterDecisions(model, { status: 'active', query: '' });
+  it('shows what still applies by default and counts every status chip', () => {
+    const { list, counts, scope } = filterDecisions(model, standard);
     expect(ids(list).sort()).toEqual(['license', 'pg', 'rest', 'retry', 'round']);
-    expect(counts).toEqual({ active: 5, attention: 3, decided: 2, all: 7 });
+    expect(counts).toEqual({ open: 2, assumed: 1, decided: 2, history: 2 });
+    expect(scope).toBeUndefined();
+  });
+
+  it('lists exactly the statuses whose chips are on, the history as one', () => {
+    expect(ids(filterDecisions(model, { ...all, statuses: ['open'] }).list).sort()).toEqual(['license', 'retry']);
+    expect(ids(filterDecisions(model, { ...all, statuses: ['history'] }).list).sort()).toEqual(['gone', 'old']);
+    expect(filterDecisions(model, { ...all, statuses: [] }).list).toEqual([]);
   });
 
   it('narrows to an element and everything inside it, and counts within that', () => {
-    const { list, counts } = filterDecisions(model, { ...all, about: 'checkout' });
+    const { list, counts, scope } = filterDecisions(model, { ...all, about: 'checkout' });
     expect(ids(list).sort()).toEqual(['gone', 'retry', 'round']);
-    expect(counts).toEqual({ active: 2, attention: 2, decided: 0, all: 3 });
+    expect(counts).toEqual({ open: 1, assumed: 1, decided: 0, history: 1 });
+    expect(scope).toEqual({ only: 2, inside: 3 });
+  });
+
+  it('narrows to the element itself in only-mode, and counts both modes with the status and text filters', () => {
+    const only = filterDecisions(model, { ...standard, about: 'api', only: true });
+    expect(ids(only.list)).toEqual(['rest']);
+    expect(only.counts).toEqual({ open: 0, assumed: 0, decided: 1, history: 0 });
+    expect(only.scope).toEqual({ only: 1, inside: 3 });
+    expect(filterDecisions(model, { ...standard, about: 'api', query: 'round' }).scope).toEqual({ only: 0, inside: 1 });
+    expect(filterDecisions(model, { ...all, about: 'api' }).scope).toEqual({ only: 1, inside: 4 });
   });
 
   it('matches every word of the text filter in title, context, outcome or the names it is about', () => {
@@ -43,19 +62,27 @@ describe('the decisions list', () => {
     expect(filterDecisions(model, { ...all, query: 'postgres nothing' }).list).toEqual([]);
   });
 
-  it('groups what needs attention, what is decided and the history, newest first', () => {
+  it('groups by the words of the chips, newest first', () => {
     const groups = groupDecisions(filterDecisions(model, all).list);
-    expect(ids(groups.attention)).toEqual(['license', 'round', 'retry']);
+    expect(ids(groups.open)).toEqual(['license', 'retry']);
+    expect(ids(groups.assumed)).toEqual(['round']);
     expect(ids(groups.decided)).toEqual(['pg', 'rest']);
     expect(ids(groups.history)).toEqual(['gone', 'old']);
-    expect(ids(inListOrder(groups))).toEqual(['license', 'round', 'retry', 'pg', 'rest', 'gone', 'old']);
+    expect(ids(inListOrder(groups))).toEqual(['license', 'retry', 'round', 'pg', 'rest', 'gone', 'old']);
   });
 
   it('widens the filters just enough to list a decision opened from elsewhere', () => {
-    const filter: DecisionFilter = { status: 'decided', about: 'db', query: '' };
-    expect(revealIn(filter, model.decisions.find((d) => d.id === 'pg')!, model)).toBe(filter);
-    expect(revealIn(filter, model.decisions.find((d) => d.id === 'retry')!, model)).toEqual({ status: 'active', about: undefined, query: '' });
-    expect(revealIn({ status: 'active', query: 'postgres' }, model.decisions.find((d) => d.id === 'gone')!, model)).toEqual({ status: 'all', query: '' });
+    const filter: DecisionFilter = { statuses: ['decided'], about: 'db', query: '' };
+    expect(revealIn(filter, decision('pg'), model)).toBe(filter);
+    expect(revealIn(filter, decision('retry'), model)).toEqual({ statuses: ['open', 'decided'], about: undefined, only: false, query: '' });
+    expect(revealIn({ ...standard, query: 'postgres' }, decision('gone'), model)).toEqual({ statuses: ['open', 'assumed', 'decided', 'history'], query: '' });
+  });
+
+  it('widens only-mode to what is inside before it drops the element filter', () => {
+    const only: DecisionFilter = { ...standard, about: 'checkout', only: true };
+    expect(revealIn(only, decision('round'), model)).toBe(only);
+    expect(revealIn(only, decision('gone'), model)).toEqual({ ...only, statuses: ['open', 'assumed', 'decided', 'history'], only: false });
+    expect(revealIn({ ...standard, about: 'pricing', only: true }, decision('retry'), model)).toEqual({ ...standard, about: undefined, only: false });
   });
 });
 
@@ -86,17 +113,25 @@ describe('decision marks on the structure canvas', () => {
 });
 
 describe('the Decisions address', () => {
-  it('holds the selected decision and the element filter', () => {
+  it('holds the selected decision, the element filter and whether it leaves out what is inside', () => {
     expect(decisionsHash({})).toBe('#/decisions');
     expect(decisionsHash({ decisionId: 'pg' })).toBe('#/decisions/pg');
     expect(decisionsHash({ decisionAbout: 'checkout' })).toBe('#/decisions?about=checkout');
+    expect(decisionsHash({ decisionAbout: 'checkout', decisionOnly: false })).toBe('#/decisions?about=checkout');
     expect(decisionsHash({ decisionId: 'pg', decisionAbout: 'checkout' })).toBe('#/decisions/pg?about=checkout');
+    expect(decisionsHash({ decisionId: 'pg', decisionAbout: 'checkout', decisionOnly: true })).toBe('#/decisions/pg?about=checkout&only=1');
+    expect(decisionsHash({ decisionOnly: true })).toBe('#/decisions');
   });
 
   it('reads back what it writes', () => {
-    for (const view of [{}, { decisionId: 'pg' }, { decisionAbout: 'checkout' }, { decisionId: 'a-b', decisionAbout: 'x-y' }]) {
+    const views = [{}, { decisionId: 'pg' }, { decisionAbout: 'checkout' }, { decisionId: 'a-b', decisionAbout: 'x-y', decisionOnly: true }];
+    for (const view of views) {
       const [path, query = ''] = decisionsHash(view).slice(2).split('?');
-      expect(parseDecisionsAddress(path!.split('/')[1], query)).toEqual({ decisionId: undefined, decisionAbout: undefined, ...view });
+      expect(parseDecisionsAddress(path!.split('/')[1], query)).toEqual({ decisionId: undefined, decisionAbout: undefined, decisionOnly: false, ...view });
     }
+  });
+
+  it('ignores only-mode without an element', () => {
+    expect(parseDecisionsAddress(undefined, 'only=1').decisionOnly).toBe(false);
   });
 });
