@@ -99,7 +99,7 @@ export class ModelView {
       referencedByFields: element.kind === 'data' ? this.fieldRefsTo(id) : undefined,
       diagrams: this.diagramsShowing({ type: 'element', id }),
       documents: this.documentsMentioning('element', id),
-      decisions: decisions.map(({ decision, on }) => ({ ...decisionEntry(decision), ...(on ? { on } : {}) })),
+      decisions: decisions.map(({ decision, on, projectWide }) => ({ ...decisionEntry(decision), ...(on ? { on } : {}), ...(projectWide ? { projectWide } : {}) })),
       decisionsInside: inside || undefined,
     });
   }

@@ -221,8 +221,8 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
             : f,
         ),
       diagrams: remove.diagrams?.length ? model.diagrams.filter((d) => !remove.diagrams!.includes(d.id)) : model.diagrams,
-      // As on the server: decisions lose removed elements from `about` and a removed successor from `supersededBy`.
-      decisions: model.decisions.filter((d) => !goneDecisions.has(d.id)).map((d) => withoutRemoved(d, { decisions: goneDecisions, elements: goneElements })),
+      // As on the server: decisions lose removed elements from `about` (moving to the nearest remaining parent when none is left) and a removed successor from `supersededBy`.
+      decisions: model.decisions.filter((d) => !goneDecisions.has(d.id)).map((d) => withoutRemoved(d, { decisions: goneDecisions, elements: goneElements }, model.elements)),
     };
     // As on the server: shapes that linked to something removed stay, with the name they showed before this change set.
     if (model.diagrams.some((d) => d.shapes.some((s) => s.link))) {

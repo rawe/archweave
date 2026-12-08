@@ -78,7 +78,7 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
 A decision remembers a question that came up and how it was settled, at the elements it concerns (\`about\`; empty for the whole project), so the same question does not come back. Statuses:
 ${STATUS_LIST}
 
-- Before asking the human a design question, look it up: \`get_element\` lists the decisions on an element and its ancestors, \`list_decisions\` those about an element and inside it, \`search\` finds them by text. A decided record is binding: do not ask again; follow it.
+- Before asking the human a design question, look it up: \`get_element\` lists the decisions on an element, its ancestors and the whole project, \`list_decisions\` those about an element and inside it, \`search\` finds them by text. A decided record is binding: do not ask again; follow it.
 - When you need the human to decide, ask, and record the question as \`open\`, with \`about\` and the options in \`context\`.
 - When you must proceed without an answer, record what you assumed as \`assumed\` (the assumption in \`outcome\`) and tell the human; they confirm it (decided) or change it.
 - When the human answers or decides in chat, record it right away as \`decided\`, in their sense, and work it into the model where it belongs (descriptions, elements).

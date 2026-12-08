@@ -104,15 +104,29 @@ export function applyDecisionPatch(existing: Decision | undefined, patch: Decisi
 
 /**
  * A decision after removals: without `supersededBy` when that decision is gone (the status stays), and without
- * removed elements in `about`. The same object when nothing changes.
+ * removed elements in `about`. When that removes every element it was about, it moves to the nearest surviving
+ * ancestor of each, so a local decision stays local; only one about top-level elements becomes project-wide.
+ * `elements` is the model before the removal. The same object when nothing changes.
  */
-export function withoutRemoved(decision: Decision, gone: { decisions: ReadonlySet<string>; elements: ReadonlySet<string> }): Decision {
+export function withoutRemoved(
+  decision: Decision,
+  gone: { decisions: ReadonlySet<string>; elements: ReadonlySet<string> },
+  elements: readonly Pick<Element, 'id' | 'parentId'>[],
+): Decision {
   let next = decision;
   if (decision.supersededBy && gone.decisions.has(decision.supersededBy)) {
     const { supersededBy: _gone, ...rest } = decision;
     next = rest;
   }
-  if (decision.about.some((id) => gone.elements.has(id))) next = { ...next, about: decision.about.filter((id) => !gone.elements.has(id)) };
+  if (decision.about.some((id) => gone.elements.has(id))) {
+    let about = decision.about.filter((id) => !gone.elements.has(id));
+    if (!about.length) {
+      const parentOf = new Map(elements.map((e) => [e.id, e.parentId]));
+      const survivor = (id: string | undefined): string | undefined => (id && gone.elements.has(id) ? survivor(parentOf.get(id)) : id);
+      about = [...new Set(decision.about.map(survivor).filter((id): id is string => !!id))];
+    }
+    next = { ...next, about };
+  }
   return next;
 }
 
@@ -125,16 +139,19 @@ export function decisionsWithin(model: DecisionModel, elementId: string): Decisi
 }
 
 /**
- * The decisions that bind an element: those about it, and those about one of its ancestors, which constrain
- * everything inside. `on` names the nearest ancestor an inherited decision is about.
+ * The decisions that bind an element: those about it, those about one of its ancestors, which constrain
+ * everything inside, and the project-wide ones (about no element). `on` names the nearest ancestor an inherited
+ * decision is about; `projectWide` marks one about the whole project. Project-wide ones come last.
  */
-export function decisionsOn(model: DecisionModel, elementId: string): { decision: Decision; on?: string }[] {
+export function decisionsOn(model: DecisionModel, elementId: string): { decision: Decision; on?: string; projectWide?: true }[] {
   const ancestors = ancestorsOf(elementId, indexById(model.elements)).reverse();
-  return model.decisions.flatMap((decision) => {
+  const local = model.decisions.flatMap((decision) => {
     if (decision.about.includes(elementId)) return [{ decision }];
     const on = ancestors.find((a) => decision.about.includes(a.id));
     return on ? [{ decision, on: on.id }] : [];
   });
+  const projectWide = model.decisions.filter((d) => !d.about.length).map((decision) => ({ decision, projectWide: true as const }));
+  return [...local, ...projectWide];
 }
 
 const VIEW_ORDER: readonly DecisionStatus[] = ['decided', 'assumed', 'open'];

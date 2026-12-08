@@ -115,6 +115,18 @@ describe('decisions in the store', () => {
     expect(() => store.apply({ remove: { elements: ['db'] }, decisions: [{ id: 'd', addAbout: ['db'] }] }, 'human')).toThrow(/unknown element `db` in `about`\. It is removed in this change set\./);
   });
 
+  it('moves a decision that lost every element to the nearest remaining parent; top level becomes project-wide', () => {
+    const store = shop();
+    store.apply({ decisions: [{ id: 'd', title: 'D', about: ['pricing'] }, { id: 'e', title: 'E', about: ['db'] }] }, 'human');
+    const result = store.apply({ remove: { elements: ['checkout', 'db'] } }, 'human');
+    expect(decision(store, 'd')?.about).toEqual(['api']);
+    expect(decision(store, 'e')?.about).toEqual([]);
+    expect(result.warnings).toEqual([
+      'decision `d`: no longer about `pricing`, removed in this change set; now about `api`, the nearest remaining parent.',
+      'decision `e`: no longer about `db`, removed in this change set; now about the whole project.',
+    ]);
+  });
+
   it('removing a decision clears supersededBy pointers to it, keeping the status', () => {
     const store = shop();
     store.apply({ decisions: [{ id: 'new', title: 'New' }, { id: 'old', title: 'Old', supersededBy: 'new' }] }, 'human');
@@ -209,12 +221,14 @@ const model = Model.parse({
 });
 
 describe('decision lookups', () => {
-  it('finds the decisions binding an element, inherited from ancestors', () => {
+  it('finds the decisions binding an element: its own, inherited from ancestors, and the project-wide ones', () => {
     expect(decisionsOn(model, 'pricing').map(({ decision, on }) => [decision.id, on])).toEqual([
       ['sqlite', 'checkout'],
       ['round', undefined],
       ['tax', undefined],
+      ['general', undefined],
     ]);
+    expect(decisionsOn(model, 'pricing').find((d) => d.decision.id === 'general')?.projectWide).toBe(true);
   });
 
   it("lists an element's active decisions inside it, decided, then assumed, then open", () => {

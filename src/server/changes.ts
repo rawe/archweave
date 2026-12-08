@@ -591,7 +591,8 @@ class Draft {
 
   /**
    * Removes decisions, clearing `supersededBy` where it pointed at one (the status stays), and takes removed
-   * elements out of every decision's `about`, with a warning; the decision stays.
+   * elements out of every decision's `about`, with a warning; the decision stays, and one that lost every element
+   * moves to the nearest remaining parent.
    */
   private removeDecisions(gone: Set<string>, doomed: Set<string>): void {
     for (const id of gone) {
@@ -600,10 +601,12 @@ class Draft {
     }
     if (!gone.size && !doomed.size) return;
     for (const decision of [...this.decisions.values()]) {
-      const next = withoutRemoved(decision, { decisions: gone, elements: doomed });
+      const next = withoutRemoved(decision, { decisions: gone, elements: doomed }, [...this.model.elements, ...this.elements.values()]);
       if (next === decision) continue;
       const lost = decision.about.filter((id) => doomed.has(id));
-      if (lost.length) this.warnings.push(`decision \`${decision.id}\`: no longer about ${lost.map((id) => `\`${id}\``).join(', ')}, removed in this change set.`);
+      const moved = lost.length && lost.length === decision.about.length;
+      const now = !moved ? '' : next.about.length ? `; now about ${next.about.map((id) => `\`${id}\``).join(', ')}, the nearest remaining parent` : '; now about the whole project';
+      if (lost.length) this.warnings.push(`decision \`${decision.id}\`: no longer about ${lost.map((id) => `\`${id}\``).join(', ')}, removed in this change set${now}.`);
       this.decisions.set(decision.id, next);
       this.markUpdated('decisions', decision.id);
     }

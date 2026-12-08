@@ -521,6 +521,7 @@ describe('decisions', () => {
     expect(billing.decisions).toEqual([
       { id: 'retries', title: 'Retry failed payments?', status: 'assumed' },
       { id: 'api-style', title: 'REST or GraphQL for the order API?', status: 'open', on: 'api' },
+      { id: 'english', title: 'English only', status: 'decided', projectWide: true },
     ]);
     expect(billing.decisionsInside).toBeUndefined();
     expect((await call('get_element', { id: 'api' })).decisionsInside).toBe(1);
