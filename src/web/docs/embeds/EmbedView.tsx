@@ -46,8 +46,10 @@ export function EmbedView({ item, view, static: isStatic }: { item: ItemRef; vie
       if (resolved === 'example') return <DataExample el={el} />;
       if (resolved === 'children') return <ElementChildren el={el} />;
       if (resolved === 'relations') return <ElementRelations el={el} />;
+      if (resolved === 'decisions') return null;
       return <ElementCard el={el} />;
     }
+    case 'decision':
     case 'doc':
       return null;
   }

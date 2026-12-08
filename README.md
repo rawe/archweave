@@ -4,6 +4,8 @@ A shared architecture workspace for a developer and a coding agent. The develope
 
 Beside the model there are diagrams: freeform drawings of boxes, groups, notes and arrows that you or the agent draw to explain one idea. A shape can link to a model element and then shows its live name; the drawing itself never changes the model. Diagrams export as SVG and PNG.
 
+Decisions keep the questions that come up while you and the agent work out a design, and how they were settled, at the elements they concern: open questions, assumptions the agent made to keep going, and binding answers, so the same questions do not come back.
+
 The model lives in your repository as plain JSON (`.archweave/model.json`, `.archweave/layout.json` and one file per diagram in `.archweave/diagrams/`), so it is versioned and reviewed like code.
 
 ## Quick start
@@ -44,7 +46,7 @@ For Claude Code: `claude mcp add --transport http archweave http://localhost:431
 
 A good first prompt: "Analyze this repository and model its architecture in ArchWeave." The server ships a modeling guide with its MCP instructions (and as the `get_guide` tool), so the agent knows how to structure the model.
 
-Tools: `get_guide`, `get_context` (what you are looking at and have selected), `get_model`, `get_element`, `search`, `find_by_code`, `apply_changes`, `check_code_links`, `get_changes`, `focus_ui`, `export`.
+Tools: `get_guide`, `get_context` (what you are looking at and have selected), `get_model`, `get_element`, `get_document`, `list_decisions`, `search`, `find_by_code`, `apply_changes`, `check_code_links`, `get_changes`, `focus_ui`, `render_diagram`, `export`, `publish_documents`.
 
 ## Configuration
 
@@ -63,7 +65,7 @@ Requests whose `Host` or `Origin` header names another host (or an opaque `null`
 
 ```
 .archweave/
-  model.json      elements, relations, flows; sorted by id, defaults omitted
+  model.json      elements, relations, flows, decisions; sorted by id, defaults omitted
   layout.json     positions on the structure canvases
   diagrams/       one file per diagram, named after its id
   .gitignore      ignores state/

@@ -52,7 +52,7 @@ export interface Selection {
 }
 
 const EMPTY_SELECTION: Selection = { elementIds: [], relationIds: [] };
-const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [], documents: [] };
+const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
 const UNSEEN_KEY = 'archweave.unseen';
 const NAMES_ONLY_KEY = 'archweave.namesOnly';
 

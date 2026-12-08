@@ -70,8 +70,8 @@ describe('embed views', () => {
   it('offers the views that fit the item, default first', () => {
     expect(ids({ type: 'diagram', id: 'overview' })).toEqual(['image']);
     expect(ids({ type: 'flow', id: 'place-order' })).toEqual(['sequence', 'steps']);
-    expect(ids({ type: 'element', id: 'order' })).toEqual(['fields', 'example', 'card']);
-    expect(ids({ type: 'element', id: 'api' })).toEqual(['card', 'children', 'relations']);
+    expect(ids({ type: 'element', id: 'order' })).toEqual(['fields', 'example', 'card', 'decisions']);
+    expect(ids({ type: 'element', id: 'api' })).toEqual(['card', 'children', 'relations', 'decisions']);
     expect(ids({ type: 'relation', id: 'customer-uses-api' })).toEqual(['card']);
   });
 

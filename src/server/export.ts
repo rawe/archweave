@@ -1,3 +1,4 @@
+import { decisionsMarkdown } from '../shared/decisions.ts';
 import { cell, codeFence, fieldTable, mermaidFence as fence, mermaidText as text, oneLine, sequenceDiagram } from '../shared/markdown.ts';
 import { type CodeRef, type Element, type Layout, type Model, type Perspective, PERSPECTIVES, slugify } from '../shared/model.ts';
 import { descendantsOf, indexById, projectStructure } from '../shared/projection.ts';
@@ -72,6 +73,7 @@ class DocumentWriter {
     if (options.perspectives.has('data')) this.data();
     if (options.perspectives.has('flows')) this.flows();
     if (options.perspectives.has('diagrams') && !scope && !options.diagramsOnly) this.diagrams();
+    if (options.perspectives.has('decisions') && !options.diagramsOnly) this.decisions();
     return `${this.out.join('\n\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
   }
 
@@ -210,6 +212,14 @@ class DocumentWriter {
     if (!this.model.diagrams.length) return;
     this.line('## Diagrams');
     this.line(this.model.diagrams.map((d) => `- **${d.name}**${d.summary ? `: ${oneLine(d.summary)}` : ''}`).join('\n'));
+  }
+
+  /** The decision log, oldest first: with a scope, the decisions about something in it; without, all of them. */
+  private decisions(): void {
+    const decisions = this.model.decisions
+      .filter((d) => !this.scope || d.about.some((id) => this.inRange.has(id)))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    if (decisions.length) this.line(decisionsMarkdown(this.model, decisions, { level: 2 }));
   }
 
   private nameOf(id: string): string {

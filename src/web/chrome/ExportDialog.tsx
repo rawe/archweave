@@ -19,7 +19,7 @@ const FORMATS: { id: Format; label: string; detail: string }[] = [
   { id: 'svg', label: 'SVG', detail: 'Vector image of the canvas' },
 ];
 
-const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', data: 'Data', flows: 'Flows', diagrams: 'Diagrams', docs: 'Docs' };
+const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', decisions: 'Decisions', data: 'Data', flows: 'Flows', diagrams: 'Diagrams', docs: 'Docs' };
 
 export function ExportDialog() {
   const scopeId = useStore((s) => s.scopeId);

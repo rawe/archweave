@@ -1,3 +1,4 @@
+import { applyDecisionPatch, withoutRemoved } from '../shared/decisions.ts';
 import { applyDiagramPatch, unlinkLost } from '../shared/diagram/patch.ts';
 import { applyDocumentPatch } from '../shared/docs/pages.ts';
 import { descendantsOf } from '../shared/projection.ts';
@@ -7,6 +8,8 @@ import {
   CODELESS_KINDS,
   ChangeSet,
   type CodeRef,
+  type Decision,
+  type DecisionPatch,
   type Diagram,
   type DiagramPatch,
   type Document,
@@ -55,7 +58,7 @@ export interface Applied {
 }
 
 export type Collection = keyof IdLists;
-const COLLECTIONS = ['elements', 'relations', 'flows', 'diagrams', 'documents'] as const satisfies readonly Collection[];
+const COLLECTIONS = ['elements', 'relations', 'flows', 'diagrams', 'documents', 'decisions'] as const satisfies readonly Collection[];
 
 export function parseChangeSet(input: unknown): ChangeSet {
   const parsed = ChangeSet.safeParse(input);
@@ -93,6 +96,7 @@ class Draft {
   private flows: Map<string, Flow>;
   private diagrams: Map<string, Diagram>;
   private documents: Map<string, Document>;
+  private decisions: Map<string, Decision>;
   /** The model before this change set, for the names unlinked diagram shapes keep. */
   private base: Model;
   /** Kinds before this change set, to find elements that stopped being data structures. */
@@ -120,6 +124,7 @@ class Draft {
     this.flows = new Map(this.model.flows.map((f) => [f.id, f]));
     this.diagrams = new Map(this.model.diagrams.map((d) => [d.id, d]));
     this.documents = new Map(this.model.documents.map((d) => [d.id, d]));
+    this.decisions = new Map(this.model.decisions.map((d) => [d.id, d]));
     this.base = base.model;
     this.baseKinds = new Map(this.model.elements.map((e) => [e.id, e.kind]));
   }
@@ -132,10 +137,12 @@ class Draft {
     changes.flows?.forEach((patch, i) => this.upsertFlow(patch, i));
     changes.diagrams?.forEach((patch, i) => this.upsertDiagram(patch, i));
     changes.documents?.forEach((patch, i) => this.upsertDocument(patch, i));
+    changes.decisions?.forEach((patch, i) => this.upsertDecision(patch, i));
     this.failOnErrors();
     this.checkElements();
     this.checkRelations();
     this.checkFlows();
+    this.checkDecisions();
     this.checkSuppliedData();
     this.failOnErrors();
     this.dropLostData();
@@ -147,6 +154,7 @@ class Draft {
     this.model.flows = [...this.flows.values()];
     this.model.diagrams = [...this.diagrams.values()];
     this.model.documents = [...this.documents.values()];
+    this.model.decisions = [...this.decisions.values()];
     // The same check the store runs on load: no change set may persist a model that would not load again.
     const problems = integrityProblems(this.model);
     if (problems.length) throw new ChangeError(`Nothing was applied. The change set would leave the model inconsistent:\n${problems.slice(0, 10).map((p) => `- ${p}`).join('\n')}`, problems);
@@ -156,6 +164,7 @@ class Draft {
       flows: [...s.flows],
       diagrams: [...s.diagrams],
       documents: [...s.documents],
+      decisions: [...s.decisions],
     });
     const created = lists(this.created);
     const updated = lists(this.updated);
@@ -197,6 +206,7 @@ class Draft {
     checkUnknown(remove.flows, 'flows', this.flows, 'flow');
     checkUnknown(remove.diagrams, 'diagrams', this.diagrams, 'diagram');
     checkUnknown(remove.documents, 'documents', this.documents, 'document');
+    checkUnknown(remove.decisions, 'decisions', titled(this.decisions.values()), 'decision');
     this.failOnErrors();
 
     const doomed = new Set<string>();
@@ -242,6 +252,7 @@ class Draft {
       this.documents.delete(id);
       this.removed.documents.add(id);
     }
+    this.removeDecisions(new Set(remove.decisions ?? []), doomed);
     if (!doomed.size) return;
     for (const flow of [...this.flows.values()]) {
       const steps = flow.steps.filter((s) => !doomed.has(s.from) && !doomed.has(s.to));
@@ -554,6 +565,50 @@ class Draft {
     else this.created.documents.add(id);
   }
 
+  private upsertDecision(patch: DecisionPatch, index: number): void {
+    const where = entryLabel('decisions', index, patch.id, patch.title);
+    const existing = patch.id ? this.decisions.get(patch.id) : undefined;
+    if (!existing && !patch.title) {
+      this.errors.push(
+        patch.id
+          ? `${where}: there is no decision \`${patch.id}\`. To create it, give \`title\`.${didYouMean(patch.id, titled(this.decisions.values()).values())}`
+          : `${where}: a new decision needs \`title\`.`,
+      );
+      return;
+    }
+    const id = existing?.id ?? patch.id ?? uniqueId(slugify(patch.title!), new Set(this.decisions.keys()));
+    const { decision, errors } = applyDecisionPatch(existing, patch, { id, actor: this.actor, now: this.now.toISOString() });
+    if (!decision) {
+      this.errors.push(...errors);
+      return;
+    }
+    if (existing && JSON.stringify(existing) === JSON.stringify(decision)) return;
+    this.decisions.set(id, decision);
+    this.touched.decisions.add(id);
+    if (existing) this.markUpdated('decisions', id);
+    else this.created.decisions.add(id);
+  }
+
+  /**
+   * Removes decisions, clearing `supersededBy` where it pointed at one (the status stays), and takes removed
+   * elements out of every decision's `about`, with a warning; the decision stays.
+   */
+  private removeDecisions(gone: Set<string>, doomed: Set<string>): void {
+    for (const id of gone) {
+      this.decisions.delete(id);
+      this.removed.decisions.add(id);
+    }
+    if (!gone.size && !doomed.size) return;
+    for (const decision of [...this.decisions.values()]) {
+      const next = withoutRemoved(decision, { decisions: gone, elements: doomed });
+      if (next === decision) continue;
+      const lost = decision.about.filter((id) => doomed.has(id));
+      if (lost.length) this.warnings.push(`decision \`${decision.id}\`: no longer about ${lost.map((id) => `\`${id}\``).join(', ')}, removed in this change set.`);
+      this.decisions.set(decision.id, next);
+      this.markUpdated('decisions', decision.id);
+    }
+  }
+
   /** What diagram shapes may link to right now. */
   private linkTargets(): Pick<Model, 'elements' | 'flows' | 'diagrams'> {
     return { elements: [...this.elements.values()], flows: [...this.flows.values()], diagrams: [...this.diagrams.values()] };
@@ -666,6 +721,33 @@ class Draft {
     }
   }
 
+  /** Decisions written in this change set: `about` names existing elements, `supersededBy` another decision, without a cycle. */
+  private checkDecisions(): void {
+    for (const id of this.touched.decisions) {
+      const decision = this.decisions.get(id)!;
+      for (const elementId of decision.about) {
+        if (this.elements.has(elementId)) continue;
+        const reason = this.removed.elements.has(elementId) ? ' It is removed in this change set.' : didYouMean(elementId, this.elements.values());
+        this.errors.push(`decision \`${id}\`: unknown element \`${elementId}\` in \`about\`.${reason}`);
+      }
+      const next = decision.supersededBy;
+      if (!next) continue;
+      if (!this.decisions.has(next)) {
+        const reason = this.removed.decisions.has(next) ? ' It is removed in this change set.' : didYouMean(next, titled(this.decisions.values()).values());
+        this.errors.push(`decision \`${id}\`: unknown decision \`${next}\` in \`supersededBy\`.${reason}`);
+        continue;
+      }
+      const chain = [id];
+      for (let cursor = this.decisions.get(next); cursor; cursor = cursor.supersededBy ? this.decisions.get(cursor.supersededBy) : undefined) {
+        if (chain.includes(cursor.id)) {
+          this.errors.push(`decision \`${id}\`: superseding it by \`${next}\` closes a cycle (${[...chain, cursor.id].map((c) => `\`${c}\``).join(' → ')}).`);
+          break;
+        }
+        chain.push(cursor.id);
+      }
+    }
+  }
+
   /** Data ids and field refs written in this change set must name data structures after it is applied. */
   private checkSuppliedData(): void {
     for (const ref of this.supplied) {
@@ -759,7 +841,7 @@ export function diffModels(before: Model, after: Model): { created: IdLists; upd
 }
 
 export function emptyLists(): IdLists {
-  return { elements: [], relations: [], flows: [], diagrams: [], documents: [] };
+  return { elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
 }
 
 export function describeChanges(created: IdLists, updated: IdLists, removed: IdLists): string {
@@ -778,7 +860,7 @@ export function describeChanges(created: IdLists, updated: IdLists, removed: IdL
   return text[0]!.toUpperCase() + text.slice(1);
 }
 
-/** The one element, relation, flow or diagram a change only updated (nothing created or removed), if that is all it did. */
+/** The one item a change only updated (nothing created or removed), if that is all it did. */
 export function onlyUpdated(lists: { created: IdLists; updated: IdLists; removed: IdLists }): { collection: Collection; id: string } | undefined {
   const all = (l: IdLists) => COLLECTIONS.flatMap((c) => l[c]);
   if (all(lists.created).length || all(lists.removed).length || all(lists.updated).length !== 1) return undefined;
@@ -786,13 +868,22 @@ export function onlyUpdated(lists: { created: IdLists; updated: IdLists; removed
   return { collection, id: lists.updated[collection][0]! };
 }
 
-const PROPERTY_WORDS: Record<string, string> = { codeRefs: 'code links', parentId: 'parent', dataIds: 'data', from: 'ends', to: 'ends', blocks: 'text' };
+const PROPERTY_WORDS: Record<string, string> = {
+  codeRefs: 'code links',
+  parentId: 'parent',
+  dataIds: 'data',
+  from: 'ends',
+  to: 'ends',
+  blocks: 'text',
+  decidedAt: 'status',
+  supersededBy: 'superseded by',
+};
 
 /** A generated summary for an update of one item, naming what changed between `before` and `after`: "Edited Order: fields, summary". */
 export function describeEdit(collection: Collection, before: object | undefined, after: object, model: Model): string {
   const name = (id: string) => model.elements.find((e) => e.id === id)?.name ?? id;
-  const item = after as { id: string; name?: string; from?: string; to?: string };
-  const label = collection === 'relations' ? `${name(item.from!)} → ${name(item.to!)}` : (item.name ?? item.id);
+  const item = after as { id: string; name?: string; title?: string; from?: string; to?: string };
+  const label = collection === 'relations' ? `${name(item.from!)} → ${name(item.to!)}` : (item.name ?? item.title ?? item.id);
   const old = (before ?? {}) as Record<string, unknown>;
   const now = after as Record<string, unknown>;
   const keys = [...new Set([...Object.keys(old), ...Object.keys(now)])].filter((k) => JSON.stringify(old[k]) !== JSON.stringify(now[k]));
@@ -801,7 +892,12 @@ export function describeEdit(collection: Collection, before: object | undefined,
 }
 
 function sets(): Record<Collection, Set<string>> {
-  return { elements: new Set(), relations: new Set(), flows: new Set(), diagrams: new Set(), documents: new Set() };
+  return { elements: new Set(), relations: new Set(), flows: new Set(), diagrams: new Set(), documents: new Set(), decisions: new Set() };
+}
+
+/** Decisions keyed for did-you-mean hints, which match names: a decision's name is its title. */
+function titled(decisions: Iterable<Decision>): Map<string, { id: string; name: string }> {
+  return new Map([...decisions].map((d) => [d.id, { id: d.id, name: d.title }]));
 }
 
 function entryLabel(collection: Collection, index: number, id?: string, name?: string): string {

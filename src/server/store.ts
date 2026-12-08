@@ -243,7 +243,16 @@ export class RevisionConflict extends Error {
 }
 
 function isLayoutOnly(changes: ChangeSet): boolean {
-  return !changes.model && !changes.elements?.length && !changes.relations?.length && !changes.flows?.length && !changes.diagrams?.length && !changes.documents?.length && !changes.remove;
+  return (
+    !changes.model &&
+    !changes.elements?.length &&
+    !changes.relations?.length &&
+    !changes.flows?.length &&
+    !changes.diagrams?.length &&
+    !changes.documents?.length &&
+    !changes.decisions?.length &&
+    !changes.remove
+  );
 }
 
 export class ModelIntegrityError extends Error {

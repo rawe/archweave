@@ -44,7 +44,13 @@ const SEED = {
     },
     { id: 'child', name: 'Child', parent: 'guide', order: 1 },
   ],
+  decisions: [
+    { id: 'use-sqlite', title: 'Use SQLite', status: 'decided', about: ['db', 'checkout'], author: 'human', createdAt: '2026-12-01T09:00:00.000Z', decidedAt: '2026-12-01T09:00:00.000Z' },
+    { id: 'use-mysql', title: 'Use MySQL', status: 'superseded', supersededBy: 'use-sqlite', about: ['db'], author: 'human', createdAt: '2026-11-01T09:00:00.000Z' },
+    { id: 'retries', title: 'Retry payments?', status: 'assumed', about: ['api'], outcome: 'Three times.', author: 'agent', createdAt: '2026-12-02T09:00:00.000Z' },
+  ],
 };
+const NOW = new Date('2026-12-08T10:00:00.000Z');
 const LAYOUT = { 'structure:root': { api: { x: 0, y: 0 }, db: { x: 300, y: 0 } }, 'structure:api': { checkout: { x: 10, y: 10 } } };
 
 /** Change sets as sent over the wire, so list entries may leave out what the schema defaults. */
@@ -96,6 +102,16 @@ const CASES: [string, PlainChangeSet][] = ([
   ['renames and moves a page', { documents: [{ id: 'child', name: 'Appendix', parent: null, order: null }] }],
   ['skips a document patch the server refuses', { elements: [{ id: 'api', summary: 'Still applied locally.' }], documents: [{ id: 'guide', setBlocks: [{ id: 'b-text', md: 'Mine.', expect: 'An older text.' }] }] }],
   ['removes a page with children', { remove: { documents: ['guide'] } }],
+  ['creates a question with a generated id', { decisions: [{ title: 'Which queue?', about: ['api', 'db', 'api'], context: 'Kafka or SQS.' }] }],
+  ['creates a decision as decided', { decisions: [{ id: 'english', title: 'English only', status: 'decided', outcome: 'Everywhere.' }] }],
+  ['confirms an assumption', { decisions: [{ id: 'retries', status: 'decided', outcome: 'Three times, then alert.' }] }],
+  ['reopens a decision', { decisions: [{ id: 'use-sqlite', status: 'open' }] }],
+  ['changes what a decision is about', { decisions: [{ id: 'use-sqlite', removeAbout: ['db'], addAbout: ['order', 'checkout'] }] }],
+  ['supersedes a decision', { decisions: [{ id: 'english', title: 'English only', status: 'decided' }, { id: 'retries', supersededBy: 'english' }] }],
+  ['clears supersededBy by changing the status', { decisions: [{ id: 'use-mysql', status: 'dropped' }] }],
+  ['clears supersededBy with null', { decisions: [{ id: 'use-mysql', supersededBy: null }] }],
+  ['removes a decision another one is superseded by', { remove: { decisions: ['use-sqlite'] } }],
+  ['removes an element decisions are about', { remove: { elements: ['api'] } }],
 ] as [string, unknown][]).map(([name, cs]) => [name, cs as PlainChangeSet]);
 
 function comparable(doc: { model: Model; layout: Layout }) {
@@ -107,7 +123,7 @@ function comparable(doc: { model: Model; layout: Layout }) {
 describe('optimistic apply matches the server for plain patches', () => {
   for (const [name, cs] of CASES) {
     it(name, () => {
-      const store = new Store({ model: SEED, layout: LAYOUT });
+      const store = new Store({ model: SEED, layout: LAYOUT, now: () => NOW });
       const before = store.snapshot();
       try {
         store.apply(cs, 'human');
@@ -116,16 +132,16 @@ describe('optimistic apply matches the server for plain patches', () => {
         store.apply({ ...cs, diagrams: undefined, documents: undefined }, 'human');
       }
       const server = store.snapshot();
-      expect(comparable(applyLocal({ model: before.model, layout: before.layout }, cs))).toEqual(comparable(server));
+      expect(comparable(applyLocal({ model: before.model, layout: before.layout }, cs, NOW.getTime()))).toEqual(comparable(server));
     });
   }
 
   it('applies a sequence of patches the same way', () => {
-    const store = new Store({ model: SEED, layout: LAYOUT });
+    const store = new Store({ model: SEED, layout: LAYOUT, now: () => NOW });
     let local = { model: store.snapshot().model, layout: store.snapshot().layout };
     for (const [, cs] of CASES.filter(([name]) => !name.startsWith('removes') && !name.startsWith('skips'))) {
       store.apply(cs, 'human');
-      local = applyLocal(local, cs);
+      local = applyLocal(local, cs, NOW.getTime());
     }
     expect(comparable(local)).toEqual(comparable(store.snapshot()));
   });

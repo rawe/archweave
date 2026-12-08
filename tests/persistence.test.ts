@@ -514,7 +514,7 @@ describe('Persistence', () => {
     );
     const { store, logs } = await boot(dir);
     expect(store.currentRevision).toBe(4);
-    const none = { elements: [], relations: [], flows: [], diagrams: [], documents: [] };
+    const none = { elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
     expect(store.journal()).toEqual([{ ...good, created: { ...none, elements: ['a'] }, updated: none, removed: none }]);
     expect(logs.filter((l) => /journal/.test(l))).toHaveLength(5);
     expect(logs.join('\n')).toMatch(/line 2/);

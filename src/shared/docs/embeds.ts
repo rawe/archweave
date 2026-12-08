@@ -5,7 +5,7 @@
  */
 import type { ItemRef, RefModel } from './refs.ts';
 
-export const EMBED_VIEW_IDS = ['image', 'sequence', 'steps', 'fields', 'example', 'card', 'children', 'relations'] as const;
+export const EMBED_VIEW_IDS = ['image', 'sequence', 'steps', 'fields', 'example', 'card', 'children', 'relations', 'decisions'] as const;
 export type EmbedViewId = (typeof EMBED_VIEW_IDS)[number];
 
 export interface EmbedViewInfo {
@@ -22,6 +22,7 @@ const LABELS: Record<EmbedViewId, string> = {
   card: 'Card',
   children: 'Children',
   relations: 'Relations',
+  decisions: 'Decisions',
 };
 
 const views = (...ids: EmbedViewId[]): EmbedViewInfo[] => ids.map((id) => ({ id, label: LABELS[id] }));
@@ -35,10 +36,12 @@ export function embedViews(model: RefModel, ref: ItemRef): EmbedViewInfo[] {
       return model.flows.some((f) => f.id === ref.id) ? views('sequence', 'steps') : [];
     case 'relation':
       return model.relations.some((r) => r.id === ref.id) ? views('card') : [];
+    case 'decision':
+      return model.decisions.some((d) => d.id === ref.id) ? views('card') : [];
     case 'element': {
       const el = model.elements.find((e) => e.id === ref.id);
       if (!el) return [];
-      return el.kind === 'data' ? views('fields', 'example', 'card') : views('card', 'children', 'relations');
+      return el.kind === 'data' ? views('fields', 'example', 'card', 'decisions') : views('card', 'children', 'relations', 'decisions');
     }
     case 'doc':
       return [];

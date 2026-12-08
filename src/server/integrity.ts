@@ -5,13 +5,14 @@ import type { Model } from '../shared/model.ts';
 /**
  * Graph problems a schema cannot catch: duplicate ids, references to missing
  * elements, data references to non-data elements, containment cycles, and
- * diagrams that are inconsistent in themselves or link to nothing, documents with broken blocks or page trees.
+ * diagrams that are inconsistent in themselves or link to nothing, documents with broken blocks or page trees,
+ * decisions about missing elements or superseded by missing decisions or in a cycle.
  * Returns one readable line per problem; empty when the model is consistent.
  */
 export function integrityProblems(model: Model): string[] {
   const problems: string[] = [];
   const elements = new Map<string, Model['elements'][number]>();
-  for (const collection of ['elements', 'relations', 'flows', 'diagrams', 'documents'] as const) {
+  for (const collection of ['elements', 'relations', 'flows', 'diagrams', 'documents', 'decisions'] as const) {
     const seen = new Set<string>();
     for (const item of model[collection]) {
       if (seen.has(item.id)) problems.push(`duplicate ${collection.slice(0, -1)} id \`${item.id}\``);
@@ -74,5 +75,34 @@ export function integrityProblems(model: Model): string[] {
   // A document's links and embeds may outlive their targets (the text is the human's); its page tree may not break.
   for (const doc of model.documents) problems.push(...documentProblems(doc));
   problems.push(...pageTreeProblems(model.documents));
+  problems.push(...decisionProblems(model));
+  return problems;
+}
+
+function decisionProblems(model: Model): string[] {
+  const problems: string[] = [];
+  const elementIds = new Set(model.elements.map((e) => e.id));
+  const decisions = new Map(model.decisions.map((d) => [d.id, d]));
+  for (const decision of model.decisions) {
+    for (const id of decision.about) if (!elementIds.has(id)) problems.push(`decision \`${decision.id}\`: unknown element \`${id}\` in \`about\``);
+    if (decision.supersededBy !== undefined && !decisions.has(decision.supersededBy)) {
+      problems.push(`decision \`${decision.id}\`: unknown decision \`${decision.supersededBy}\` in \`supersededBy\``);
+    }
+  }
+  const reported = new Set<string>();
+  for (const decision of model.decisions) {
+    const chain = [decision.id];
+    for (let next = decision.supersededBy; next && decisions.has(next); next = decisions.get(next)!.supersededBy) {
+      if (chain.includes(next)) {
+        const cycle = chain.slice(chain.indexOf(next));
+        if (!cycle.some((id) => reported.has(id))) {
+          cycle.forEach((id) => reported.add(id));
+          problems.push(`supersede cycle: ${[...cycle, next].map((id) => `\`${id}\``).join(' → ')}`);
+        }
+        break;
+      }
+      chain.push(next);
+    }
+  }
   return problems;
 }

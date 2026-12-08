@@ -68,7 +68,10 @@ export const Field = z.object({
 });
 export type Field = z.infer<typeof Field>;
 
-/** A message pinned to an element: human intent for the agent, or an agent's open question for the human. */
+/**
+ * A message pinned to an element: a task or remark for the other side, resolved when handled.
+ * A question whose answer should be remembered is a `Decision`.
+ */
 export const Note = z.object({
   id: Id,
   text: z.string().min(1),
@@ -258,12 +261,45 @@ export const Diagram = z.object({
 });
 export type Diagram = z.infer<typeof Diagram>;
 
+// ─── Decisions ──────────────────────────────────────────────────────────────
+// A decision records a question and its answer at the elements it concerns, so the
+// same question does not come back. Words and helpers live in `shared/decisions.ts`.
+
+/**
+ * open = needs a decision; assumed = assumed to keep going, not confirmed; decided = settled, binding;
+ * superseded = replaced by a later decision (`supersededBy`); dropped = no longer relevant, or the assumption was rejected.
+ */
+export const DECISION_STATUSES = ['open', 'assumed', 'decided', 'superseded', 'dropped'] as const;
+export const DecisionStatus = z.enum(DECISION_STATUSES);
+export type DecisionStatus = z.infer<typeof DecisionStatus>;
+
+export const Decision = z.object({
+  id: Id,
+  /** The question or the decision, one line. */
+  title: z.string().min(1).max(200),
+  status: DecisionStatus.default('open'),
+  /** The elements this decision is about (any kind, also data). Empty: a decision about the whole project. */
+  about: z.array(Id).default([]),
+  /** Markdown: why it came up, the options considered. */
+  context: z.string().default(''),
+  /** Markdown: what was decided or assumed, and why. */
+  outcome: z.string().default(''),
+  /** The decision that replaced this one; only with status `superseded`. */
+  supersededBy: Id.optional(),
+  /** Set by the server on create. */
+  author: Actor,
+  createdAt: z.string(),
+  /** Set by the server whenever the status becomes `decided`; cleared when it goes back to open or assumed. */
+  decidedAt: z.string().optional(),
+});
+export type Decision = z.infer<typeof Decision>;
+
 // ─── Documents ──────────────────────────────────────────────────────────────
 // A document is a page of blocks written beside the model. It points at model items
 // (links, embeds, sources) by type and id; it never copies them.
 
 /** What a document points at: a model item or another document (see `shared/docs/refs.ts`). */
-export const DocRef = z.object({ type: z.enum(['element', 'relation', 'flow', 'diagram', 'doc']), id: z.string().min(1).max(200) });
+export const DocRef = z.object({ type: z.enum(['element', 'relation', 'flow', 'diagram', 'decision', 'doc']), id: z.string().min(1).max(200) });
 export type DocRef = z.infer<typeof DocRef>;
 
 /** Block ids are short and random ("b-k3f9x2"), unique in their document, and never change. */
@@ -314,6 +350,7 @@ export const Model = z.object({
   diagrams: z.array(Diagram).default([]),
   /** Stored one file per document, in `docs/` beside model.json. */
   documents: z.array(Document).default([]),
+  decisions: z.array(Decision).default([]),
 });
 export type Model = z.infer<typeof Model>;
 
@@ -511,6 +548,21 @@ export const DocumentPatch = z.object({
 });
 export type DocumentPatch = z.infer<typeof DocumentPatch>;
 
+/**
+ * Upserts a decision by id; a new decision needs `title`. `author`, `createdAt` and `decidedAt` are set by the server.
+ * Order within one patch: `about` (the full list) replaces, then `removeAbout`, then `addAbout`.
+ * Setting `supersededBy` makes the status `superseded`; any other status clears it; `null` clears it.
+ */
+export const DecisionPatch = z
+  .object(patchShape(Decision.shape))
+  .omit({ author: true, createdAt: true, decidedAt: true })
+  .extend({
+    supersededBy: Id.nullable().optional(),
+    addAbout: z.array(Id).optional(),
+    removeAbout: z.array(Id).optional(),
+  });
+export type DecisionPatch = z.infer<typeof DecisionPatch>;
+
 export const ChangeSet = z.object({
   /** One line for the activity feed: "Split billing out of order-service". */
   summary: z.string().max(200).optional(),
@@ -525,9 +577,11 @@ export const ChangeSet = z.object({
   flows: z.array(FlowPatch).optional(),
   diagrams: z.array(DiagramPatch).optional(),
   documents: z.array(DocumentPatch).optional(),
+  decisions: z.array(DecisionPatch).optional(),
   /**
    * Removing an element also removes its descendants, attached relations and flow steps.
    * Diagram shapes that linked to something removed stay, as plain shapes keeping the name they showed.
+   * Decisions about a removed element stay, with the element taken out of their `about`.
    */
   remove: z
     .object({
@@ -537,6 +591,8 @@ export const ChangeSet = z.object({
       diagrams: z.array(Id).optional(),
       /** Removing a document moves its child pages to its own parent. */
       documents: z.array(Id).optional(),
+      /** Removing a decision clears `supersededBy` where it pointed at it; the status stays. */
+      decisions: z.array(Id).optional(),
     })
     .optional(),
   /** Partial layout update: canvas key → element id → position (null clears). */
@@ -551,6 +607,7 @@ export interface IdLists {
   flows: string[];
   diagrams: string[];
   documents: string[];
+  decisions: string[];
 }
 
 export interface ChangeResult {
@@ -577,7 +634,7 @@ export interface JournalEntry {
 
 // ─── Session ────────────────────────────────────────────────────────────────
 
-export const PERSPECTIVES = ['structure', 'data', 'flows', 'diagrams', 'docs'] as const;
+export const PERSPECTIVES = ['structure', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
 export const Perspective = z.enum(PERSPECTIVES);
 export type Perspective = z.infer<typeof Perspective>;
 
@@ -591,6 +648,10 @@ export const UiState = z.object({
   diagramId: Id.optional(),
   /** Docs perspective: the document that is open. Not an `Id`: a document may be addressed by a file path. */
   docId: z.string().min(1).max(200).optional(),
+  /** Decisions perspective: the selected decision. */
+  decisionId: Id.optional(),
+  /** Decisions perspective: the element filter; the list shows decisions about it and its descendants. */
+  decisionAbout: Id.optional(),
   selectedElementIds: z.array(Id).default([]),
   selectedRelationIds: z.array(Id).default([]),
   /** Diagrams perspective: selected shapes and connectors of the open diagram. */
@@ -629,6 +690,8 @@ export interface FocusRequest {
   /** A document to open in the Docs perspective, and a block of it to scroll to. */
   docId?: string;
   blockId?: string;
+  /** A decision to select in the Decisions perspective. */
+  decisionId?: string;
   elementIds: string[];
   message?: string;
 }

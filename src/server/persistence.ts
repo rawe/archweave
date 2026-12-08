@@ -22,8 +22,9 @@ const IdLists = z
     flows: z.array(z.string()).default([]),
     diagrams: z.array(z.string()).default([]),
     documents: z.array(z.string()).default([]),
+    decisions: z.array(z.string()).default([]),
   })
-  .default({ elements: [], relations: [], flows: [], diagrams: [], documents: [] });
+  .default({ elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] });
 const JournalLine = z.object({
   revision: z.number().int().positive(),
   firstRevision: z.number().int().positive().optional(),
