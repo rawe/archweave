@@ -7,7 +7,9 @@ import { Link2 } from 'lucide-react';
 import { buildScene, renderSvg } from '../../../shared/diagram/scene.ts';
 import { LIGHT_THEME, THEMES } from '../../../shared/diagram/theme.ts';
 import { relationRows } from '../../../shared/docs/embedMarkdown.ts';
-import type { Diagram, Element, Flow, Relation } from '../../../shared/model.ts';
+import { aboutNames, DECISION_STATUS_LABEL, elementDecisions, outcomeLabel } from '../../../shared/decisions.ts';
+import type { Decision, Diagram, Element, Flow, Relation } from '../../../shared/model.ts';
+import { StatusIcon } from '../../decisions/glyph.tsx';
 import { languageFor, highlightLines } from '../../code/highlight.ts';
 import { Markdown } from '../../inspector/fields.tsx';
 import { KIND_LABEL, KindIcon, RELATION_VERB } from '../../lib/kinds.tsx';
@@ -219,5 +221,63 @@ export function RelationCard({ rel }: { rel: Relation }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** A decision's status with its glyph, the elements it is about, and what was decided or assumed. */
+export function DecisionCard({ decision }: { decision: Decision }) {
+  const index = useIndex();
+  const successor = useStore((s) => (decision.supersededBy ? s.model.decisions.find((d) => d.id === decision.supersededBy) : undefined));
+  const about = aboutNames(decision, index.byId);
+  return (
+    <div className="embed-card">
+      <p className="embed-facts">
+        <span className="embed-decision-status">
+          <StatusIcon status={decision.status} size={13} />
+          {DECISION_STATUS_LABEL[decision.status]}
+        </span>
+        {about.length > 0 && <span>About {about.join(', ')}</span>}
+      </p>
+      {decision.outcome.trim() ? (
+        <>
+          <p className="embed-label">{outcomeLabel(decision.status)}</p>
+          <Markdown source={decision.outcome} className="embed-markdown" />
+        </>
+      ) : (
+        decision.status === 'open' && <p className="embed-empty">Not decided yet</p>
+      )}
+      {successor && <p className="embed-quiet">Superseded by {successor.title}</p>}
+    </div>
+  );
+}
+
+/** What is decided, assumed and still open about an element and everything inside it. */
+export function ElementDecisionList({ el }: { el: Element }) {
+  const model = useStore((s) => s.model);
+  const index = useIndex();
+  const decisions = useMemo(() => elementDecisions(model, el.id), [model, el.id]);
+  if (!decisions.length) return <p className="embed-empty">No decisions yet</p>;
+  return (
+    <table className="embed-table">
+      <thead>
+        <tr>
+          <th>Decision</th>
+          <th>Status</th>
+          <th>About</th>
+        </tr>
+      </thead>
+      <tbody>
+        {decisions.map((d) => (
+          <tr key={d.id}>
+            <td>{d.title}</td>
+            <td className="embed-named embed-nowrap">
+              <StatusIcon status={d.status} size={13} />
+              {DECISION_STATUS_LABEL[d.status]}
+            </td>
+            <td className="embed-quiet">{aboutNames(d, index.byId).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

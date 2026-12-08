@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, Download, Moon
 import type { Perspective } from '../../shared/model.ts';
 import { ancestorsOf, indexById } from '../../shared/projection.ts';
 import { renameModel } from '../state/actions.ts';
-import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, setOverlay, setPerspective, useStore } from '../state/store.ts';
+import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, selectDecision, setOverlay, setPerspective, useStore } from '../state/store.ts';
 import { cx } from '../lib/dom.ts';
 import { ALT, MOD } from '../lib/format.ts';
 import { toggleTheme, useTheme } from '../lib/theme.ts';
@@ -21,10 +21,11 @@ export function Mark() {
 
 const PERSPECTIVES: { id: Perspective; label: string; key: string }[] = [
   { id: 'structure', label: 'Structure', key: '1' },
-  { id: 'data', label: 'Data', key: '2' },
-  { id: 'flows', label: 'Flows', key: '3' },
-  { id: 'diagrams', label: 'Diagrams', key: '4' },
-  { id: 'docs', label: 'Docs', key: '5' },
+  { id: 'decisions', label: 'Decisions', key: '2' },
+  { id: 'data', label: 'Data', key: '3' },
+  { id: 'flows', label: 'Flows', key: '4' },
+  { id: 'diagrams', label: 'Diagrams', key: '5' },
+  { id: 'docs', label: 'Docs', key: '6' },
 ];
 
 export function TopBar() {
@@ -131,7 +132,15 @@ function Breadcrumb() {
           type="button"
           className={cx('crumb', 'crumb-root', atRoot && 'is-current')}
           onClick={() =>
-            perspective === 'flows' ? openFlow(undefined) : perspective === 'diagrams' ? openDiagram(diagramId) : perspective === 'docs' ? openDoc(undefined) : enterScope(undefined)
+            perspective === 'flows'
+              ? openFlow(undefined)
+              : perspective === 'diagrams'
+                ? openDiagram(diagramId)
+                : perspective === 'docs'
+                  ? openDoc(undefined)
+                  : perspective === 'decisions'
+                    ? selectDecision(undefined)
+                    : enterScope(undefined)
           }
           onDoubleClick={() => setEditing(true)}
           title={atRoot ? 'Double-click to rename' : undefined}

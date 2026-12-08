@@ -1,6 +1,7 @@
 import { Maximize, Minus, Plus, Text, Undo2 } from 'lucide-react';
 import { useViewport } from '@xyflow/react';
-import { toggleNamesOnly, undo, useStore } from '../state/store.ts';
+import { toggleDecisionMarks, toggleNamesOnly, undo, useStore } from '../state/store.ts';
+import { DecisionIcon } from '../decisions/glyph.tsx';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { MOD } from '../lib/format.ts';
 import { IconButton, Tip } from './primitives.tsx';
@@ -8,6 +9,7 @@ import { IconButton, Tip } from './primitives.tsx';
 export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; viewOptions?: boolean }) {
   const humanChanged = useStore((s) => s.humanChanged);
   const namesOnly = useStore((s) => s.namesOnly);
+  const decisionMarks = useStore((s) => s.decisionMarks);
   return (
     <div className="chrome chrome-bottom-left">
       {zoomable && <ZoomControls />}
@@ -20,6 +22,14 @@ export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; v
             active={namesOnly}
             aria-pressed={namesOnly}
             onClick={toggleNamesOnly}
+          />
+          <IconButton
+            icon={DecisionIcon}
+            label={decisionMarks ? 'Hide decisions' : 'Show decisions'}
+            side="top"
+            active={decisionMarks}
+            aria-pressed={decisionMarks}
+            onClick={toggleDecisionMarks}
           />
         </div>
       )}

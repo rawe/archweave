@@ -34,9 +34,11 @@ import { copyText, cx, prefersReducedMotion } from '../lib/dom.ts';
 import { layoutAll, separate, type LayoutEdge, type LayoutNode } from '../lib/layout.ts';
 import { STRUCTURE_KINDS } from '../lib/kinds.tsx';
 import { registerCanvasTarget } from '../lib/canvasTarget.ts';
-import { ElementNode, type ElementNodeData, type ElementNodeType } from './ElementNode.tsx';
+import { ElementNode, type ElementNodeData, type ElementNodeType, type NodeDecisions } from './ElementNode.tsx';
+import { decisionMarks, marksTip } from '../decisions/filter.ts';
+import { createDecisionFromCanvas, type DraftKind } from '../decisions/actions.ts';
 import { ThreadEdge, type ThreadEdgeType } from './ThreadEdge.tsx';
-import { Composer } from './Composer.tsx';
+import { Composer, type ComposerKind } from './Composer.tsx';
 import { useAutoPlace } from './useAutoPlace.ts';
 import { useSyncedNodes } from './useSyncedNodes.ts';
 import { captureFlow, fitOptions, freeArea, useZoomClass } from './flowUtils.ts';
@@ -49,6 +51,9 @@ const nodeTypes = { element: ElementNode };
 const edgeTypes = { thread: ThreadEdge };
 
 const DWELL_MS = 280;
+
+/** The kinds Tab cycles through in the composer: elements first, then a question or decision about the target. */
+const COMPOSER_KINDS: ComposerKind[] = [...STRUCTURE_KINDS, 'question', 'decision'];
 
 /** Remembered viewports per canvas, so switching perspectives returns to the same view. */
 export const viewports = new Map<string, Viewport>();
@@ -65,6 +70,7 @@ export function StructureCanvas() {
   const stale = useStore((s) => s.stale);
   const leaving = useStore((s) => s.leaving);
   const revealToken = useStore((s) => s.revealToken);
+  const showDecisions = useStore((s) => s.decisionMarks);
 
   const rf = useReactFlow<ElementNodeType, ThreadEdgeType>();
   const flowStore = useStoreApi();
@@ -143,7 +149,7 @@ export function StructureCanvas() {
   // ── Interaction state ──
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
-  const [composer, setComposer] = useState<{ screen: { x: number; y: number }; flow: { x: number; y: number } } | null>(null);
+  const [composer, setComposer] = useState<{ screen: { x: number; y: number }; flow: { x: number; y: number }; kind?: DraftKind; target?: string } | null>(null);
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; items: (MenuItem | 'sep')[] } | null>(null);
   const [tidying, setTidying] = useState(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -154,6 +160,13 @@ export function StructureCanvas() {
   }, []);
   useEffect(() => clearDwell, [clearDwell]);
 
+  // Decision marks: counted for every element in one pass, so a node only looks its own up.
+  const marks = useMemo(() => {
+    if (!showDecisions) return undefined;
+    const out = new Map<string, NodeDecisions>();
+    for (const [id, m] of decisionMarks(model)) out.set(id, { attention: m.attention.length, decided: m.decided.length, tip: marksTip(m) });
+    return out;
+  }, [showDecisions, model]);
   const staleOwners = useMemo(() => new Set(stale.filter((s) => s.ownerType === 'element').map((s) => s.ownerId)), [stale]);
   const unseenInside = useMemo(() => {
     const out = new Set<string>();
@@ -205,6 +218,7 @@ export function StructureCanvas() {
         unseenInside: unseenInside.has(id),
         stale: staleOwners.has(id),
         openNotes: n.element.notes.filter((note) => !note.resolved).length,
+        decisions: n.role === 'inside' ? marks?.get(id) : undefined,
         dropTarget: dropTarget === id,
         leaving: false,
         onOpen: openElement,
@@ -229,7 +243,7 @@ export function StructureCanvas() {
       }
     }
     return out;
-  }, [projection.nodes, positions, hasFocus, focus, selectedIds, fresh, unseen, staleOwners, unseenInside, dropTarget, openElement, leaving]);
+  }, [projection.nodes, positions, hasFocus, focus, selectedIds, fresh, unseen, staleOwners, unseenInside, marks, dropTarget, openElement, leaving]);
   useEffect(() => {
     // Ghosts stay remembered too, so a re-render in the middle of their fade does not drop them.
     lastNodes.current = derivedNodes.filter((n) => !String(n.className ?? '').includes('is-unplaced'));
@@ -500,11 +514,14 @@ export function StructureCanvas() {
   }, [layoutNodes, layoutEdges, key, rf, reduced]);
 
   const openComposer = useCallback(
-    (screen?: { x: number; y: number }) => {
+    (screen?: { x: number; y: number }, kind?: DraftKind) => {
       const box = wrapper.current?.getBoundingClientRect();
       if (!box) return;
       const at = screen ?? pointer.current ?? { x: box.left + box.width / 2 - 120, y: box.top + box.height / 2 - 20 };
-      setComposer({ screen: { x: at.x - box.left, y: at.y - box.top }, flow: rf.screenToFlowPosition(at) });
+      // A question or decision is about the one selected element, else the scope, else the whole project.
+      const { selection, scopeId: scope } = getState();
+      const target = selection.elementIds.length === 1 ? selection.elementIds[0] : scope;
+      setComposer({ screen: { x: at.x - box.left, y: at.y - box.top }, flow: rf.screenToFlowPosition(at), kind, target });
     },
     [rf],
   );
@@ -513,6 +530,7 @@ export function StructureCanvas() {
     () =>
       onCanvasCommand((cmd) => {
         if (cmd === 'compose') openComposer();
+        else if (cmd === 'new-question' || cmd === 'new-decision') openComposer(undefined, cmd === 'new-question' ? 'question' : 'decision');
         else if (cmd === 'tidy') void tidy();
         else if (cmd === 'fit') void rf.fitView(fitOptions({ duration: reduced ? 0 : 300 }));
         else if (cmd === 'zoom-in') void rf.zoomIn({ duration: reduced ? 0 : 160 });
@@ -679,14 +697,16 @@ export function StructureCanvas() {
         </div>
       )}
       {composer && (
-        <Composer
+        <Composer<ComposerKind>
           at={composer.screen}
-          defaultKind={scopeId ? 'component' : 'service'}
-          kinds={STRUCTURE_KINDS}
+          defaultKind={composer.kind ?? (scopeId ? 'component' : 'service')}
+          kinds={COMPOSER_KINDS}
+          target={composer.target ? model.elements.find((e) => e.id === composer.target)?.name : undefined}
           onCancel={() => setComposer(null)}
           onCreate={(name, kind) => {
             setComposer(null);
-            void createElement({ name, kind, parentId: scopeId, position: { x: Math.round(composer.flow.x), y: Math.round(composer.flow.y) }, canvas: key });
+            if (kind === 'question' || kind === 'decision') createDecisionFromCanvas(name, kind, composer.target);
+            else void createElement({ name, kind, parentId: scopeId, position: { x: Math.round(composer.flow.x), y: Math.round(composer.flow.y) }, canvas: key });
           }}
         />
       )}

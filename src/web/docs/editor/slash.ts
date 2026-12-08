@@ -67,6 +67,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   embed('flow', 'Flow', 'sequence steps scenario embed', ['flow']),
   embed('data', 'Data structure', 'fields schema payload json embed', ['element'], 'data'),
   embed('element', 'Element', 'service component card embed relation', ['element', 'relation'], 'other'),
+  embed('decision', 'Decision', 'question answer assumption adr embed', ['decision']),
   {
     id: 'link',
     label: 'Link to…',

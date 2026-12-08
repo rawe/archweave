@@ -100,7 +100,7 @@ Rules:
 - Document files read from disk are repaired instead of refused, like diagrams: an invalid file is skipped, a repeated block id renamed, a block with text and an embed keeps the embed, one with neither gets empty text, a missing or cyclic `parent` is dropped; each repair is logged.
 - Decisions change through `decisions` patches (see `DecisionPatch`), applied by the same function the browser uses (`shared/decisions.ts`). Upserts by id; a new decision needs `title` and gets a slug id from it, the actor as `author` and the time as `createdAt`; the status defaults to `open` for everybody. Order inside one patch: `about` (the full list) replaces, then `removeAbout`, then `addAbout`; duplicates are dropped, the order kept. Every `about` id must name an element after the change set, or the error names the decision with a did-you-mean hint. `supersededBy` must name another decision and closes no cycle; setting it makes the status `superseded`, and a patch that sets another status with it is refused; any status other than `superseded` clears it, `null` clears it. `decidedAt` is set whenever the status becomes `decided`, dropped when it becomes `open` or `assumed`, kept otherwise. Removing an element (and its descendants) takes it out of every decision's `about` with a warning; the decision stays. Removing a decision clears `supersededBy` where it pointed at it; the status stays.
 - Journal coalescing: a change that only updates one element, relation, flow or decision (nothing created or removed) and has no `summary` gets a generated one naming what changed ("Edited Order: summary, fields"). It is merged into the previous journal entry when that entry is the same kind of edit of the same item by the same actor, less than 60 s old, with nothing journaled in between (an undo or a disk reload ends it). The merged entry takes the new `revision` and `at`, keeps the first edit's revision in `firstRevision`, so `since` queries inside the range still return it, and its summary covers everything changed since the first edit. Undo steps stay one per change, except for page edits.
-- Page edits: the page editor sends typing as small patches, one per pause of 400 ms (see 5.8). An update of one document without `summary` merges into the open journal entry as above and also into its undo step, so Undo takes back what the entry names. Entry and undo step close together `COALESCE_MS` (60 s) after the first patch, so one Undo never takes back more than about a minute of writing.
+- Page edits: the page editor sends typing as small patches, one per pause of 400 ms (see 5.9). An update of one document without `summary` merges into the open journal entry as above and also into its undo step, so Undo takes back what the entry names. Entry and undo step close together `COALESCE_MS` (60 s) after the first patch, so one Undo never takes back more than about a minute of writing.
 
 ### REST API
 
@@ -261,7 +261,7 @@ Agent activity: elements the agent created or changed get a saffron ring that fa
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ← → ◈ shop › Orders › Checkout [Structure Data Flows Diagrams Docs] ⌕ ● ⤓ ◐ ?│
+│ ← → ◈ shop › Orders [Structure Decisions Data Flows Diagrams Docs]  ⌕ ● ⤓ ◐ ?│
 │                                                                ┌───────────┐ │
 │                                                                │ Inspector │ │
 │                     canvas                                     │ (only on  │ │
@@ -273,7 +273,7 @@ Agent activity: elements the agent created or changed get a saffron ring that fa
 
 - **Top left:** Back and Forward, then the mark and a breadcrumb of the current scope (or the open flow or diagram). Each crumb is clickable. The model name is the root crumb.
 - **Back and Forward** move through the views and selections the human went through, never through changes (that is undo). The address holds the view (perspective, scope, flow, open diagram, focused data structure); each history entry holds the selection (elements, relations, diagram shapes and lines, the flow step), so Back restores both. A new view and a deliberate jump (following a link, a relation row, an activity entry, a linked shape, a palette result, the agent's `focus_ui`) add an entry; selecting on the canvas only updates the current one. Alt+← / Alt+→ and the browser's own buttons do the same. The buttons stay in place, quiet when there is nowhere to go; they know that from the entry's position and the furthest position reachable, both kept in each entry's history state, so a reload keeps them right. A restored selection drops what no longer exists.
-- **Top center:** the perspective switch, a five-segment control: Structure, Data, Flows, Diagrams, Docs. Keys `1` to `5`. Docs holds documents that embed model items as live views (`shared/docs`, `web/docs`); its address is `#/docs/<encoded document id>`.
+- **Top center:** the perspective switch, a six-segment control: Structure, Decisions, Data, Flows, Diagrams, Docs. Keys `1` to `6`. Docs holds documents that embed model items as live views (`shared/docs`, `web/docs`); its address is `#/docs/<encoded document id>`.
 - **Top right:** search (`⌘K`), agent presence, export, theme, help. Icon buttons with tooltips.
 - **Bottom left:** zoom out, zoom level, zoom in, fit. Undo appears here after a change.
 - **Right:** the inspector, 360 px, slides in on selection, closes with `Esc`.
@@ -288,7 +288,8 @@ Shows the children of the current scope (top-level elements at the root). Elemen
 - **Neighbors.** Elements outside the scope that are related to something inside it appear as smaller, quieter context nodes at the edge, lifted to the highest ancestor that is not an ancestor of the scope. Relations are lifted the same way: a relation between two deep descendants is drawn between their visible ancestors, merged when several lift to the same pair (the thread shows a count, the inspector lists the underlying relations). Relations whose two ends lift to the same visible node are hidden.
 - **Drill in:** double-click a node, or `Enter` on a selected node, or the small "open" affordance that appears on a node with children. The canvas animates into the node. **Drill out:** `Esc` when nothing is selected, the breadcrumb, or `⌘↑`.
 - A node with children shows a child count dot-row or a small "contains 6" on hover, not permanently.
-- **Create:** double-click empty canvas, or `N`. A small inline composer appears at the pointer: type a name, pick a kind with `Tab` (kinds cycle, default `component` inside a scope and `service` at root), `Enter` creates. Created inside the current scope.
+- **Create:** double-click empty canvas, or `N`. A small inline composer appears at the pointer: type a name, pick a kind with `Tab` (kinds cycle, default `component` inside a scope and `service` at root), `Enter` creates. Created inside the current scope. After the element kinds the cycle holds two more: Question (status `open`) and Decision (status `decided`), each with its status glyph. They are about the single selected element, else the scope element, else the whole project, and the hint names it ("Question · about Checkout"). Creating one stays on the canvas; a toast "Added question to Checkout" offers Show, which opens it in Decisions.
+- **Decision marks:** an inside node with decisions that still apply, about it or anything inside it, shows a compact mark in its head beside the notes mark: an open glyph with the count that needs attention (open, assumed) and a decided glyph with the decided count, in `--ink-3`. Its tooltip names the counts and up to five titles; a click opens Decisions filtered to the element. The counts come from one pass over the decisions per model change (`decisions/filter.ts`), not per node. When the mark does not fit beside the name it moves under it, right-aligned, so the name never breaks inside a word. Neighbor chips show nothing. The view option "Decisions" in the bottom-left group (and a palette command) hides the marks; on by default, kept in localStorage.
 - **Connect:** drag from a node's edge handle (visible on hover) to another node. The thread is created as `uses`; kind and label are edited in the inspector, with the label field focused.
 - **Move into:** drag a node onto another to re-parent, with a clear drop highlight. Also available as "Move to…" in the inspector.
 - **Delete:** `Backspace` or `Delete` on a selection. Deleting an element with children asks once.
@@ -297,7 +298,34 @@ Shows the children of the current scope (top-level elements at the root). Elemen
 - **Arrange:** positions persist per scope. New elements without positions are placed by ELK relative to the existing ones without moving them. A canvas that goes from empty to having nodes (an agent filled it) is fitted to the screen once, after placement. "Tidy" in the canvas context menu re-runs layout for the whole scope.
 - Multi-select with shift-click and drag-box.
 
-### 5.5 Data perspective
+### 5.5 Decisions perspective
+
+The questions, assumptions and decisions about the architecture (`web/decisions`), in a centered 760 px reading column. No canvas, no rail. The address is `#/decisions`, with the selected decision as `#/decisions/<id>` and the element filter as `?about=<element id>`; selecting a row is a deliberate jump, so Back closes the inspector again.
+
+```
+ [Active 5 · Needs attention 3 · Decided 2 · All 7]  New ▾  ⤓
+ [▣ All elements ▾]  [Filter decisions                       ]
+
+ Needs attention
+ ?  Retry failed payments?                         ● 2 d ago
+    ▢ Checkout
+ ◌  Round prices per line                            yesterday
+    ▢ Pricing  ▢ Checkout
+ Decided
+ ✓  Use Postgres                                     3 d ago
+    ▢ Orders DB
+ › History (2)
+```
+
+- **Status glyphs.** Open is a circled question mark, assumed a dashed circle, decided a checked circle, superseded a circle with an arrow, dropped a slashed circle. They are ink tones, told apart by shape: open and assumed `--ink` (they wait for the human), decided `--ink-2`, the history `--ink-3`. Cobalt and saffron keep meaning human and agent only. Every glyph has a tooltip with the status meaning.
+- **Filters.** Status as a segmented control with counts: Active (open, assumed, decided; the default), Needs attention (open, assumed), Decided, All. The counts follow the element and text filters. The element filter is a quiet button, "All elements" or "Checkout and inside", that opens the element picker; `×` clears it. The text filter matches every word in the title, context, outcome and the names of the elements a decision is about. "New" offers Question (`N`) and Decision; the export button downloads `decisions.md` of the current list. A decision opened from elsewhere widens the filters just enough to be listed, never selected while hidden.
+- **List.** Groups "Needs attention", "Decided" and a folded "History (n)", newest first, each only when it has rows. A row: status glyph, title, about chips (kind icon and live name; a click goes to the element in Structure), the relative date, a small saffron dot when the agent recorded it. A superseded title is struck through and followed by "→ successor", which opens the successor; a dropped one is only muted. A decision the agent changed carries the fading ring and the unseen dot as elsewhere.
+- **New.** `N` or "New" puts an inline title row above the list: `Tab` switches between question and decision, `Enter` creates and selects it, `Esc` cancels. With the element filter set, it is about that element.
+- **Empty.** Without decisions: two sentences (decisions keep the questions that came up and how they were settled, at the elements they concern; the agent records its open questions and assumptions here too) and "New question" / "New decision". When the filters leave nothing: "No decisions match these filters."
+- **Inspector.** For a decision: its glyph and title (click to rename); the status as a compact segmented control of all five, each with its meaning as tooltip; About (chips with `×`, Add opens the element picker; none reads "The whole project"); Context and the outcome as Markdown fields, the outcome labelled Answer (open), Assumption, Decision, or Outcome (superseded, dropped); "Superseded by" when the status is superseded or a successor is set, a picker of the other decisions that leaves out those it already replaces; "Replaces" listing the decisions it superseded; "Mentioned in" (the documents); quietly who recorded it and when, and when it was decided; Copy link (`[title](archweave:decision/<id>)`) and Delete in the footer.
+- **Agent.** An agent change to a decision raises the toast; its Show, the activity entry and `focus_ui` with `decisionId` open the perspective with the decision selected. The UI state carries the selected decision and the element filter.
+
+### 5.6 Data perspective
 
 The place to find and discuss data structures. A real codebase has dozens of them, so this perspective never draws them all as one graph. It has two states on one canvas, both laid out deterministically (no stored positions).
 
@@ -315,7 +343,7 @@ Shared by both states:
 - Fields are edited in the inspector: add, rename, retype, reorder, link to another structure (never the structure itself), mark optional. The example payload is an editable code block.
 - From anywhere, `⌘K` then a structure name jumps here in focus. From the Structure perspective, the inspector of an element lists the data it touches; clicking one jumps here with it focused.
 
-### 5.6 Flows perspective
+### 5.7 Flows perspective
 
 A flow list (same rail position as the data list) and, for the selected flow, a sequence diagram: participants as columns in order of first appearance, steps as numbered arrows top to bottom, data carried shown as a small chip on the arrow. Numbering is appropriate here because steps are a sequence.
 
@@ -324,7 +352,7 @@ A flow list (same rail position as the data list) and, for the selected flow, a 
 - Participants link back to the Structure perspective.
 - Steps are added with "Add step" at the end of the diagram (pick from, to, label), reordered by drag, edited in the inspector.
 
-### 5.7 Diagrams perspective
+### 5.8 Diagrams perspective
 
 Drawings beside the model, made by the human or the agent to explain one idea to people: a checkout path for a design review, a deployment sketch for a customer document. A diagram is never the model; it may point at it. Everything on the canvas is drawn by the shared renderer (`shared/diagram`), so what the editor shows is exactly what the SVG and PNG exports contain.
 
@@ -341,15 +369,15 @@ Drawings beside the model, made by the human or the agent to explain one idea to
 - **Seed.** "Add from model…" picks elements to draw; the server places them with the relations among them. In Structure, "Draw as diagram" (palette and node menu) starts a new diagram from the selected elements, named after the scope or the first element.
 - **Agent.** When the agent draws or changes a diagram, the toast's "Show" opens it and the shapes it touched carry the saffron ring. Changes arriving under the human's hands keep the zoom and pan, and an open text edit stays open. `focus_ui` with a diagram opens it, selects the shapes and fits them into view.
 
-### 5.8 Docs perspective
+### 5.9 Docs perspective
 
 Pages beside the model (`web/docs`): the page tree on the left, the open page in a 720 px writing column, its sources in the margin to the right.
 
 - **Page tree.** The rail ("Pages") shows the tree with twisties; its filter narrows it to a flat list of matches by name and summary. "New page" at its foot adds an untitled page last at the top level and opens it with the title selected; `Enter` in the title moves into the text. A click opens a page, double-click or `F2` renames, the row menu holds New subpage, Rename, Move up, Move down, Move to top level and Delete page (after a confirm; subpages move up one level; Undo brings it back). Dragging a row moves the page: over the upper or lower edge of another row it lands before or after it, over the middle it nests; a refused drop shows no mark. A page the agent changed while it was not open carries the saffron dot until opened. With no page open the first one opens; without pages, two sentences on what pages are for and "New page".
-- **Editor.** Tiptap 3 on ProseMirror, every top-level node one block carrying its id and sources. Blocks: paragraph, heading 1 to 3, bullet, numbered and task list, quote, code block, divider, table, embed; marks bold, italic, code, strike, link; Markdown shortcuts (`#`, `-`, `1.`, `[]`, `>`, ```` ``` ````, `---`). A table is a GFM table: a cell holds one paragraph of inline content, and the first row is the header and stays first (Row above and Delete row are off in it); a bar above the table adds and removes rows and columns and deletes the table. `/` opens the slash menu (text styles, lists, quote, code, divider, table; Diagram, Flow, Data structure, Element, Link to…), not in code or table cells. `@` at the start of a word opens the target picker and inserts a link named after the item; `Esc` types the `@` after all. The selection bubble offers bold, italic, code, Link (`⌘K`) and Add source (`⇧⌘K`); with the caret in a link it names the target and offers Open (a link to a block scrolls to that block and highlights it) and Remove link. With a caret, `⌘K` stays the palette.
+- **Editor.** Tiptap 3 on ProseMirror, every top-level node one block carrying its id and sources. Blocks: paragraph, heading 1 to 3, bullet, numbered and task list, quote, code block, divider, table, embed; marks bold, italic, code, strike, link; Markdown shortcuts (`#`, `-`, `1.`, `[]`, `>`, ```` ``` ````, `---`). A table is a GFM table: a cell holds one paragraph of inline content, and the first row is the header and stays first (Row above and Delete row are off in it); a bar above the table adds and removes rows and columns and deletes the table. `/` opens the slash menu (text styles, lists, quote, code, divider, table; Diagram, Flow, Data structure, Element, Decision, Link to…), not in code or table cells. `@` at the start of a word opens the target picker and inserts a link named after the item; `Esc` types the `@` after all. The selection bubble offers bold, italic, code, Link (`⌘K`) and Add source (`⇧⌘K`); with the caret in a link it names the target and offers Open (a link to a block scrolls to that block and highlights it) and Remove link. With a caret, `⌘K` stays the palette.
 - **Sources and links.** Block sources are chips in the right margin with the item's live name: a click opens the item, `×` removes the source, a missing target is marked. A "Linked from" footer lists the pages linking here.
 - **Block handle.** Hovering a block shows a handle in the left margin. Dragging it (or an embed itself) moves the whole block between blocks, keeping its id; clicking it offers "Copy link to block" (`[Page](archweave:doc/<id>#<block>)` as text, a link as HTML). `Alt+Shift+↑` / `↓` moves the block holding the caret.
-- **Embeds.** A framed block with the item's icon, live name and kind; on hover or selection a view switch (when the item has more than one view), a caption toggle (the caption is an input under the view) and Open, a deliberate jump to the original, so Back returns to the page. A missing item shows "This flow no longer exists". An embed chosen in an empty paragraph takes its place, otherwise it goes below the block.
+- **Embeds.** A framed block with the item's icon, live name and kind; on hover or selection a view switch (when the item has more than one view), a caption toggle (the caption is an input under the view) and Open, a deliberate jump to the original, so Back returns to the page. A decision embeds as a card (status, what it is about, the outcome under its label, "Superseded by" when replaced); an element's view switch also offers "Decisions", a table of the decisions about it and inside it. The pickers (`@`, "Link to…", Add source) offer decisions too, and a link or source to one opens it in Decisions. A missing item shows "This flow no longer exists". An embed chosen in an empty paragraph takes its place, otherwise it goes below the block.
 - **Sync.** The editor is the working copy (`editor/sync.ts`; the decisions are pure, in `editor/syncPlan.ts`). It reaches the store through `DocChannel` (`state/docChannel.ts`), the seam that sends patches, follows snapshots, holds unsent edits for Undo and warns. 400 ms after the last change the changed blocks go out as one patch, one patch at a time: inserts, removals and moves by comparing block ids with the last acknowledged blocks, and per changed block only its text or its sources, every changed text and every removal with `expect`. A block counts as edited only when it serializes differently from how the editor writes its stored text. A snapshot is merged block by block once no patch is in flight and it holds the last acknowledged one: a block the human has not touched takes the server's version, outside the undo history and with the caret kept in its block; server moves apply while the human has not reordered. A conflict shows as a card beside the block:
   - both changed a block: the human's text stays and is held back from patches; the card quotes the server's text and offers Keep mine and Take theirs;
   - the human deleted a block the agent changed: it comes back with the agent's text; Delete anyway or Keep it;
@@ -359,7 +387,7 @@ Pages beside the model (`web/docs`): the page tree on the left, the open page in
 - **Agent.** An agent change to a page raises the toast; its Show and the activity entry open the page. `focus_ui` with `docId` opens the page and scrolls to and highlights `blockId`. The UI state carries the open page and `docSelection`: the block, the selection as seen and as written in the block's Markdown (found by serializing the block with markers at the selection's ends, widened so no formatting run is cut), which match it is, and the block's text as the editor shows it.
 - **Page menu.** Copy (the page rendered statically in a light column, diagrams and sequence views as PNG, styles inline, with plain text beside it), Export HTML (`<id>.html`, self-contained and light whatever the app's theme: the CSS rules it uses, fonts as data, diagrams as inline SVG, no scripts, no requests; text through `marked` and `DOMPurify`, each block with its id as anchor; page links as in Export (`<id>.html#<block>`, `#<block>` within the page, a missing page as text), model links as plain text; on screen a wide diagram shrinks to 60% and a wide sequence to 80% of its size at most, then scrolls sideways, on paper both fit the column), Print / PDF (the same HTML from a hidden frame through the browser's print dialog), Export Markdown (the page as in section 3, Export: `<id>.md`, or a zip with `assets/` when it holds diagrams); then Publish this page and Publish all pages (see Export, Publish; after the unsent typing, a toast names the count and the folder; edits that could not be sent do not stop it, and the toast says they are not included); then New subpage and Delete page. Exports read the stored page.
 
-### 5.9 Inspector
+### 5.10 Inspector
 
 For an element, top to bottom, with sections collapsed when empty and no section headers heavier than a 12 px `--ink-2` label:
 
@@ -370,42 +398,43 @@ For an element, top to bottom, with sections collapsed when empty and no section
 5. **Data** (non-data elements): structures it touches with the verb. **Fields** (data elements).
 6. **Relations**: incoming and outgoing, each a row that selects the other end. "Add" picks any other element, also one on another canvas, and a direction (to or from), creates a `uses` relation and opens it with the label field focused.
 7. **Documents**: the pages that link to, embed or cite the element, with a mention count; one opens at its first mention.
-8. **Notes**: open notes, a field to add one ("Note for the agent"), resolved notes folded away.
-9. A quiet footer row: "Copy prompt" with a menu (Explain, Investigate, Change…) that copies a ready sentence referencing the element by name and id, for pasting into the agent. Delete.
+8. **Decisions**: the decisions about the element that still apply, each a status glyph and title that opens it in Decisions; "n more inside" when its descendants have some, opening Decisions filtered to the element; "Add" (Question or Decision) types a title in place and creates one about the element.
+9. **Notes**: open notes, a field to add one ("Note for the agent"), resolved notes folded away.
+10. A quiet footer row: "Copy prompt" with a menu (Explain, Investigate, Change…) that copies a ready sentence referencing the element by name and id, for pasting into the agent. Delete.
 
-For a relation: kind, label, technology, description, data carried (picker), code, the underlying relations when it is a merged thread.
+For a relation: kind, label, technology, description, data carried (picker), code, the underlying relations when it is a merged thread. For a decision: see 5.5.
 
 Edits commit on blur or `Enter` and go out as a `ChangeSet`. Plain property edits (fields, summary, description, technology, code links, a relation's label) carry no summary, so the server describes them and coalesces quick ones into one journal entry (see Store).
 
-### 5.10 Code drawer
+### 5.11 Code drawer
 
 Read-only view of the linked file with syntax highlighting (`highlight.js`), the referenced range marked and scrolled into view. Header: path (mono), a list of the elements linked to this same file as chips (code-to-architecture navigation), "Open in editor" (`vscode://file/<hostPath>/<path>:<line>`, shown when a host path is known), copy path. Selecting lines and pressing "Link lines <range> to <element>" (for example "Link lines 8–12 to Checkout") adds a code ref with that range to the selected element.
 
-### 5.11 Search and commands
+### 5.12 Search and commands
 
-`⌘K` opens a centered palette: elements, data structures, flows, diagrams, and files that have links, each with kind icon and scope path. `Enter` navigates to it in the right perspective and scope and selects it. Commands also live here: export, tidy, toggle theme, undo, new diagram, and "Draw as diagram" while elements are selected in Structure.
+`⌘K` opens a centered palette: elements, data structures, flows, diagrams, decisions (status glyph, title, what it is about), and files that have links, each with kind icon and scope path. `Enter` navigates to it in the right perspective and scope and selects it. Commands also live here: export, tidy, toggle theme, undo, new diagram, new question, new decision, show or hide decisions on the canvas, and "Draw as diagram" while elements are selected in Structure.
 
-### 5.12 Agent presence and activity
+### 5.13 Agent presence and activity
 
-The presence button shows a dot: hollow when no agent has connected, saffron when one is present. Clicking it opens the activity popover: code links that need attention, then open notes across the model (author color, the full text, the owning element; clicking one goes to the element; no section when there are none), then journal entries newest first, each with author color, summary and relative time; clicking an entry selects what it touched. When no agent has ever connected the popover shows how to connect: the MCP URL and the one-line config, with a copy button.
+The presence button shows a dot: hollow when no agent has connected, saffron when one is present. Clicking it opens the activity popover: code links that need attention, then "Needs a decision" (the open and assumed decisions, each with its glyph and what it is about; a click opens it), then open notes across the model (author color, the full text, the owning element; clicking one goes to the element; no section when there are none), then journal entries newest first, each with author color, summary and relative time; clicking an entry selects what it touched. When no agent has ever connected the popover shows how to connect: the MCP URL and the one-line config, with a copy button.
 
 When the agent applies a change while the human is looking, a small toast at the bottom center names the summary; clicking it navigates to the change. A `focus` event navigates immediately and shows the message in the same toast.
 
 The browser reports `UiState` to the server whenever perspective, scope, flow, open diagram or page or selection (elements, relations, shapes and lines of the open diagram, or the page selection) changes (debounced 150 ms), and at once whenever the event stream connects or reconnects, so a restarted server knows the view without waiting for a click. With several tabs open, the tab the human last focused, clicked or typed in reports (it claims the report over a `BroadcastChannel`); the others stay quiet until they are used again.
 
-### 5.13 Empty state
+### 5.14 Empty state
 
 An empty model shows a single centered invitation on the canvas: a short sentence that the architecture can be drawn here or built by the agent, the MCP connection snippet with a copy button, and a suggested first prompt ("Analyze this repository and model its architecture in ArchWeave"). It disappears with the first element.
 
-### 5.14 Export
+### 5.15 Export
 
-A small dialog: what (current scope or everything), which perspectives, format (Markdown document, Mermaid, JSON, PNG, SVG of the current canvas), include code links. One primary button, "Export".
+A small dialog: what (current scope or everything), which perspectives (Decisions among them), format (Markdown document, Mermaid, JSON, PNG, SVG of the current canvas), include code links. One primary button, "Export".
 
 In the Diagrams perspective, PNG and SVG are the open diagram, rendered by the image route (`GET /api/diagrams/:id/image`) rather than captured from the screen: theme (light by default, since exports mostly go into documents, or dark), background (canvas, white, transparent), PNG scale (1× to 4×, default 2×), and a live preview from the same route. "Export" downloads the file; "Copy image" puts the PNG on the clipboard where the browser allows it.
 
-### 5.15 Help
+### 5.16 Help
 
-`?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. Nowhere else does the interface explain itself.
+`?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent, one on decisions (questions and how they were settled, at the elements they are about; the agent records what it needs decided and what it assumed; nodes show what is open and decided inside them) and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. Nowhere else does the interface explain itself.
 
 ## 6. Running
 
@@ -426,6 +455,8 @@ src/web/         React app
 src/web/docs/    Docs perspective: DocsView (page tree), PageEditor, PageMenu, PageStatic and exportHtml (exports),
                  TargetPicker, pageActions, openRef; editor/ (schema, blocks, sync and syncPlan, block moves, menus,
                  slash, selection); embeds/ (live views)
+src/web/decisions/ Decisions perspective: DecisionsView, DecisionRow, DecisionDraft, DecisionInspector, ElementDecisions
+                 (element inspector section), glyph (status icons), actions, filter.ts and address.ts (pure, tested)
 src/web/state/   the store; docChannel.ts, the seam between a page's sync and the store
 tests/           vitest: store, projection, export, pages, publish, decisions, REST and MCP end to end; tests/web: patch parity,
                  page blocks, page sync, block moves, the static page of the HTML export

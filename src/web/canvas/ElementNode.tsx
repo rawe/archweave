@@ -5,6 +5,8 @@ import type { Element } from '../../shared/model.ts';
 import { cx } from '../lib/dom.ts';
 import { KindIcon, KIND_LABEL } from '../lib/kinds.tsx';
 import { chipWidth } from './nodeSize.ts';
+import { StatusIcon } from '../decisions/glyph.tsx';
+import { openDecisionsAbout } from '../state/store.ts';
 
 export interface ElementNodeData extends Record<string, unknown> {
   element: Element;
@@ -18,9 +20,18 @@ export interface ElementNodeData extends Record<string, unknown> {
   unseenInside?: boolean;
   stale: boolean;
   openNotes: number;
+  /** Decisions about it and inside it that still apply, when the view option shows them. */
+  decisions?: NodeDecisions;
   dropTarget: boolean;
   leaving: boolean;
   onOpen?: (id: string) => void;
+}
+
+export interface NodeDecisions {
+  attention: number;
+  decided: number;
+  /** The counts and up to five titles, for the tooltip. */
+  tip: string;
 }
 
 export type ElementNodeType = Node<ElementNodeData, 'element'>;
@@ -92,6 +103,32 @@ function ElementNodeImpl({ id, data, selected }: NodeProps<ElementNodeType>) {
           </span>
         )}
         {data.stale && <span className="node-mark node-stale" title="A code link no longer matches the code" />}
+        {data.decisions && (
+          <button
+            type="button"
+            className="node-mark node-decisions nodrag"
+            title={data.decisions.tip}
+            aria-label={`Decisions about ${el.name}`}
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              openDecisionsAbout(id);
+            }}
+          >
+            {data.decisions.attention > 0 && (
+              <span className="node-dec">
+                <StatusIcon status="open" size={10} />
+                {data.decisions.attention}
+              </span>
+            )}
+            {data.decisions.decided > 0 && (
+              <span className="node-dec">
+                <StatusIcon status="decided" size={10} />
+                {data.decisions.decided}
+              </span>
+            )}
+          </button>
+        )}
         {data.unseen ? (
           <span className="node-unseen" title="Changed by the agent" />
         ) : (

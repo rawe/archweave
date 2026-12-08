@@ -2,6 +2,8 @@ import { useMemo, type ReactNode, type RefObject } from 'react';
 import { FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
 import { describeRef, formatRef, type ItemRef, type RefType } from '../../shared/docs/refs.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
+import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
+import { StatusIcon } from '../decisions/glyph.tsx';
 import { KindIcon, RELATION_VERB } from '../lib/kinds.tsx';
 import { scopePath, useIndex } from '../state/selectors.ts';
 import { useStore } from '../state/store.ts';
@@ -20,7 +22,7 @@ const ICON = { size: 13, strokeWidth: 1.6, 'aria-hidden': true } as const;
 
 /**
  * A keyboard-driven popover for choosing what a document embeds or links to: elements, data structures, flows,
- * diagrams and relations, plus the caller's `extra` entries, fuzzy filtered and grouped by type.
+ * diagrams, decisions and relations, plus the caller's `extra` entries, fuzzy filtered and grouped by type.
  * `types` narrows the choice (an embed cannot show a document, for instance).
  */
 export function TargetPicker({
@@ -52,6 +54,10 @@ export function TargetPicker({
           add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, group: data ? 'Data' : 'Elements' });
     for (const f of model.flows) add({ type: 'flow', id: f.id }, { label: f.name, detail: f.summary || undefined, icon: <Workflow {...ICON} />, group: 'Flows' });
     for (const d of model.diagrams) add({ type: 'diagram', id: d.id }, { label: d.name, detail: d.summary || undefined, icon: <Shapes {...ICON} />, group: 'Diagrams' });
+    for (const d of model.decisions) {
+      const about = d.about.map((id) => index.byId.get(id)?.name ?? id).join(', ');
+      add({ type: 'decision', id: d.id }, { label: d.title, detail: about ? `${DECISION_STATUS_LABEL[d.status]} · ${about}` : DECISION_STATUS_LABEL[d.status], icon: <StatusIcon status={d.status} size={13} />, group: 'Decisions' });
+    }
     for (const r of model.relations) {
       const ref: ItemRef = { type: 'relation', id: r.id };
       const ends = `${index.byId.get(r.from)?.name ?? r.from} → ${index.byId.get(r.to)?.name ?? r.to}`;

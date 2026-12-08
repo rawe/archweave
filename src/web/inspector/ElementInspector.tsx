@@ -15,6 +15,7 @@ import { CodeRefs } from './CodeRefs.tsx';
 import { FieldsEditor } from './FieldsEditor.tsx';
 import { GrowingText, InlineText, MarkdownField, Section, Segmented } from './fields.tsx';
 import { Documents, Notes, Relations, TouchedData, UsedBy } from './sections.tsx';
+import { ElementDecisions } from '../decisions/ElementDecisions.tsx';
 
 export const STATUS_OPTIONS: { value: Status; label: string }[] = [
   { value: 'planned', label: 'Planned' },
@@ -105,6 +106,7 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
 
       <Relations el={el} index={index} />
       <Documents type="element" id={el.id} />
+      <ElementDecisions el={el} />
       <Notes el={el} />
       <Footer el={el} index={index} />
 

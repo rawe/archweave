@@ -12,6 +12,7 @@ import type {
   UiState,
 } from '../../shared/model.ts';
 import { api, ApiError } from '../api.ts';
+import { revealIn, type StatusFilter } from '../decisions/filter.ts';
 import { applyLocal, isLayoutOnly, type PlainChangeSet } from './apply.ts';
 
 interface Pending {
@@ -55,6 +56,7 @@ const EMPTY_SELECTION: Selection = { elementIds: [], relationIds: [] };
 const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
 const UNSEEN_KEY = 'archweave.unseen';
 const NAMES_ONLY_KEY = 'archweave.namesOnly';
+const DECISION_MARKS_KEY = 'archweave.decisionMarks';
 
 function loadFlag(key: string): boolean {
   try {
@@ -72,6 +74,25 @@ export function toggleNamesOnly() {
     localStorage.setItem(NAMES_ONLY_KEY, namesOnly ? '1' : '0');
   } catch {
     /* storage unavailable */
+  }
+}
+
+/** Shows the decision mark on structure nodes (on unless turned off), remembered per browser. */
+export function toggleDecisionMarks() {
+  const decisionMarks = !useStore.getState().decisionMarks;
+  useStore.setState({ decisionMarks });
+  try {
+    localStorage.setItem(DECISION_MARKS_KEY, decisionMarks ? '1' : '0');
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function loadDecisionMarks(): boolean {
+  try {
+    return localStorage.getItem(DECISION_MARKS_KEY) !== '0';
+  } catch {
+    return true;
   }
 }
 
@@ -107,6 +128,14 @@ export interface State {
   docSelection?: UiState['docSelection'];
   /** A block of the open document to scroll to once (a followed link, the agent's focus_ui); bumped with `revealToken`. */
   docBlockId?: string;
+  /** Decisions perspective: the selected decision. */
+  decisionId?: string;
+  /** Decisions perspective: the element filter; the list shows decisions about it and everything inside it. */
+  decisionAbout?: string;
+  /** Decisions perspective: which statuses the list shows. */
+  decisionStatus: StatusFilter;
+  /** Decisions perspective: the text filter. */
+  decisionQuery: string;
   /** Bumped to ask the active canvas to center on the selection. */
   revealToken: number;
   /** Bumped by a deliberate jump (a link followed, the agent showing something): it gets its own Back entry. */
@@ -133,6 +162,8 @@ export interface State {
   dataFilter: string;
   /** View option: structure nodes show names without summaries. */
   namesOnly: boolean;
+  /** View option: structure nodes mark the decisions about them and inside them. */
+  decisionMarks: boolean;
 }
 
 export const useStore = create<State>(() => ({
@@ -152,6 +183,8 @@ export const useStore = create<State>(() => ({
   stepIndex: null,
   selection: EMPTY_SELECTION,
   selectedShapeIds: [],
+  decisionStatus: 'active',
+  decisionQuery: '',
   revealToken: 0,
   navToken: 0,
   navIndex: 0,
@@ -166,6 +199,7 @@ export const useStore = create<State>(() => ({
   dataRailOpen: typeof window === 'undefined' || window.innerWidth >= 900,
   dataFilter: '',
   namesOnly: loadFlag(NAMES_ONLY_KEY),
+  decisionMarks: loadDecisionMarks(),
 }));
 
 const set = useStore.setState;
@@ -305,6 +339,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   const touched = [...entry.created.elements, ...entry.updated.elements, ...entry.created.relations, ...entry.updated.relations];
   const diagrams = [...entry.created.diagrams, ...entry.updated.diagrams];
   const documents = [...entry.created.documents, ...entry.updated.documents];
+  const decisions = [...entry.created.decisions, ...entry.updated.decisions];
   const { fresh, unseen, leaving } = get();
   const nextFresh = { ...fresh };
   const nextUnseen = { ...unseen };
@@ -315,6 +350,10 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   for (const id of redrawn) nextFresh[id] = now;
   for (const id of diagrams) if (get().perspective !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
   for (const id of documents) if (get().perspective !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
+  for (const id of decisions) {
+    nextFresh[`decision:${id}`] = now;
+    if (get().perspective !== 'decisions' || get().decisionId !== id) nextUnseen[`decision:${id}`] = true;
+  }
   const nextLeaving = { ...leaving };
   for (const id of [...entry.removed.elements, ...entry.removed.relations]) nextLeaving[id] = now;
   set({ fresh: nextFresh, unseen: nextUnseen, leaving: nextLeaving });
@@ -328,7 +367,8 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
     set({ fresh: f, leaving: l });
   }, FRESH_MS);
 
-  const navigable = touched.length > 0 || diagrams.length > 0 || documents.length > 0 || entry.created.flows.length + entry.updated.flows.length > 0;
+  const navigable =
+    touched.length > 0 || diagrams.length > 0 || documents.length > 0 || decisions.length > 0 || entry.created.flows.length + entry.updated.flows.length > 0;
   toast({
     tone: 'agent',
     text: entry.summary,
@@ -388,9 +428,9 @@ export function select(selection: Partial<Selection>, opts: { reveal?: boolean }
 }
 
 export function clearSelection() {
-  const { selection, stepIndex, selectedShapeIds } = get();
-  if (selection.elementIds.length || selection.relationIds.length || stepIndex !== null || selectedShapeIds.length)
-    set({ selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [] });
+  const { selection, stepIndex, selectedShapeIds, decisionId } = get();
+  if (selection.elementIds.length || selection.relationIds.length || stepIndex !== null || selectedShapeIds.length || decisionId)
+    set({ selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [], decisionId: undefined });
 }
 
 /** Selects shapes and connectors of the open diagram. */
@@ -423,6 +463,52 @@ export function setPerspective(perspective: Perspective) {
   set({ perspective, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (perspective === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
   if (perspective === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
+  if (perspective === 'decisions' && s.decisionId) markSeen([`decision:${s.decisionId}`]);
+}
+
+/**
+ * Opens the Decisions perspective with a decision selected, widening the filters just enough that its row is
+ * listed. A deliberate jump with its own Back entry.
+ */
+export function openDecision(decisionId: string) {
+  const s = get();
+  const decision = s.model.decisions.find((d) => d.id === decisionId);
+  if (!decision) return;
+  const filter = revealIn({ status: s.decisionStatus, about: s.decisionAbout, query: s.decisionQuery }, decision, s.model);
+  set((x) => ({
+    perspective: 'decisions',
+    decisionId,
+    decisionStatus: filter.status,
+    decisionAbout: filter.about,
+    decisionQuery: filter.query,
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    revealToken: x.revealToken + 1,
+    navToken: x.navToken + 1,
+  }));
+  markSeen([`decision:${decisionId}`]);
+}
+
+/** Opens the Decisions perspective listing what is decided and open about an element and everything inside it. */
+export function openDecisionsAbout(elementId: string | undefined) {
+  set((s) => ({
+    perspective: 'decisions',
+    decisionAbout: elementId,
+    decisionId: undefined,
+    decisionQuery: '',
+    decisionStatus: s.decisionStatus === 'all' ? 'all' : 'active',
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    navToken: s.navToken + 1,
+  }));
+}
+
+/** Selects a decision in the list, or none. */
+export function selectDecision(decisionId: string | undefined) {
+  set({ decisionId });
+  if (decisionId) markSeen([`decision:${decisionId}`]);
 }
 
 /** Opens a document in the Docs perspective, or the Docs perspective without one. */
@@ -529,6 +615,8 @@ export function navigateToEntry(entry: JournalEntry) {
     openDiagram(diagramId, changed);
     return;
   }
+  const decisionId = [...entry.created.decisions, ...entry.updated.decisions].find((id) => model.decisions.some((d) => d.id === id));
+  if (decisionId) return openDecision(decisionId);
   const docId = [...entry.created.documents, ...entry.updated.documents].find((id) => model.documents.some((d) => d.id === id));
   if (docId) {
     openDoc(docId);
@@ -564,6 +652,13 @@ export function handleFocusRequest(req: FocusRequest) {
     const blockId = req.blockId && doc.blocks.some((b) => b.id === req.blockId) ? req.blockId : undefined;
     openDoc(doc.id, blockId);
     set((s) => ({ navToken: s.navToken + 1 }));
+    toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
+    return;
+  }
+  const decision = req.decisionId ? model.decisions.find((d) => d.id === req.decisionId) : undefined;
+  if (decision) {
+    openDecision(decision.id);
+    set((s) => ({ fresh: { ...s.fresh, [`decision:${decision.id}`]: Date.now() } }));
     toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
     return;
   }
@@ -614,6 +709,8 @@ function sanitizeView(before: Model) {
     const kept = s.selectedShapeIds.filter((id) => known.has(id));
     if (kept.length !== s.selectedShapeIds.length) patch.selectedShapeIds = kept;
   }
+  if (s.decisionId && !s.model.decisions.some((d) => d.id === s.decisionId)) patch.decisionId = undefined;
+  if (s.decisionAbout && !ids.has(s.decisionAbout)) patch.decisionAbout = undefined;
   if (Object.keys(patch).length) set(patch);
 }
 

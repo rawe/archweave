@@ -1,9 +1,9 @@
 import type { ItemRef } from '../../shared/docs/refs.ts';
-import { navigateToElement, navigateToRelation, openDiagram, openDoc, openFlow, setState } from '../state/store.ts';
+import { navigateToElement, navigateToRelation, openDecision, openDiagram, openDoc, openFlow, setState } from '../state/store.ts';
 
 /**
  * Goes to the original of a referenced item where it lives: an element in Structure (a data structure in Data),
- * a relation selected in Structure, a flow, a diagram, another document. Always a deliberate jump with its own
+ * a relation selected in Structure, a flow, a diagram, a decision in Decisions, another document. Always a deliberate jump with its own
  * Back entry, so Back returns to the document it was followed from. A `block` of a document is scrolled to and
  * highlighted, the way the agent's `focus_ui` shows one, on the open page too.
  */
@@ -19,6 +19,8 @@ export function openRef(ref: ItemRef, block?: string) {
     case 'diagram':
       openDiagram(ref.id);
       break;
+    case 'decision':
+      return openDecision(ref.id);
     case 'doc':
       openDoc(ref.id, block);
       break;

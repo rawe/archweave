@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { Tip } from '../chrome/primitives.tsx';
 import { cx } from '../lib/dom.ts';
 
 /**
@@ -270,26 +271,38 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  className,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  /** `tip` explains an option on hover. */
+  options: { value: T; label: ReactNode; tip?: string }[];
   onChange: (v: T) => void;
   label: string;
+  className?: string;
 }) {
   return (
-    <div className="mini-seg" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          className={cx('mini-seg-btn', `is-${o.value}`, value === o.value && 'is-active')}
-          onClick={() => value !== o.value && onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className={cx('mini-seg', className)} role="radiogroup" aria-label={label}>
+      {options.map((o) => {
+        const button = (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={value === o.value}
+            className={cx('mini-seg-btn', `is-${o.value}`, value === o.value && 'is-active')}
+            onClick={() => value !== o.value && onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        );
+        return o.tip ? (
+          <Tip key={o.value} label={o.tip}>
+            {button}
+          </Tip>
+        ) : (
+          button
+        );
+      })}
     </div>
   );
 }

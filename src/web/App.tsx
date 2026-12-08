@@ -4,6 +4,7 @@ import { DataView } from './data/DataView.tsx';
 import { FlowsView } from './flows/FlowsView.tsx';
 import { DiagramsView } from './diagrams/DiagramsView.tsx';
 import { DocsView } from './docs/DocsView.tsx';
+import { DecisionsView } from './decisions/DecisionsView.tsx';
 import { Inspector } from './inspector/Inspector.tsx';
 import { CodeDrawer } from './code/CodeDrawer.tsx';
 import { TopBar } from './chrome/TopBar.tsx';
@@ -35,6 +36,7 @@ export function App() {
       <div className={cx('app', `perspective-${perspective}`, codeOpen && 'has-code', namesOnly && 'names-only')}>
         <main className="stage" aria-label={`${perspective} perspective`}>
           {loaded && perspective === 'structure' && <StructureCanvas key="structure" />}
+          {loaded && perspective === 'decisions' && <DecisionsView />}
           {loaded && perspective === 'data' && <DataView />}
           {loaded && perspective === 'flows' && <FlowsView />}
           {loaded && perspective === 'diagrams' && <DiagramsView />}

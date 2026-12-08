@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowUpRight, CircleDashed, FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
 import { describeRef, type DocLookup, type ItemRef, missingText } from '../../../shared/docs/refs.ts';
+import { DecisionIcon } from '../../decisions/glyph.tsx';
 import { KindIcon } from '../../lib/kinds.tsx';
 import { useStore } from '../../state/store.ts';
 import { openRef } from '../openRef.ts';
@@ -15,6 +16,7 @@ export function RefIcon({ item }: { item: ItemRef }) {
   if (item.type === 'relation') return <MoveRight {...ICON} />;
   if (item.type === 'flow') return <Workflow {...ICON} />;
   if (item.type === 'diagram') return <Shapes {...ICON} />;
+  if (item.type === 'decision') return <DecisionIcon {...ICON} />;
   return <FileText {...ICON} />;
 }
 
