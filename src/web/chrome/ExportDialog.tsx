@@ -19,7 +19,7 @@ const FORMATS: { id: Format; label: string; detail: string }[] = [
   { id: 'svg', label: 'SVG', detail: 'Vector image of the canvas' },
 ];
 
-const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', data: 'Data', flows: 'Flows', diagrams: 'Diagrams', docs: 'Docs' };
+const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', decisions: 'Decisions', data: 'Data', flows: 'Flows', diagrams: 'Diagrams', docs: 'Docs' };
 
 export function ExportDialog() {
   const scopeId = useStore((s) => s.scopeId);
@@ -31,7 +31,7 @@ export function ExportDialog() {
   // Exports mostly go into documents, so a diagram picture is light unless asked otherwise.
   const [picture, setPicture] = useState<ImageOptions>({ theme: 'light', background: 'canvas', scale: 2 });
   const [what, setWhat] = useState<'scope' | 'all'>(scopeId ? 'scope' : 'all');
-  const [perspectives, setPerspectives] = useState<Perspective[]>(['structure', 'data', 'flows']);
+  const [perspectives, setPerspectives] = useState<Perspective[]>(['structure', 'decisions', 'data', 'flows']);
   const [code, setCode] = useState(true);
   const [busy, setBusy] = useState(false);
   const close = () => setOverlay(null);
@@ -118,7 +118,7 @@ export function ExportDialog() {
             <fieldset className="field-group">
               <legend>Perspectives</legend>
               <div className="radio-row">
-                {(['structure', 'data', 'flows'] as Perspective[]).map((p) => (
+                {(['structure', 'decisions', 'data', 'flows'] as Perspective[]).map((p) => (
                   <label key={p} className={cx('pill', perspectives.includes(p) && 'is-active')}>
                     <input
                       type="checkbox"

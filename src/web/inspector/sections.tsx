@@ -335,12 +335,12 @@ export function UsedBy({ el, index }: { el: Element; index: ModelIndex }) {
 // ─── Documents ──────────────────────────────────────────────────────────────
 
 /** The pages that link to, embed or cite this item; opening one scrolls to the first block that does. */
-export function Documents({ type, id }: { type: 'element' | 'relation' | 'flow' | 'diagram'; id: string }) {
+export function Documents({ type, id, label = 'Documents' }: { type: 'element' | 'relation' | 'flow' | 'diagram' | 'decision'; id: string; label?: string }) {
   const documents = useStore((s) => s.model.documents);
   const list = mentions(documents).get(`${type}:${id}`) ?? [];
   if (!list.length) return null;
   return (
-    <Section label="Documents">
+    <Section label={label}>
       <ul className="rel-list">
         {list.map((m) => (
           <li key={m.docId} className="rel-row-wrap">

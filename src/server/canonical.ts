@@ -12,6 +12,7 @@ export function canonicalModel(model: Model): Record<string, unknown> {
     elements: sortById(model.elements),
     relations: sortById(model.relations),
     flows: sortById(model.flows),
+    decisions: sortById(model.decisions),
   };
   const { diagrams: _files, documents: _docFiles, ...out } = strip(Model, sorted) as Record<string, unknown>;
   return { version: 1, ...out };
@@ -42,6 +43,7 @@ export function explicitModel(model: Model): Model {
     flows: sortById(model.flows),
     diagrams: sortById(model.diagrams),
     documents: sortById(model.documents),
+    decisions: sortById(model.decisions),
   });
 }
 

@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "name": "Two ways into one model",
+  "summary": "The developer (browser) and the coding agent (MCP) edit the same in-memory model, persisted as JSON in the repository.",
+  "shapes": [
+    {
+      "id": "developer",
+      "kind": "actor",
+      "link": {
+        "type": "element",
+        "id": "developer"
+      },
+      "x": 488,
+      "y": 48,
+      "w": 80,
+      "h": 72
+    },
+    {
+      "id": "web-ui",
+      "detail": "React, browser",
+      "link": {
+        "type": "element",
+        "id": "web-ui"
+      },
+      "x": 344,
+      "y": 224,
+      "w": 112,
+      "h": 64,
+      "tone": "teal",
+      "fill": "tint"
+    },
+    {
+      "id": "coding-agent",
+      "detail": "MCP client",
+      "link": {
+        "type": "element",
+        "id": "coding-agent"
+      },
+      "x": 788,
+      "y": 200,
+      "w": 120,
+      "h": 64,
+      "tone": "violet",
+      "fill": "tint"
+    },
+    {
+      "id": "server",
+      "kind": "group",
+      "detail": "one Node process, one port",
+      "link": {
+        "type": "element",
+        "id": "archweave-server"
+      },
+      "x": 160,
+      "y": 400,
+      "w": 696,
+      "h": 472
+    },
+    {
+      "id": "rest-api",
+      "link": {
+        "type": "element",
+        "id": "rest-api"
+      },
+      "parent": "server",
+      "x": 200,
+      "y": 480,
+      "w": 144,
+      "h": 48,
+      "tone": "teal"
+    },
+    {
+      "id": "mcp-endpoint",
+      "link": {
+        "type": "element",
+        "id": "mcp-endpoint"
+      },
+      "parent": "server",
+      "x": 720,
+      "y": 480,
+      "w": 120,
+      "h": 48,
+      "tone": "violet"
+    },
+    {
+      "id": "session",
+      "detail": "the human's view, live",
+      "link": {
+        "type": "element",
+        "id": "session"
+      },
+      "parent": "server",
+      "x": 456,
+      "y": 472,
+      "w": 152,
+      "h": 64
+    },
+    {
+      "id": "model-store",
+      "detail": "single owner of the model",
+      "link": {
+        "type": "element",
+        "id": "model-store"
+      },
+      "parent": "server",
+      "x": 448,
+      "y": 648,
+      "w": 168,
+      "h": 64,
+      "tone": "blue",
+      "fill": "solid"
+    },
+    {
+      "id": "persistence",
+      "link": {
+        "type": "element",
+        "id": "persistence"
+      },
+      "parent": "server",
+      "x": 476,
+      "y": 800,
+      "w": 112,
+      "h": 48
+    },
+    {
+      "id": "data-dir",
+      "kind": "cylinder",
+      "detail": ".archweave/*.json, in Git",
+      "link": {
+        "type": "element",
+        "id": "data-dir"
+      },
+      "x": 432,
+      "y": 984,
+      "w": 168,
+      "h": 80
+    },
+    {
+      "id": "modeled-repo",
+      "kind": "cylinder",
+      "link": {
+        "type": "element",
+        "id": "modeled-repo"
+      },
+      "x": 936,
+      "y": 400,
+      "w": 160,
+      "h": 72
+    },
+    {
+      "id": "legend",
+      "kind": "note",
+      "text": "Teal: the human's path\nViolet: the agent's path\nBlue: the one shared model",
+      "x": 648,
+      "y": 40,
+      "w": 200,
+      "h": 80
+    },
+    {
+      "id": "detail-link",
+      "kind": "pill",
+      "text": "How a change travels",
+      "link": {
+        "type": "diagram",
+        "id": "agent-change-to-browser"
+      },
+      "x": 200,
+      "y": 904,
+      "w": 168,
+      "h": 40
+    }
+  ],
+  "connectors": [
+    {
+      "id": "dev-ui",
+      "from": "developer",
+      "to": "web-ui",
+      "label": "explores & edits",
+      "tone": "teal"
+    },
+    {
+      "id": "dev-agent",
+      "from": "developer",
+      "to": "coding-agent",
+      "label": "directs",
+      "tone": "violet"
+    },
+    {
+      "id": "ui-rest",
+      "from": "web-ui",
+      "to": "rest-api",
+      "label": "REST + SSE",
+      "tone": "teal"
+    },
+    {
+      "id": "agent-mcp",
+      "from": "coding-agent",
+      "to": "mcp-endpoint",
+      "label": "MCP tools",
+      "tone": "violet"
+    },
+    {
+      "id": "rest-store",
+      "from": "rest-api",
+      "to": "model-store",
+      "label": "change sets",
+      "tone": "teal",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "mcp-store",
+      "from": "mcp-endpoint",
+      "to": "model-store",
+      "label": "change sets",
+      "tone": "violet",
+      "fromSide": "bottom",
+      "toSide": "right"
+    },
+    {
+      "id": "rest-session",
+      "from": "rest-api",
+      "to": "session",
+      "label": "reports view",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "mcp-session",
+      "from": "mcp-endpoint",
+      "to": "session",
+      "label": "reads view",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "store-persist",
+      "from": "model-store",
+      "to": "persistence",
+      "label": "on change",
+      "line": "dashed"
+    },
+    {
+      "id": "persist-dir",
+      "from": "persistence",
+      "to": "data-dir",
+      "label": "writes JSON"
+    },
+    {
+      "id": "agent-repo",
+      "from": "coding-agent",
+      "to": "modeled-repo",
+      "label": "reads & changes code",
+      "tone": "violet",
+      "fromSide": "right"
+    },
+    {
+      "id": "store-detail",
+      "from": "model-store",
+      "to": "detail-link",
+      "line": "dotted",
+      "ends": "none",
+      "fromSide": "left",
+      "toSide": "top"
+    }
+  ]
+}

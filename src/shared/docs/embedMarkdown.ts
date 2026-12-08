@@ -3,6 +3,7 @@
  * beside the document (returned in `assets`, keyed by their path relative to it); everything else is text.
  * No headings: the document around the embed owns its outline.
  */
+import { aboutNames, DECISION_STATUS_LABEL, elementDecisions } from '../decisions.ts';
 import { buildScene, renderSvg } from '../diagram/scene.ts';
 import { LIGHT_THEME } from '../diagram/theme.ts';
 import { KIND_LABEL, RELATION_VERB } from '../labels.ts';
@@ -66,6 +67,11 @@ export function embedMarkdown(model: Model, ref: ItemRef, view?: string, options
     );
   }
 
+  if (ref.type === 'decision') {
+    const decision = model.decisions.find((d) => d.id === ref.id)!;
+    return text([`**${oneLine(decision.title)}**`, DECISION_STATUS_LABEL[decision.status], decision.outcome.trim()].join('\n\n'));
+  }
+
   const el = byId.get(ref.id)!;
   switch (resolved) {
     case 'fields':
@@ -82,6 +88,13 @@ export function embedMarkdown(model: Model, ref: ItemRef, view?: string, options
       if (!rows.length) return text(`_${el.name} has no relations yet._`);
       return text(
         ['| Direction | Element | Relation |', '| --- | --- | --- |', ...rows.map((r) => `| ${r.out ? 'Out' : 'In'} | ${cell(r.other.name)} | ${cell(r.text)} |`)].join('\n'),
+      );
+    }
+    case 'decisions': {
+      const decisions = elementDecisions(model, el.id);
+      if (!decisions.length) return text('_No decisions yet._');
+      return text(
+        ['| Decision | Status | About |', '| --- | --- | --- |', ...decisions.map((d) => `| ${cell(d.title)} | ${DECISION_STATUS_LABEL[d.status]} | ${cell(aboutNames(d, byId).join(', '))} |`)].join('\n'),
       );
     }
     default:

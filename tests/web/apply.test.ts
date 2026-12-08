@@ -15,6 +15,7 @@ const base: Model = {
   flows: [{ id: 'buy', name: 'Buy', summary: '', steps: [{ from: 'checkout', to: 'db', label: 'save', dataIds: [], codeRefs: [] }] }],
   diagrams: [],
   documents: [],
+  decisions: [],
 };
 
 describe('applyLocal', () => {
@@ -52,6 +53,17 @@ describe('applyLocal', () => {
     const doc = applyLocal({ model: base, layout: {} }, { layout: { data: { a: { x: 1, y: 2 }, b: { x: 3, y: 4 } } } });
     const next = applyLocal(doc, { layout: { data: { a: null } } });
     expect(next.layout.data).toEqual({ b: { x: 3, y: 4 } });
+  });
+
+  it('creates and patches decisions through the shared decision patch', () => {
+    const now = Date.parse('2026-12-08T10:00:00Z');
+    const created = applyLocal({ model: base, layout: {} }, { decisions: [{ title: 'Use SQLite?', about: ['db', 'db'] }] }, now);
+    expect(created.model.decisions).toEqual([{ id: 'use-sqlite', title: 'Use SQLite?', status: 'open', about: ['db'], context: '', outcome: '', author: 'human', createdAt: '2026-12-08T10:00:00.000Z' }]);
+    const decided = applyLocal(created, { decisions: [{ id: 'use-sqlite', status: 'decided' }] }, now + 1000);
+    expect(decided.model.decisions[0]).toMatchObject({ status: 'decided', decidedAt: '2026-12-08T10:00:01.000Z' });
+    const removed = applyLocal(decided, { remove: { elements: ['db'] } });
+    expect(removed.model.decisions[0]!.about).toEqual([]);
+    expect(isLayoutOnly({ layout: { data: {} }, decisions: [{ id: 'use-sqlite', status: 'open' }] })).toBe(false);
   });
 
   it('recognizes layout-only change sets', () => {

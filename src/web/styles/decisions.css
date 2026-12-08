@@ -1,0 +1,615 @@
+/* ─── Decisions perspective ─────────────────────────────────────────────── */
+
+.decisions-view {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+}
+
+.decisions-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--top-h) + 28px) 24px calc(120px + var(--drawer-h));
+  transition: padding-right 200ms var(--ease);
+}
+
+/* The inspector floats on the right; the column moves aside instead of hiding under it. */
+@media (min-width: 900px) {
+  .decisions-view.has-inspector .decisions-scroll {
+    padding-right: calc(2 * var(--gutter) + 360px + 24px);
+  }
+}
+
+.decisions-column {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.decisions-empty-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Status glyphs: ink tones only, distinguished by shape. What waits for the human reads strongest. */
+.status-glyph {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.status-glyph.is-open,
+.status-glyph.is-assumed {
+  color: var(--ink);
+}
+
+.status-glyph.is-superseded,
+.status-glyph.is-dropped {
+  color: var(--ink-3);
+}
+
+.status-glyph-wrap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+/* Filters */
+.dec-filters {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.dec-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Status chips: one toggle per status, with the glyph and word the rows use. On reads as a raised ink chip,
+   off as a quiet outline; a chip with nothing to show stays, quieter still. */
+.dec-chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 120ms var(--ease),
+    border-color 120ms var(--ease),
+    color 120ms var(--ease);
+}
+
+.dec-chip .status-glyph {
+  color: var(--ink-3);
+}
+
+.dec-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-2);
+}
+
+.dec-chip.is-on {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  color: var(--ink);
+}
+
+.dec-chip.is-on .status-glyph {
+  color: var(--ink);
+}
+
+.dec-chip.is-on.is-empty,
+.dec-chip.is-on.is-empty .status-glyph {
+  color: var(--ink-2);
+}
+
+.dec-chip.is-empty .status-glyph,
+.dec-chip.is-empty .dec-count {
+  opacity: 0.6;
+}
+
+.dec-count {
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.dec-chip.is-on .dec-count {
+  color: var(--ink-2);
+}
+
+/* Needs attention: Open and Assumed in one quiet frame, as tall as a chip, led by the group's word and count.
+   The word is a button (only these, or back to the default); the frame tightens while it shows exactly the group. */
+.dec-attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  transition: border-color 120ms var(--ease);
+}
+
+.dec-attention:has(.dec-attention-label.is-on) {
+  border-color: var(--line-strong);
+}
+
+.dec-attention .dec-chip {
+  height: 24px;
+  padding: 0 8px 0 7px;
+  border-radius: 6px;
+  border-color: transparent;
+}
+
+.dec-attention .dec-chip:hover {
+  border-color: var(--line);
+}
+
+.dec-attention-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  margin-right: 3px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dec-attention-label:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.dec-attention-label.is-on {
+  color: var(--ink);
+}
+
+.dec-attention-label.is-empty .dec-count {
+  opacity: 0.6;
+}
+
+/* This element | Including inside, as tall as the other controls of its row. */
+.dec-scope .mini-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+
+.dec-filter-row .icon-btn,
+.dec-filter-row .btn-small {
+  height: 30px;
+}
+
+.dec-filter-row .icon-btn {
+  width: 30px;
+}
+
+/* New and export stay together at the right of the first row; the chips wrap beside them when narrow. */
+.dec-actions {
+  display: flex;
+  flex: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+.dec-about-filter {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.dec-about-filter.is-set {
+  color: var(--ink);
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.dec-about-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 8px 0 10px;
+  border-radius: 7px;
+  font-weight: 500;
+}
+
+.dec-about-btn svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.dec-about-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.dec-about-clear {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 100%;
+  border-left: 1px solid var(--line);
+  color: var(--ink-3);
+}
+
+.dec-about-clear:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+  border-radius: 0 7px 7px 0;
+}
+
+.dec-query {
+  flex: 1 1 200px;
+}
+
+/* Groups and rows */
+.dec-group + .dec-group {
+  margin-top: 18px;
+}
+
+.dec-group-label {
+  padding: 0 10px 4px;
+}
+
+/* Open and Assumed inside "Needs attention": a quieter heading, the rows at the same indent. */
+.dec-group.is-sub {
+  margin-top: 6px;
+}
+
+.dec-group.is-sub + .dec-group.is-sub {
+  margin-top: 12px;
+}
+
+.dec-group-label.is-sub {
+  padding: 0 10px 2px;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.dec-list {
+  display: grid;
+  gap: 1px;
+}
+
+.dec-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.dec-row:hover {
+  background: var(--surface-2);
+}
+
+.dec-row.is-selected {
+  background: var(--human-soft);
+}
+
+.dec-row > .status-glyph-wrap {
+  height: 22px;
+}
+
+.dec-row-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.dec-title {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  line-height: 22px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.dec-row.is-selected .dec-title {
+  color: var(--human);
+}
+
+.dec-row.is-superseded .dec-title,
+.dec-struck {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+
+.dec-row.is-dropped .dec-title {
+  color: var(--ink-2);
+}
+
+.dec-unseen {
+  align-self: center;
+}
+
+.dec-successor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  text-align: left;
+}
+
+.dec-successor svg {
+  flex: none;
+  align-self: center;
+  color: var(--ink-3);
+}
+
+.dec-successor:hover {
+  color: var(--ink);
+}
+
+.dec-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
+.chips .dec-about {
+  flex-basis: auto;
+}
+
+/* The element the list is filtered to, among a row's chips: a firmer outline, no accent. */
+.dec-about .chip.is-marked {
+  border-color: var(--ink-3);
+  background: var(--surface);
+  font-weight: 500;
+}
+
+.dec-about .chip.is-marked svg {
+  color: var(--ink);
+}
+
+.dec-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.dec-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+}
+
+.dec-author {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--agent);
+}
+
+.dec-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--agent);
+  background: var(--agent-soft);
+  animation: agent-ring 6s var(--ease) forwards;
+}
+
+.dec-none {
+  padding: 10px;
+  color: var(--ink-3);
+}
+
+/* A new decision, typed in place */
+.dec-draft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--human);
+  box-shadow: 0 0 0 3px var(--human-soft);
+  background: var(--surface);
+}
+
+.dec-draft-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-15);
+  outline: none;
+}
+
+.dec-draft-hint {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+}
+
+.inspector .dec-draft {
+  margin: 4px 0;
+}
+
+.inspector .dec-draft-input {
+  font-size: var(--fs-13);
+}
+
+/* Inspector */
+.dec-insp-glyph {
+  color: var(--ink);
+}
+
+.insp-title-row.is-top {
+  align-items: flex-start;
+}
+
+/* All five statuses on one line, filling the inspector's width. */
+.dec-status {
+  display: flex;
+  align-self: stretch;
+}
+
+.dec-status .mini-seg-btn {
+  flex: auto;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.dec-insp-quiet {
+  padding: 2px 0;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+}
+
+.dec-insp-dates {
+  margin-top: 18px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+}
+
+.dec-insp-dates + .insp-foot {
+  margin-top: 8px;
+}
+
+.dec-insp-row {
+  padding-right: 8px;
+}
+
+.dec-insp-title {
+  text-align: left;
+}
+
+.dec-inside {
+  gap: 4px;
+  padding-left: 8px;
+}
+
+/* The decision mark of a structure node: a pill on its bottom edge, left, opposite "n inside". What still needs
+   a decision reads in full ink, what is decided quieter. */
+.node-decisions {
+  position: absolute;
+  left: 10px;
+  bottom: -11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-float);
+}
+
+.node-decisions:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.node-dec {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.node-dec.is-attention {
+  color: var(--ink);
+}
+
+.node-decisions .status-glyph {
+  color: inherit;
+}
+
+/* Activity: what waits for a decision */
+.decision-row {
+  grid-template-columns: 14px 1fr;
+  align-items: start;
+}
+
+.activity-glyph {
+  margin-top: 2px;
+}
+
+.decision-row .note-row-owner {
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+.note-row-owner-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Embeds */
+.embed-decision-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+
+.embed-label {
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.embed-label + .embed-markdown {
+  margin-top: 2px;
+}
+
+.embed-nowrap {
+  white-space: nowrap;
+}

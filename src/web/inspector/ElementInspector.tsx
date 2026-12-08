@@ -15,6 +15,7 @@ import { CodeRefs } from './CodeRefs.tsx';
 import { FieldsEditor } from './FieldsEditor.tsx';
 import { GrowingText, InlineText, MarkdownField, Section, Segmented } from './fields.tsx';
 import { Documents, Notes, Relations, TouchedData, UsedBy } from './sections.tsx';
+import { ElementDecisions } from '../decisions/ElementDecisions.tsx';
 
 export const STATUS_OPTIONS: { value: Status; label: string }[] = [
   { value: 'planned', label: 'Planned' },
@@ -81,6 +82,8 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
       <div className="insp-desc">
         <MarkdownField value={el.description} onCommit={(description) => patch({ description })} placeholder="Add a description" label="Description" />
       </div>
+
+      <ElementDecisions el={el} />
 
       <CodeRefs owner={{ type: 'element', id: el.id }} refs={el.codeRefs} onChange={(codeRefs) => patch({ codeRefs })} />
 

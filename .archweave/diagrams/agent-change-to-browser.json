@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "name": "Agent change reaches the browser",
+  "summary": "An apply_changes call is validated all or nothing, pushed to every browser over SSE and saved to disk. Numbers are the flow's steps.",
+  "direction": "right",
+  "shapes": [
+    {
+      "id": "coding-agent",
+      "link": {
+        "type": "element",
+        "id": "coding-agent"
+      },
+      "x": 100,
+      "y": 216,
+      "w": 120,
+      "h": 48,
+      "tone": "violet",
+      "fill": "tint"
+    },
+    {
+      "id": "server",
+      "kind": "group",
+      "link": {
+        "type": "element",
+        "id": "archweave-server"
+      },
+      "x": 336,
+      "y": 24,
+      "w": 944,
+      "h": 400
+    },
+    {
+      "id": "mcp-endpoint",
+      "link": {
+        "type": "element",
+        "id": "mcp-endpoint"
+      },
+      "parent": "server",
+      "x": 376,
+      "y": 216,
+      "w": 120,
+      "h": 48,
+      "tone": "violet"
+    },
+    {
+      "id": "model-store",
+      "detail": "revision, journal, undo",
+      "link": {
+        "type": "element",
+        "id": "model-store"
+      },
+      "parent": "server",
+      "x": 616,
+      "y": 208,
+      "w": 152,
+      "h": 64,
+      "tone": "blue",
+      "fill": "solid"
+    },
+    {
+      "id": "change-engine",
+      "detail": "on a draft copy",
+      "link": {
+        "type": "element",
+        "id": "change-engine"
+      },
+      "parent": "server",
+      "x": 628,
+      "y": 72,
+      "w": 128,
+      "h": 64
+    },
+    {
+      "id": "rest-api",
+      "link": {
+        "type": "element",
+        "id": "rest-api"
+      },
+      "parent": "server",
+      "x": 888,
+      "y": 216,
+      "w": 144,
+      "h": 48,
+      "tone": "teal"
+    },
+    {
+      "id": "session",
+      "link": {
+        "type": "element",
+        "id": "session"
+      },
+      "parent": "server",
+      "x": 1128,
+      "y": 216,
+      "w": 112,
+      "h": 48
+    },
+    {
+      "id": "persistence",
+      "link": {
+        "type": "element",
+        "id": "persistence"
+      },
+      "parent": "server",
+      "x": 636,
+      "y": 344,
+      "w": 112,
+      "h": 48
+    },
+    {
+      "id": "browser",
+      "kind": "group",
+      "detail": "every open browser",
+      "link": {
+        "type": "element",
+        "id": "web-ui"
+      },
+      "x": 1392,
+      "y": 160,
+      "w": 200,
+      "h": 360
+    },
+    {
+      "id": "server-sync",
+      "link": {
+        "type": "element",
+        "id": "server-sync"
+      },
+      "parent": "browser",
+      "x": 1436,
+      "y": 216,
+      "w": 112,
+      "h": 48,
+      "tone": "teal"
+    },
+    {
+      "id": "client-state",
+      "link": {
+        "type": "element",
+        "id": "client-state"
+      },
+      "parent": "browser",
+      "x": 1436,
+      "y": 328,
+      "w": 112,
+      "h": 48,
+      "tone": "teal"
+    },
+    {
+      "id": "structure-canvas",
+      "link": {
+        "type": "element",
+        "id": "structure-canvas"
+      },
+      "parent": "browser",
+      "x": 1420,
+      "y": 440,
+      "w": 144,
+      "h": 48,
+      "tone": "teal"
+    },
+    {
+      "id": "data-dir",
+      "kind": "cylinder",
+      "link": {
+        "type": "element",
+        "id": "data-dir"
+      },
+      "x": 608,
+      "y": 488,
+      "w": 168,
+      "h": 72
+    },
+    {
+      "id": "flow-link",
+      "kind": "pill",
+      "text": "Step through the flow",
+      "link": {
+        "type": "flow",
+        "id": "agent-change-reaches-browser"
+      },
+      "x": 76,
+      "y": 312,
+      "w": 168,
+      "h": 40
+    },
+    {
+      "id": "legend",
+      "kind": "note",
+      "text": "Violet: agent side\nTeal: browser side\nDashed: deferred, debounced 150 ms",
+      "x": 24,
+      "y": 392,
+      "w": 272,
+      "h": 96
+    }
+  ],
+  "connectors": [
+    {
+      "id": "s1",
+      "from": "coding-agent",
+      "to": "mcp-endpoint",
+      "label": "1 apply_changes\n9 ChangeResult",
+      "ends": "both",
+      "tone": "violet"
+    },
+    {
+      "id": "s2",
+      "from": "mcp-endpoint",
+      "to": "model-store",
+      "label": "2 apply",
+      "tone": "violet"
+    },
+    {
+      "id": "s3",
+      "from": "model-store",
+      "to": "change-engine",
+      "label": "3–4 all or nothing",
+      "ends": "both"
+    },
+    {
+      "id": "s5",
+      "from": "model-store",
+      "to": "rest-api",
+      "label": "5 notify",
+      "tone": "teal"
+    },
+    {
+      "id": "s6",
+      "from": "rest-api",
+      "to": "session",
+      "label": "6 publish",
+      "tone": "teal"
+    },
+    {
+      "id": "s7",
+      "from": "session",
+      "to": "server-sync",
+      "label": "7 SSE snapshot",
+      "tone": "teal"
+    },
+    {
+      "id": "s8",
+      "from": "model-store",
+      "to": "persistence",
+      "label": "8 schedule save",
+      "line": "dashed"
+    },
+    {
+      "id": "s10",
+      "from": "server-sync",
+      "to": "client-state",
+      "label": "10 receive snapshot",
+      "tone": "teal"
+    },
+    {
+      "id": "s11",
+      "from": "client-state",
+      "to": "structure-canvas",
+      "label": "11 re-render",
+      "tone": "teal"
+    },
+    {
+      "id": "s12",
+      "from": "persistence",
+      "to": "data-dir",
+      "label": "12 write atomically",
+      "line": "dashed"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { resolveView } from '../../../shared/docs/embeds.ts';
 import type { ItemRef } from '../../../shared/docs/refs.ts';
 import { SequenceDiagram } from '../../flows/SequenceDiagram.tsx';
 import { useStore } from '../../state/store.ts';
-import { DataExample, DataFields, DiagramImage, ElementCard, ElementChildren, ElementRelations, FlowSteps, RelationCard } from './views.tsx';
+import { DataExample, DataFields, DecisionCard, DiagramImage, ElementCard, ElementChildren, ElementDecisionList, ElementRelations, FlowSteps, RelationCard } from './views.tsx';
 
 /** The width of the document column; static sequence diagrams are scaled down to it. */
 export const DOC_COLUMN = 760;
@@ -46,8 +46,11 @@ export function EmbedView({ item, view, static: isStatic }: { item: ItemRef; vie
       if (resolved === 'example') return <DataExample el={el} />;
       if (resolved === 'children') return <ElementChildren el={el} />;
       if (resolved === 'relations') return <ElementRelations el={el} />;
+      if (resolved === 'decisions') return <ElementDecisionList el={el} />;
       return <ElementCard el={el} />;
     }
+    case 'decision':
+      return <DecisionCard decision={model.decisions.find((d) => d.id === item.id)!} />;
     case 'doc':
       return null;
   }

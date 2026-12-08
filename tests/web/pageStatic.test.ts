@@ -42,9 +42,15 @@ const model = Model.parse({
         { id: 'b-5', embed: { item: { type: 'flow', id: 'buy' }, view: 'steps' } },
         { id: 'b-6', md: '| A | B |\n| --- | --- |\n| 1 | 2 |' },
         { id: 'b-7', embed: { item: { type: 'flow', id: 'wide' } } },
+        { id: 'b-8', embed: { item: { type: 'decision', id: 'use-postgres' } } },
+        { id: 'b-9', embed: { item: { type: 'element', id: 'api' }, view: 'decisions' } },
       ],
     },
     { id: 'glossary', name: 'Glossary', blocks: [{ id: 'g-1', md: 'Words.' }] },
+  ],
+  decisions: [
+    { id: 'use-postgres', title: 'Use Postgres for orders', status: 'decided', about: ['db'], outcome: 'Postgres, for its transactions.', author: 'human', createdAt: '2026-12-01T10:00:00Z' },
+    { id: 'retry', title: 'Retry failed payments?', status: 'open', about: ['api'], author: 'agent', createdAt: '2026-12-02T10:00:00Z' },
   ],
 });
 
@@ -73,6 +79,19 @@ describe('a page rendered for the HTML export', () => {
     expect(html).toContain('The order API, ');
     expect(html).toContain(', gone and <code>[x](archweave:doc/glossary)</code>');
     expect(html).toMatch(/<table>\s*<thead>/);
+  });
+
+  it('shows a decision as a card and the decisions about an element as a table, without controls', () => {
+    const card = html.slice(html.indexOf('id="b-8"'), html.indexOf('id="b-9"'));
+    expect(card).toContain('Use Postgres for orders');
+    expect(card).toContain('Decided');
+    expect(card).toContain('About Orders DB');
+    expect(card).toContain('Postgres, for its transactions.');
+    const list = html.slice(html.indexOf('id="b-9"'));
+    expect(list).toContain('Retry failed payments?');
+    expect(list).toContain('Open');
+    expect(list).not.toContain('Use Postgres for orders');
+    expect(html.slice(html.indexOf('id="b-8"'))).not.toMatch(/<button/);
   });
 
   it('lets the export pick another zoom for a wide sequence on screen', () => {

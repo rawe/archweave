@@ -1,3 +1,8 @@
+import { DECISION_STATUS_MEANING } from '../shared/decisions.ts';
+import { DECISION_STATUSES } from '../shared/model.ts';
+
+const STATUS_LIST = DECISION_STATUSES.map((s) => `- \`${s}\`: ${DECISION_STATUS_MEANING[s]}`).join('\n');
+
 /** The modeling guide: `get_guide` with topic "modeling" (the default). */
 export const GUIDE = `# Working with ArchWeave
 
@@ -68,6 +73,20 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
 - \`dataIds\` and field \`ref\`s must name existing data structures, or the change set is rejected. \`dryRun: true\` checks a large change set without applying it.
 - Do not send \`layout\`. The browser arranges new elements.
 
+## Decisions and questions
+
+A decision remembers a question that came up and how it was settled, at the elements it concerns (\`about\`; empty for the whole project), so the same question does not come back. Statuses:
+${STATUS_LIST}
+
+- Before asking the human a design question, look it up: \`get_element\` lists the decisions on an element, its ancestors and the whole project, \`list_decisions\` those about an element and inside it, \`search\` finds them by text. A decided record is binding: do not ask again; follow it.
+- When you need the human to decide, ask, and record the question as \`open\`, with \`about\` and the options in \`context\`.
+- When you must proceed without an answer, record what you assumed as \`assumed\` (the assumption in \`outcome\`) and tell the human; they confirm it (decided) or change it.
+- When the human answers or decides in chat, record it right away as \`decided\`, in their sense, and work it into the model where it belongs (descriptions, elements).
+- Never mark your own judgement \`decided\`. To change a decided record, create a new decision and supersede the old one (\`supersededBy\`) instead of rewriting it. A rejected assumption becomes \`dropped\`.
+- Notes are tasks; decisions are answers worth keeping. Record only what should outlive the session, one decision per question.
+
+\`{"summary": "Record order storage", "decisions": [{"id": "orders-in-sqlite", "title": "Store orders in SQLite", "status": "decided", "about": ["orders-db"], "context": "Postgres or SQLite.", "outcome": "SQLite: one file, no server to run."}]}\`
+
 ## Working with the human
 
 - Modeling stays human-directed. Reflect the code, answer notes and carry out requests; do not restructure or rename on your own initiative.
@@ -86,7 +105,7 @@ export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository 
 
 ## Which tool when
 - The human says "this", "here", "the selected" or refers to what they see: \`get_context\` first. It returns their view, the selection in full, open notes and what they changed since you last looked.
-- Getting oriented: \`get_model\` (outline of elements, flows and diagrams), then \`get_element\` for one element, relation, flow or diagram, and \`search\` to find things by name, field, file or diagram text.
+- Getting oriented: \`get_model\` (outline of elements, flows and diagrams), then \`get_element\` for one element, relation, flow, diagram or decision, and \`search\` to find things by name, field, file or diagram text.
 - Changing the model or a diagram: \`apply_changes\`, one coherent step per call with a \`summary\` the human reads in the activity feed. \`dryRun: true\` checks without applying.
 - After changing code: \`find_by_code\` with the touched paths, then \`check_code_links\` with \`repair: true\`, then update the affected elements.
 - Diagrams: read one with \`get_element\` (an outline with lints), draw with \`diagrams\` in \`apply_changes\` (leave positions out; the server arranges), look at it with \`render_diagram\` when your client shows images.
@@ -95,6 +114,7 @@ export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository 
 - History: \`get_changes\`. Documentation: \`export\`.
 
 ## Always
+- Design questions and their answers are kept as decisions. Before asking the human one, check \`list_decisions\` or \`search\`: a decided one is binding. Record what they decide (\`decided\`), what you had to assume (\`assumed\`) and what they must decide (\`open\`) with \`decisions\` in \`apply_changes\`; never mark your own judgement decided.
 - Modeling is human-directed: reflect the code, answer notes, carry out requests; do not restructure or rename on your own initiative. Planned elements and open human notes are design intent.
 - Keep the model truthful to the code and readable by a person.
 - Diagrams are drawings: shapes may link to model items, connectors are never relations, and the model stays the source of truth.

@@ -110,6 +110,7 @@ describe('get_model', () => {
       flows: 0,
       diagrams: 0,
       documents: 0,
+      decisions: {},
     });
     const api = outline.elements.find((e: any) => e.id === 'api');
     expect(api).toMatchObject({ childCount: 2, dataCount: 1 });
@@ -468,5 +469,98 @@ describe('publish_documents', () => {
     const { tools } = await client.listTools();
     expect(tools.find((t) => t.name === 'publish_documents')!.description).toMatch(/published\/[\s\S]*_index\.md[\s\S]*Does not change the model/);
     expect(await call('get_guide', { topic: 'documents' })).toMatch(/## Publishing[\s\S]*publish_documents/);
+  });
+});
+
+describe('decisions', () => {
+  const DECISIONS = [
+    { id: 'sqlite', title: 'Store orders in SQLite', status: 'decided', about: ['db'], context: 'Postgres or SQLite.', outcome: 'SQLite: one file.', author: 'human', createdAt: '2026-12-01T09:00:00Z', decidedAt: '2026-12-02T09:00:00Z' },
+    { id: 'mysql', title: 'Store orders in MySQL', status: 'superseded', supersededBy: 'sqlite', about: ['db'], author: 'human', createdAt: '2026-11-01T09:00:00Z' },
+    { id: 'retries', title: 'Retry failed payments?', status: 'assumed', about: ['billing'], outcome: 'Three times.', author: 'agent', createdAt: '2026-12-03T09:00:00Z' },
+    { id: 'api-style', title: 'REST or GraphQL for the order API?', about: ['api'], author: 'agent', createdAt: '2026-12-04T09:00:00Z' },
+    { id: 'english', title: 'English only', status: 'decided', author: 'human', createdAt: '2026-11-05T09:00:00Z', decidedAt: '2026-11-05T09:00:00Z' },
+  ];
+  const withDecisions = () => harness({ model: { ...MODEL, decisions: DECISIONS, documents: [{ id: 'adr', name: 'ADR', blocks: [{ id: 'b-1', md: 'See [SQLite](archweave:decision/sqlite).' }] }] } });
+  const ids = (list: { id: string }[]) => list.map((d) => d.id);
+
+  it('records decisions through apply_changes', async () => {
+    const { call, store } = await harness();
+    const result = await call('apply_changes', { summary: 'Ask about storage', decisions: [{ title: 'Which database?', about: ['db'], context: 'Postgres or SQLite.' }] });
+    expect(result.created.decisions).toEqual(['which-database']);
+    expect(store.snapshot().model.decisions[0]).toMatchObject({ status: 'open', author: 'agent' });
+    await expect(call('apply_changes', { summary: 'Bad', decisions: [{ title: 'X', about: ['ordrs'] }] })).rejects.toThrow(/decision `x`: unknown element `ordrs` in `about`\. Did you mean `orders`\?/);
+  });
+
+  it('lists decisions by element, inside it, status and text, with counts', async () => {
+    const { call } = await withDecisions();
+    const all = await call('list_decisions');
+    expect(ids(all.decisions)).toEqual(['api-style', 'retries', 'sqlite', 'english', 'mysql']);
+    expect(all.counts).toEqual({ decided: 2, superseded: 1, assumed: 1, open: 1 });
+    expect(all.decisions[2]).toEqual({ id: 'sqlite', title: 'Store orders in SQLite', status: 'decided', about: [{ id: 'db', name: 'Orders DB' }], context: 'Postgres or SQLite.', outcome: 'SQLite: one file.', author: 'human', decidedAt: '2026-12-02T09:00:00Z' });
+    expect(ids((await call('list_decisions', { about: 'api' })).decisions)).toEqual(['api-style', 'retries']);
+    expect(ids((await call('list_decisions', { about: 'api', includeInside: false })).decisions)).toEqual(['api-style']);
+    const active = await call('list_decisions', { status: ['open', 'assumed'] });
+    expect(ids(active.decisions)).toEqual(['api-style', 'retries']);
+    expect(active.counts.decided).toBe(2);
+    expect(ids((await call('list_decisions', { query: 'one FILE' })).decisions)).toEqual(['sqlite']);
+    await expect(call('list_decisions', { about: 'bilng' })).rejects.toThrow(/Unknown element `bilng`\. Did you mean `billing`\?/);
+  });
+
+  it('returns a decision in full and the decisions binding an element', async () => {
+    const { call } = await withDecisions();
+    expect(await call('get_element', { id: 'sqlite' })).toMatchObject({
+      type: 'decision',
+      id: 'sqlite',
+      about: [{ id: 'db', name: 'Orders DB', kind: 'store' }],
+      context: 'Postgres or SQLite.',
+      supersedes: [{ id: 'mysql', title: 'Store orders in MySQL' }],
+      documents: [{ id: 'adr', name: 'ADR', blockIds: ['b-1'] }],
+    });
+    expect((await call('get_element', { id: 'mysql' })).supersededBy).toEqual({ id: 'sqlite', title: 'Store orders in SQLite' });
+    const billing = await call('get_element', { id: 'billing' });
+    expect(billing.decisions).toEqual([
+      { id: 'retries', title: 'Retry failed payments?', status: 'assumed' },
+      { id: 'api-style', title: 'REST or GraphQL for the order API?', status: 'open', on: 'api' },
+      { id: 'english', title: 'English only', status: 'decided', projectWide: true },
+    ]);
+    expect(billing.decisionsInside).toBeUndefined();
+    expect((await call('get_element', { id: 'api' })).decisionsInside).toBe(1);
+    await expect(call('get_element', { id: 'sqlit' })).rejects.toThrow(/Did you mean `sqlite`\?/);
+  });
+
+  it('shows open decisions in get_context and the selected one in the decisions perspective', async () => {
+    const { call, session } = await withDecisions();
+    const context = await call('get_context');
+    expect(context.openDecisions).toEqual([
+      { id: 'api-style', title: 'REST or GraphQL for the order API?', status: 'open', about: [{ id: 'api', name: 'Order API' }], author: 'agent' },
+      { id: 'retries', title: 'Retry failed payments?', status: 'assumed', about: [{ id: 'billing', name: 'Billing' }], outcome: 'Three times.', author: 'agent' },
+    ]);
+    session.setUi({ perspective: 'decisions', decisionId: 'sqlite', decisionAbout: 'db' });
+    const decisions = await call('get_context');
+    expect(decisions.ui.decision).toMatchObject({ type: 'decision', id: 'sqlite', outcome: 'SQLite: one file.' });
+    expect(decisions.ui.decisionFilter).toEqual({ id: 'db', name: 'Orders DB', kind: 'store' });
+    expect(decisions.hint).toBeUndefined();
+  });
+
+  it('finds decisions with search and counts them in get_model', async () => {
+    const { call } = await withDecisions();
+    expect(await call('search', { query: 'sqlite' })).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'decision', id: 'sqlite', status: 'decided' })]));
+    expect((await call('search', { query: 'sqlite', kinds: ['store'] })).some((r: { type?: string }) => r.type === 'decision')).toBe(false);
+    expect((await call('get_model')).counts.decisions).toEqual({ decided: 2, superseded: 1, assumed: 1, open: 1 });
+  });
+
+  it('opens a decision with focus_ui', async () => {
+    const { call, session } = await withDecisions();
+    const sent: unknown[] = [];
+    session.subscribe((e) => e.event === 'focus' && sent.push(e.data));
+    await call('focus_ui', { decisionId: 'sqlite' });
+    expect(sent).toEqual([{ elementIds: [], decisionId: 'sqlite', perspective: 'decisions' }]);
+    await expect(call('focus_ui', { decisionId: 'sqlit' })).rejects.toThrow(/unknown decision `sqlit`\. Did you mean `sqlite`\?/);
+  });
+
+  it('tells the agent about decisions in the guide and the instructions', async () => {
+    const { call } = await harness();
+    expect(await call('get_guide')).toMatch(/## Decisions and questions[\s\S]*list_decisions[\s\S]*supersededBy/);
+    expect(INSTRUCTIONS).toMatch(/## Always\n- Design questions[^\n]*list_decisions/);
   });
 });

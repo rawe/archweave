@@ -1,6 +1,7 @@
 /** Connects the store to the server and to the address bar. Called once from main. */
 import { type Perspective, PERSPECTIVES, type UiState } from '../../shared/model.ts';
 import { api, subscribe } from '../api.ts';
+import { decisionsHash, parseDecisionsAddress } from '../decisions/address.ts';
 import { refreshStale } from './codeLinks.ts';
 import { NavHistory, restorable, type NavSelection } from './navHistory.ts';
 import { dataFocusId, getState, handleFocusRequest, receiveSnapshot, setAgent, setState, useStore, type State } from './store.ts';
@@ -64,7 +65,16 @@ export function bootstrap(): () => void {
       setState({ repo: session.repo ?? { name: '' } });
       if (!fromHash && session.ui) {
         const ui = session.ui;
-        setState({ perspective: ui.perspective ?? 'structure', scopeId: ui.scopeId, flowId: ui.flowId, diagramId: ui.diagramId, docId: ui.docId });
+        setState({
+          perspective: ui.perspective ?? 'structure',
+          scopeId: ui.scopeId,
+          flowId: ui.flowId,
+          diagramId: ui.diagramId,
+          docId: ui.docId,
+          decisionId: ui.decisionId,
+          decisionAbout: ui.decisionAbout,
+          decisionOnly: false,
+        });
       }
     })
     .catch(() => undefined)
@@ -165,9 +175,15 @@ export function bootstrap(): () => void {
       navIndex: nav.index,
       navMax: nav.max,
     };
+    // A decision or element filter removed since this entry was made is dropped, and the entry's address with it.
+    const goneDecision = !!patch.decisionId && !s.model.decisions.some((d) => d.id === patch.decisionId);
+    const goneAbout = !!patch.decisionAbout && !s.model.elements.some((e) => e.id === patch.decisionAbout);
+    if (goneDecision) patch.decisionId = undefined;
+    if (goneAbout) Object.assign(patch, { decisionAbout: undefined, decisionOnly: false });
     // What this sets is the entry just shown: it must not count as a new view.
     lastHash = hashOf({ ...s, ...patch } as State);
     setState(patch);
+    if (goneDecision || goneAbout) nav.replace(navSelection(getState()), lastHash);
   };
   window.addEventListener('popstate', onPop);
 
@@ -192,6 +208,8 @@ function uiStateOf(s: State): UiState {
     flowId: s.perspective === 'flows' ? s.flowId : undefined,
     diagramId: s.perspective === 'diagrams' ? s.diagramId : undefined,
     docId: s.perspective === 'docs' ? s.docId : undefined,
+    decisionId: s.perspective === 'decisions' ? s.decisionId : undefined,
+    decisionAbout: s.perspective === 'decisions' ? s.decisionAbout : undefined,
     selectedElementIds: s.selection.elementIds,
     selectedRelationIds: s.selection.relationIds,
     selectedShapeIds: s.perspective === 'diagrams' ? s.selectedShapeIds : [],
@@ -220,13 +238,15 @@ function hashOf(s: State): string {
   if (s.perspective === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
   // A document id may be a path with slashes; encoded, it stays one segment of the address.
   if (s.perspective === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
+  if (s.perspective === 'decisions') return decisionsHash(s);
   // The focused structure is part of the address, so Back returns to the previous focus.
   const focus = dataFocusId(s);
   return focus ? `#/data/${focus}` : '#/data';
 }
 
 function parseHash(hash: string): Partial<State> | null {
-  const [perspective, id] = hash.replace(/^#\/?/, '').split('/') as [string, string | undefined];
+  const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
+  const [perspective, id] = path.split('/') as [string, string | undefined];
   if (!(PERSPECTIVES as readonly string[]).includes(perspective)) return null;
   const p = perspective as Perspective;
   return {
@@ -235,6 +255,7 @@ function parseHash(hash: string): Partial<State> | null {
     flowId: p === 'flows' && id ? decodeURIComponent(id) : undefined,
     ...(p === 'diagrams' ? { diagramId: id ? decodeURIComponent(id) : undefined } : {}),
     ...(p === 'docs' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
+    ...(p === 'decisions' ? parseDecisionsAddress(id, query) : {}),
     ...(p === 'data' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
   };
 }

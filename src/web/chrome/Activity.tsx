@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, Check, Copy, Workflow } from 'lucide-react';
 import type { JournalEntry, StaleLink } from '../../shared/model.ts';
 import { linkProblem, ownerName, refreshStale, repairLinks, showLinkOwner } from '../state/codeLinks.ts';
-import { navigateToElement, navigateToEntry, setOverlay, useStore } from '../state/store.ts';
+import { navigateToElement, navigateToEntry, openDecision, setOverlay, useStore } from '../state/store.ts';
+import { NEEDS_ATTENTION } from '../../shared/decisions.ts';
+import { StatusIcon } from '../decisions/glyph.tsx';
 import { groupByFile } from '../lib/codeRefs.ts';
 import { copyText, cx } from '../lib/dom.ts';
 import { lineRange, plural, relativeTime } from '../lib/format.ts';
@@ -108,6 +110,7 @@ export function ActivityPopover({ anchor }: { anchor: RefObject<HTMLElement | nu
         </div>
       )}
       <CodeLinksCheck />
+      <NeedsAttention />
       <OpenNotes />
       {entries.length > 0 ? (
         <ol className="activity-list">
@@ -182,6 +185,55 @@ function CodeLinksCheck() {
           </ul>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** Open and assumed decisions across the model, newest first, each opening the decision. Absent when there are none. */
+function NeedsAttention() {
+  const model = useStore((s) => s.model);
+  const waiting = model.decisions.filter((d) => NEEDS_ATTENTION.includes(d.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (!waiting.length) return null;
+  const byId = new Map(model.elements.map((e) => [e.id, e]));
+  return (
+    <section className="links-check" aria-label="Decisions that need attention">
+      <div className="links-head">
+        <span className="links-title">
+          {plural(waiting.length, 'decision')} {waiting.length === 1 ? 'needs' : 'need'} attention
+        </span>
+      </div>
+      <ul>
+        {waiting.map((d) => (
+          <li key={d.id}>
+            <button
+              type="button"
+              className="activity-row decision-row"
+              onClick={() => {
+                setOverlay(null);
+                openDecision(d.id);
+              }}
+            >
+              <StatusIcon status={d.status} size={13} className="activity-glyph" />
+              <span className="links-row-text">
+                <span className="note-row-text">{d.title}</span>
+                {d.about.some((id) => byId.has(id)) && (
+                  <span className="note-row-owner">
+                    {d.about
+                      .map((id) => byId.get(id))
+                      .filter((e) => !!e)
+                      .map((e) => (
+                        <span key={e.id} className="note-row-owner-item">
+                          <KindIcon kind={e.kind} size={12} />
+                          <span>{e.name}</span>
+                        </span>
+                      ))}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

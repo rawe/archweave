@@ -6,8 +6,8 @@
  * The UI only ever sends plain patches: full lists, never the list helpers
  * (`addCodeRefs`, `setFields`, `updateSteps`, …), which stay a convenience for
  * agents. `PlainChangeSet` makes that a type-level guarantee on the commit path.
- * Diagram and document patches are the exception: they run through the same `applyDiagramPatch`
- * and `applyDocumentPatch` as on the server, so they are carried as they are.
+ * Diagram, document and decision patches are the exception: they run through the same `applyDiagramPatch`,
+ * `applyDocumentPatch` and `applyDecisionPatch` as on the server, so they are carried as they are.
  */
 import {
   Element,
@@ -22,6 +22,7 @@ import {
   type Model,
   type RelationPatch,
 } from '../../shared/model.ts';
+import { applyDecisionPatch, withoutRemoved } from '../../shared/decisions.ts';
 import { applyDiagramPatch, unlinkLost } from '../../shared/diagram/patch.ts';
 import { applyDocumentPatch } from '../../shared/docs/pages.ts';
 import { descendantsOf } from '../../shared/projection.ts';
@@ -153,6 +154,20 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
     model = { ...model, documents };
   }
 
+  if (cs.decisions?.length) {
+    const decisions = [...model.decisions];
+    for (const patch of cs.decisions) {
+      const at = patch.id ? decisions.findIndex((d) => d.id === patch.id) : -1;
+      if (at < 0 && !patch.title) continue;
+      const id = at >= 0 ? decisions[at]!.id : (patch.id ?? uniqueId(slugify(patch.title!), new Set(decisions.map((d) => d.id))));
+      const { decision } = applyDecisionPatch(decisions[at], patch, { id, actor: 'human', now: new Date(now).toISOString() });
+      if (!decision) continue;
+      if (at >= 0) decisions[at] = decision;
+      else decisions.push(decision);
+    }
+    model = { ...model, decisions };
+  }
+
   if (cs.remove?.documents?.length) {
     // As on the server: the children of a removed page move up to the nearest parent that stays.
     const gone = new Set(cs.remove.documents);
@@ -175,7 +190,7 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
   }
 
   const remove = cs.remove;
-  if (remove?.elements?.length || remove?.relations?.length || remove?.flows?.length || remove?.diagrams?.length) {
+  if (remove?.elements?.length || remove?.relations?.length || remove?.flows?.length || remove?.diagrams?.length || remove?.decisions?.length) {
     const goneElements = new Set<string>();
     for (const id of remove.elements ?? []) {
       goneElements.add(id);
@@ -183,6 +198,7 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
     }
     const goneRelations = new Set(remove.relations ?? []);
     const goneFlows = new Set(remove.flows ?? []);
+    const goneDecisions = new Set(remove.decisions ?? []);
     // As on the server: references to removed structures are dropped along with them.
     const keptData = (ids: string[]) => (ids.some((id) => goneElements.has(id)) ? ids.filter((id) => !goneElements.has(id)) : ids);
     model = {
@@ -205,6 +221,8 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
             : f,
         ),
       diagrams: remove.diagrams?.length ? model.diagrams.filter((d) => !remove.diagrams!.includes(d.id)) : model.diagrams,
+      // As on the server: decisions lose removed elements from `about` (moving to the nearest remaining parent when none is left) and a removed successor from `supersededBy`.
+      decisions: model.decisions.filter((d) => !goneDecisions.has(d.id)).map((d) => withoutRemoved(d, { decisions: goneDecisions, elements: goneElements }, model.elements)),
     };
     // As on the server: shapes that linked to something removed stay, with the name they showed before this change set.
     if (model.diagrams.some((d) => d.shapes.some((s) => s.link))) {
@@ -238,7 +256,17 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
 }
 
 export function isLayoutOnly(cs: PlainChangeSet): boolean {
-  return !!cs.layout && !cs.model && !cs.elements?.length && !cs.relations?.length && !cs.flows?.length && !cs.diagrams?.length && !cs.documents?.length && !cs.remove;
+  return (
+    !!cs.layout &&
+    !cs.model &&
+    !cs.elements?.length &&
+    !cs.relations?.length &&
+    !cs.flows?.length &&
+    !cs.diagrams?.length &&
+    !cs.documents?.length &&
+    !cs.decisions?.length &&
+    !cs.remove
+  );
 }
 
 /** The patched entry with the schema's defaults filled in, as the server stores it. */

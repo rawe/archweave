@@ -1,5 +1,7 @@
-import { type CodeRef, type Diagram, type Element, type ElementKind, type Flow, type Model, type ModelLink, normalizeCodePath, type Relation } from '../shared/model.ts';
+import { type CodeRef, type Decision, type Diagram, type Element, type ElementKind, type Flow, type Model, type ModelLink, normalizeCodePath, type Relation } from '../shared/model.ts';
+import { decisionsOn, decisionsWithin } from '../shared/decisions.ts';
 import { mentions } from '../shared/docs/pages.ts';
+import type { RefType } from '../shared/docs/refs.ts';
 import { ancestorsOf, indexById } from '../shared/projection.ts';
 
 /** How many underlying relation ids a merged thread lists. */
@@ -31,6 +33,11 @@ export function diagramEntry(diagram: Diagram): Record<string, unknown> {
   return pruned({ id: diagram.id, name: diagram.name, summary: diagram.summary, shapes: diagram.shapes.length });
 }
 
+/** A decision in a list: what it asks or settles and where it stands. */
+export function decisionEntry(decision: Decision): Record<string, unknown> {
+  return { id: decision.id, title: decision.title, status: decision.status };
+}
+
 export function compactRelation(relation: Relation): Record<string, unknown> {
   return pruned({
     id: relation.id,
@@ -49,11 +56,13 @@ export class ModelView {
   readonly byId: Map<string, Element>;
   readonly relationsById: Map<string, Relation>;
   readonly flowsById: Map<string, Flow>;
+  readonly decisionsById: Map<string, Decision>;
 
   constructor(readonly model: Model) {
     this.byId = indexById(model.elements);
     this.relationsById = indexById(model.relations);
     this.flowsById = indexById(model.flows);
+    this.decisionsById = indexById(model.decisions);
   }
 
   children(id: string | undefined): Element[] {
@@ -75,6 +84,9 @@ export class ModelView {
       .map((f) => ({ flow: f, steps: f.steps.flatMap((s, i) => (s.from === id || s.to === id || s.dataIds.includes(id) ? [i + 1] : [])) }))
       .filter((x) => x.steps.length)
       .map((x) => ({ id: x.flow.id, name: x.flow.name, steps: x.steps }));
+    const decisions = decisionsOn(this.model, id);
+    const listed = new Set(decisions.map((d) => d.decision.id));
+    const inside = decisionsWithin(this.model, id).filter((d) => !listed.has(d.id)).length;
     return pruned({
       ...pruned({ ...element }),
       parentChain: ancestorsOf(id, this.byId).map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
@@ -87,11 +99,29 @@ export class ModelView {
       referencedByFields: element.kind === 'data' ? this.fieldRefsTo(id) : undefined,
       diagrams: this.diagramsShowing({ type: 'element', id }),
       documents: this.documentsMentioning('element', id),
+      decisions: decisions.map(({ decision, on, projectWide }) => ({ ...decisionEntry(decision), ...(on ? { on } : {}), ...(projectWide ? { projectWide } : {}) })),
+      decisionsInside: inside || undefined,
+    });
+  }
+
+  /** One decision in full: the elements it is about, what it superseded and what superseded it, the documents that mention it. */
+  expandDecision(id: string): Record<string, unknown> | undefined {
+    const decision = this.decisionsById.get(id);
+    if (!decision) return undefined;
+    const titled = (d: Decision) => ({ id: d.id, title: d.title });
+    const successor = decision.supersededBy ? this.decisionsById.get(decision.supersededBy) : undefined;
+    return pruned({
+      type: 'decision',
+      ...pruned({ ...decision }),
+      about: decision.about.map((a) => this.ref(a)),
+      supersededBy: successor ? titled(successor) : decision.supersededBy,
+      supersedes: this.model.decisions.filter((d) => d.supersededBy === id).map(titled),
+      documents: this.documentsMentioning('decision', id),
     });
   }
 
   /** The documents that mention an item (inline links, embeds, block sources), with the blocks that do. */
-  documentsMentioning(type: 'element' | 'relation' | 'flow' | 'diagram' | 'doc', id: string): { id: string; name: string; blockIds: string[] }[] {
+  documentsMentioning(type: RefType, id: string): { id: string; name: string; blockIds: string[] }[] {
     return (mentions(this.model.documents).get(`${type}:${id}`) ?? []).map((m) => ({ id: m.docId, name: m.name, blockIds: m.blockIds }));
   }
 
@@ -269,8 +299,16 @@ export class ModelView {
         flows: this.model.flows.length,
         diagrams: this.model.diagrams.length,
         documents: this.model.documents.length,
+        decisions: this.decisionCounts(this.model.decisions),
       },
     });
+  }
+
+  /** How many of these decisions have each status; statuses without any are left out. */
+  decisionCounts(decisions: readonly Decision[]): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const d of decisions) counts[d.status] = (counts[d.status] ?? 0) + 1;
+    return counts;
   }
 
   /**
@@ -324,7 +362,7 @@ export class ModelView {
   /**
    * Elements whose name, id, tags, summary, field names, code paths, technology or description contain every
    * term, best first, and, unless `kinds` narrows the search to elements, diagrams whose name, id, summary or
-   * shape texts do (marked `type: 'diagram'`).
+   * shape texts do (marked `type: 'diagram'`), documents and decisions (title, id, outcome, context).
    */
   search(query: string, options: { kinds?: ElementKind[]; limit: number }): Record<string, unknown>[] {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -387,6 +425,18 @@ export class ModelView {
             ['text', doc.blocks.map((b) => b.md ?? b.embed?.caption ?? '').join('\n'), 2],
           ],
           () => ({ type: 'document', ...pruned({ id: doc.id, name: doc.name, summary: doc.summary, blocks: doc.blocks.length }) }),
+        );
+      }
+      for (const decision of this.model.decisions) {
+        consider(
+          decision.title,
+          [
+            ['title', decision.title, 10],
+            ['id', decision.id, 6],
+            ['outcome', decision.outcome, 3],
+            ['context', decision.context, 2],
+          ],
+          () => ({ type: 'decision', ...decisionEntry(decision) }),
         );
       }
     }
