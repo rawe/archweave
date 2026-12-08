@@ -164,7 +164,7 @@ export function decisionMarks(model: DecisionModel): Map<string, ElementDecision
   return out;
 }
 
-/** The tooltip of an element's decision mark: the counts in the words of the Decisions perspective and what a click does; no titles, so it stays short however many there are. */
+/** The tooltip of an element's decision mark: what it counts, the counts in the words of the Decisions perspective, what a click does; no titles, so it stays short however many there are. */
 export function marksTip(marks: ElementDecisionMarks): string {
   const { attention, decided } = marks;
   const counts = [
@@ -173,5 +173,5 @@ export function marksTip(marks: ElementDecisionMarks): string {
   ]
     .filter(Boolean)
     .join(' · ');
-  return `${counts} — including inside\nClick to list them`;
+  return `Decisions on this element and inside\n${counts}\nClick to list them`;
 }

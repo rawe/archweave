@@ -140,6 +140,7 @@ function ElementNodeImpl({ id, data, selected }: NodeProps<ElementNodeType>) {
         <button
           type="button"
           className="node-open nodrag"
+          title={`${childCount} ${childCount === 1 ? 'element' : 'elements'} inside\nClick to open`}
           onClick={(e) => {
             e.stopPropagation();
             data.onOpen?.(id);
