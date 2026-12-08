@@ -142,26 +142,11 @@ describe('decision marks on the structure canvas', () => {
     expect(decisionMarks(onlyHistory).size).toBe(0);
   });
 
-  it('names the counts in the words of the perspective and at most five titles with their status, open first', () => {
-    expect(marksTip(marks.get('api')!).split('\n')).toEqual([
-      '2 need attention (open or assumed) · 1 decided — including inside',
-      'Open: Retry failed payments?',
-      'Assumed: Round prices per line',
-      'Decided: REST over gRPC',
-    ]);
-    expect(marksTip(marks.get('pricing')!)).toBe('1 needs attention (open or assumed) — including inside\nAssumed: Round prices per line');
-    const [round, retry] = [decision('round'), decision('retry')];
-    const decided = Array.from({ length: 5 }, (_, i) => ({ ...decision('pg'), title: `D${i}` }));
-    expect(marksTip({ attention: [round, retry], decided }).split('\n')).toEqual([
-      '2 need attention (open or assumed) · 5 decided — including inside',
-      'Open: Retry failed payments?',
-      'Assumed: Round prices per line',
-      'Decided: D0',
-      'Decided: D1',
-      'Decided: D2',
-      'and 2 more',
-    ]);
-    expect(marksTip({ attention: [], decided: [decision('pg')] })).toBe('1 decided — including inside\nDecided: Use Postgres');
+  it('names only the counts, in the words of the perspective, however many there are', () => {
+    expect(marksTip(marks.get('api')!)).toBe('2 need attention (open or assumed) · 1 decided — including inside\nClick to list them');
+    expect(marksTip(marks.get('pricing')!)).toBe('1 needs attention (open or assumed) — including inside\nClick to list them');
+    const decided = Array.from({ length: 100 }, (_, i) => ({ ...decision('pg'), title: `D${i}` }));
+    expect(marksTip({ attention: [], decided })).toBe('100 decided — including inside\nClick to list them');
   });
 });
 

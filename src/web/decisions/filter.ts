@@ -2,7 +2,7 @@
  * What the Decisions perspective lists: the filters (status, element, text), the groups the list falls into,
  * and the per-element counts the structure canvas marks. Pure, so it is tested without a browser.
  */
-import { DECISION_STATUS_LABEL, DECISION_STATUS_MEANING, decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
+import { DECISION_STATUS_MEANING, decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
 import type { Decision, DecisionStatus, Model } from '../../shared/model.ts';
 import { indexById } from '../../shared/projection.ts';
 
@@ -164,10 +164,7 @@ export function decisionMarks(model: DecisionModel): Map<string, ElementDecision
   return out;
 }
 
-/**
- * The tooltip of an element's decision mark: the counts in the words of the Decisions perspective, then up to five
- * titles with their status, open first, then assumed, then decided.
- */
+/** The tooltip of an element's decision mark: the counts in the words of the Decisions perspective and what a click does; no titles, so it stays short however many there are. */
 export function marksTip(marks: ElementDecisionMarks): string {
   const { attention, decided } = marks;
   const counts = [
@@ -176,7 +173,5 @@ export function marksTip(marks: ElementDecisionMarks): string {
   ]
     .filter(Boolean)
     .join(' · ');
-  const all = [...attention.filter((d) => d.status === 'open'), ...attention.filter((d) => d.status !== 'open'), ...decided];
-  const titles = all.slice(0, 5).map((d) => `${DECISION_STATUS_LABEL[d.status]}: ${d.title}`);
-  return [`${counts} — including inside`, ...titles, ...(all.length > 5 ? [`and ${all.length - 5} more`] : [])].join('\n');
+  return `${counts} — including inside\nClick to list them`;
 }
