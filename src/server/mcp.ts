@@ -244,7 +244,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Decisions',
       description:
-        'Lists the recorded decisions: questions that came up and how they were settled, so they are not asked again. Each as {id, title, status, about: [{id, name}], outcome, supersededBy, author, decidedAt}, newest first; `counts` gives the matches per status before the `status` filter. Statuses: open (needs a decision), assumed (assumed to keep going, not confirmed), decided (settled and binding: follow it), superseded (replaced by `supersededBy`), dropped (no longer relevant, or the assumption was rejected). `about` narrows to the decisions about an element and, unless `includeInside` is false, about elements inside it; decisions about its ancestors bind it too, and get_element lists them. get_element with a decision id returns one with its context.',
+        'Lists the recorded decisions: questions that came up and how they were settled, so they are not asked again. Each as {id, title, status, about: [{id, name}], context, outcome, supersededBy, author, decidedAt}, newest first; `counts` gives the matches per status before the `status` filter. Statuses: open (needs a decision), assumed (assumed to keep going, not confirmed), decided (settled and binding: follow it), superseded (replaced by `supersededBy`), dropped (no longer relevant, or the assumption was rejected). `about` narrows to the decisions about an element and, unless `includeInside` is false, about elements inside it; decisions about its ancestors bind it too, and get_element lists them. get_element with a decision id adds the decisions it replaced and the documents that mention it.',
       inputSchema: {
         about: Id.optional().describe('Only decisions about this element. Omit for all decisions, including those about the whole project.'),
         includeInside: z.boolean().optional().describe('With `about`: also decisions about elements inside it. Default true.'),
@@ -683,6 +683,7 @@ function decisionListEntry(v: ModelView, d: Decision): Record<string, unknown> {
   return {
     ...decisionEntry(d),
     about: d.about.map((id) => ({ id, name: v.byId.get(id)?.name ?? id })),
+    ...(d.context ? { context: d.context } : {}),
     ...(d.outcome ? { outcome: d.outcome } : {}),
     ...(d.supersededBy ? { supersededBy: d.supersededBy } : {}),
     author: d.author,

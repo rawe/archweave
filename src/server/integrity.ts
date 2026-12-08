@@ -88,12 +88,18 @@ function decisionProblems(model: Model): string[] {
     if (decision.supersededBy !== undefined && !decisions.has(decision.supersededBy)) {
       problems.push(`decision \`${decision.id}\`: unknown decision \`${decision.supersededBy}\` in \`supersededBy\``);
     }
+    if (decision.supersededBy !== undefined && decision.status !== 'superseded') {
+      problems.push(`decision \`${decision.id}\`: \`supersededBy\` needs the status "superseded", not "${decision.status}"`);
+    }
   }
   const reported = new Set<string>();
+  // Chains already walked to their end; a walk that reaches one stops there.
+  const settled = new Set<string>();
   for (const decision of model.decisions) {
     const chain = [decision.id];
-    for (let next = decision.supersededBy; next && decisions.has(next); next = decisions.get(next)!.supersededBy) {
-      if (chain.includes(next)) {
+    const onChain = new Set(chain);
+    for (let next = decision.supersededBy; next && decisions.has(next) && !settled.has(next); next = decisions.get(next)!.supersededBy) {
+      if (onChain.has(next)) {
         const cycle = chain.slice(chain.indexOf(next));
         if (!cycle.some((id) => reported.has(id))) {
           cycle.forEach((id) => reported.add(id));
@@ -102,7 +108,9 @@ function decisionProblems(model: Model): string[] {
         break;
       }
       chain.push(next);
+      onChain.add(next);
     }
+    chain.forEach((id) => settled.add(id));
   }
   return problems;
 }

@@ -174,9 +174,15 @@ export function bootstrap(): () => void {
       navIndex: nav.index,
       navMax: nav.max,
     };
+    // A decision or element filter removed since this entry was made is dropped, and the entry's address with it.
+    const goneDecision = !!patch.decisionId && !s.model.decisions.some((d) => d.id === patch.decisionId);
+    const goneAbout = !!patch.decisionAbout && !s.model.elements.some((e) => e.id === patch.decisionAbout);
+    if (goneDecision) patch.decisionId = undefined;
+    if (goneAbout) patch.decisionAbout = undefined;
     // What this sets is the entry just shown: it must not count as a new view.
     lastHash = hashOf({ ...s, ...patch } as State);
     setState(patch);
+    if (goneDecision || goneAbout) nav.replace(navSelection(getState()), lastHash);
   };
   window.addEventListener('popstate', onPop);
 

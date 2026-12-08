@@ -41,15 +41,17 @@ export function DecisionsView() {
       }),
     [],
   );
-  // A decision selected from the address or by Back is listed too: the filters widen just enough to show it.
+  // A decision selected from the address or by Back, or one whose status just changed, stays listed: the filters
+  // widen just enough to show it.
   const selectedId = selected?.id;
+  const selectedStatus = selected?.status;
   useEffect(() => {
     const s = useStore.getState();
     const decision = s.model.decisions.find((d) => d.id === selectedId);
     if (!decision) return;
     const filter = revealIn({ status: s.decisionStatus, about: s.decisionAbout, query: s.decisionQuery }, decision, s.model);
     setState({ decisionStatus: filter.status, decisionAbout: filter.about, decisionQuery: filter.query });
-  }, [selectedId]);
+  }, [selectedId, selectedStatus]);
   // A selected decision of the history is shown, not folded away.
   const selectedInHistory = !!selected && groups.history.some((d) => d.id === selected.id);
   useEffect(() => {

@@ -155,6 +155,12 @@ describe('decisions in the store', () => {
     expect(() => load([{ id: 'd', title: 'D', ...base }, { id: 'd', title: 'E', ...base }])).toThrow(/duplicate decision id `d`/);
     expect(() =>
       load([
+        { id: 'a', title: 'A', status: 'decided', supersededBy: 'b', ...base },
+        { id: 'b', title: 'B', ...base },
+      ]),
+    ).toThrow(/decision `a`: `supersededBy` needs the status "superseded", not "decided"/);
+    expect(() =>
+      load([
         { id: 'a', title: 'A', status: 'superseded', supersededBy: 'b', ...base },
         { id: 'b', title: 'B', status: 'superseded', supersededBy: 'a', ...base },
       ]),

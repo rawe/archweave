@@ -496,7 +496,7 @@ describe('decisions', () => {
     const all = await call('list_decisions');
     expect(ids(all.decisions)).toEqual(['api-style', 'retries', 'sqlite', 'english', 'mysql']);
     expect(all.counts).toEqual({ decided: 2, superseded: 1, assumed: 1, open: 1 });
-    expect(all.decisions[2]).toEqual({ id: 'sqlite', title: 'Store orders in SQLite', status: 'decided', about: [{ id: 'db', name: 'Orders DB' }], outcome: 'SQLite: one file.', author: 'human', decidedAt: '2026-12-02T09:00:00Z' });
+    expect(all.decisions[2]).toEqual({ id: 'sqlite', title: 'Store orders in SQLite', status: 'decided', about: [{ id: 'db', name: 'Orders DB' }], context: 'Postgres or SQLite.', outcome: 'SQLite: one file.', author: 'human', decidedAt: '2026-12-02T09:00:00Z' });
     expect(ids((await call('list_decisions', { about: 'api' })).decisions)).toEqual(['api-style', 'retries']);
     expect(ids((await call('list_decisions', { about: 'api', includeInside: false })).decisions)).toEqual(['api-style']);
     const active = await call('list_decisions', { status: ['open', 'assumed'] });
