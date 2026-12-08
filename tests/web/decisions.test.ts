@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
 import { decisionsHash, parseDecisionsAddress } from '../../src/web/decisions/address.ts';
-import { decisionMarks, DEFAULT_STATUS_CHIPS, filterDecisions, groupDecisions, inListOrder, marksTip, revealIn, type DecisionFilter } from '../../src/web/decisions/filter.ts';
+import {
+  attentionCount,
+  decisionMarks,
+  DEFAULT_STATUS_CHIPS,
+  filterDecisions,
+  groupDecisions,
+  inListOrder,
+  isAttentionOnly,
+  marksTip,
+  revealIn,
+  toggleAttention,
+  toggleChip,
+  type DecisionFilter,
+} from '../../src/web/decisions/filter.ts';
 
 const model = Model.parse({
   elements: [
@@ -71,6 +84,30 @@ describe('the decisions list', () => {
     expect(ids(inListOrder(groups))).toEqual(['license', 'retry', 'round', 'pg', 'rest', 'gone', 'old']);
   });
 
+  it('counts what needs attention, open and assumed, under the element and text filters', () => {
+    expect(attentionCount(filterDecisions(model, standard).counts)).toBe(3);
+    expect(attentionCount(filterDecisions(model, { ...standard, statuses: ['history'] }).counts)).toBe(3);
+    expect(attentionCount(filterDecisions(model, { ...standard, about: 'pricing' }).counts)).toBe(1);
+    expect(attentionCount(filterDecisions(model, { ...standard, query: 'postgres' }).counts)).toBe(0);
+  });
+
+  it('shows only what needs attention from the group label, and the default again on a second click', () => {
+    expect(toggleAttention(DEFAULT_STATUS_CHIPS)).toEqual(['open', 'assumed']);
+    expect(toggleAttention(['open'])).toEqual(['open', 'assumed']);
+    expect(toggleAttention(['decided', 'history'])).toEqual(['open', 'assumed']);
+    expect(toggleAttention(['open', 'assumed', 'history'])).toEqual(['open', 'assumed']);
+    expect(toggleAttention(['assumed', 'open'])).toEqual(['open', 'assumed', 'decided']);
+    expect(isAttentionOnly(['assumed', 'open'])).toBe(true);
+    expect(isAttentionOnly(['open'])).toBe(false);
+    expect(isAttentionOnly(DEFAULT_STATUS_CHIPS)).toBe(false);
+  });
+
+  it('toggles one chip and keeps the bar order', () => {
+    expect(toggleChip(['open', 'assumed'], 'assumed')).toEqual(['open']);
+    expect(toggleChip(['decided'], 'open')).toEqual(['open', 'decided']);
+    expect(toggleChip(['open', 'decided'], 'history')).toEqual(['open', 'decided', 'history']);
+  });
+
   it('widens the filters just enough to list a decision opened from elsewhere', () => {
     const filter: DecisionFilter = { statuses: ['decided'], about: 'db', query: '' };
     expect(revealIn(filter, decision('pg'), model)).toBe(filter);
@@ -105,10 +142,26 @@ describe('decision marks on the structure canvas', () => {
     expect(decisionMarks(onlyHistory).size).toBe(0);
   });
 
-  it('names the counts and at most five titles in the tooltip', () => {
-    expect(marksTip(marks.get('api')!)).toBe('2 need attention, 1 decided\n• Retry failed payments?\n• Round prices per line\n• REST over gRPC');
-    const many = { attention: [], decided: Array.from({ length: 7 }, (_, i) => ({ ...model.decisions[0]!, title: `D${i}` })) };
-    expect(marksTip(many).split('\n')).toEqual(['7 decided', '• D0', '• D1', '• D2', '• D3', '• D4', 'and 2 more']);
+  it('names the counts in the words of the perspective and at most five titles with their status, open first', () => {
+    expect(marksTip(marks.get('api')!).split('\n')).toEqual([
+      '2 need attention (open or assumed) · 1 decided — including inside',
+      'Open: Retry failed payments?',
+      'Assumed: Round prices per line',
+      'Decided: REST over gRPC',
+    ]);
+    expect(marksTip(marks.get('pricing')!)).toBe('1 needs attention (open or assumed) — including inside\nAssumed: Round prices per line');
+    const [round, retry] = [decision('round'), decision('retry')];
+    const decided = Array.from({ length: 5 }, (_, i) => ({ ...decision('pg'), title: `D${i}` }));
+    expect(marksTip({ attention: [round, retry], decided }).split('\n')).toEqual([
+      '2 need attention (open or assumed) · 5 decided — including inside',
+      'Open: Retry failed payments?',
+      'Assumed: Round prices per line',
+      'Decided: D0',
+      'Decided: D1',
+      'Decided: D2',
+      'and 2 more',
+    ]);
+    expect(marksTip({ attention: [], decided: [decision('pg')] })).toBe('1 decided — including inside\nDecided: Use Postgres');
   });
 });
 

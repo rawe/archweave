@@ -1,7 +1,7 @@
 /**
  * The Decisions perspective: what has been asked, assumed and decided about the architecture, in one calm reading
  * column. Filters on top (status chips, then the element and the text), then the list grouped by the same words
- * as the chips: open, assumed, decided, history.
+ * as the chips: needs attention (open, assumed), decided, history.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Download, Plus, X } from 'lucide-react';
@@ -17,7 +17,19 @@ import { decisionFilterOf, decisionFilterState, openDecision, setState, useStore
 import { createDecision, exportDecisions, type DraftKind } from './actions.ts';
 import { DecisionDraft } from './DecisionDraft.tsx';
 import { DecisionRow } from './DecisionRow.tsx';
-import { filterDecisions, groupDecisions, inListOrder, revealIn, STATUS_CHIPS, type FilteredDecisions, type StatusChip } from './filter.ts';
+import {
+  ATTENTION_CHIPS,
+  attentionCount,
+  filterDecisions,
+  groupDecisions,
+  inListOrder,
+  isAttentionOnly,
+  revealIn,
+  STATUS_CHIPS,
+  toggleAttention,
+  toggleChip,
+  type FilteredDecisions,
+} from './filter.ts';
 import { STATUS_ICON, StatusIcon } from './glyph.tsx';
 
 export function DecisionsView() {
@@ -89,7 +101,15 @@ export function DecisionsView() {
             <>
               <Filters filtered={filtered} aboutEl={aboutEl} index={index} onNew={setDraft} list={inListOrder(groups)} />
               {draftRow}
-              {STATUS_CHIPS.map((c) => (
+              {(groups.open.length > 0 || groups.assumed.length > 0) && (
+                <section className="dec-group" aria-label="Needs attention">
+                  <h2 className="section-label dec-group-label">Needs attention</h2>
+                  {STATUS_CHIPS.filter((c) => ATTENTION_CHIPS.includes(c.id)).map((c) => (
+                    <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} sub />
+                  ))}
+                </section>
+              )}
+              {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map((c) => (
                 <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} />
               ))}
               {!filtered.list.length && !draft && <p className="dec-none">No decisions match these filters.</p>}
@@ -101,11 +121,15 @@ export function DecisionsView() {
   );
 }
 
-function Group({ label, decisions, index, marked }: { label: string; decisions: Decision[]; index: ModelIndex; marked?: string }) {
+const ATTENTION_TIP = 'Open and assumed: what still needs a human decision. Click to show only these.';
+
+/** One status group of the list; `sub` inside "Needs attention", with a quieter heading. */
+function Group({ label, decisions, index, marked, sub }: { label: string; decisions: Decision[]; index: ModelIndex; marked?: string; sub?: boolean }) {
   if (!decisions.length) return null;
+  const Heading = sub ? 'h3' : 'h2';
   return (
-    <section className="dec-group">
-      <h2 className="section-label dec-group-label">{label}</h2>
+    <section className={cx('dec-group', sub && 'is-sub')}>
+      <Heading className={cx('section-label dec-group-label', sub && 'is-sub')}>{label}</Heading>
       <ul className="dec-list">
         {decisions.map((d) => (
           <DecisionRow key={d.id} decision={d} index={index} marked={marked} />
@@ -139,25 +163,45 @@ function Filters({
     () => [...index.byId.values()].map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index) || undefined, icon: <KindIcon kind={e.kind} size={13} /> })),
     [index],
   );
-  const toggle = (chip: StatusChip) =>
-    setState({ decisionStatuses: statuses.includes(chip) ? statuses.filter((c) => c !== chip) : STATUS_CHIPS.map((c) => c.id).filter((c) => c === chip || statuses.includes(c)) });
+  const chip = (c: (typeof STATUS_CHIPS)[number]) => {
+    const on = statuses.includes(c.id);
+    const count = filtered.counts[c.id];
+    return (
+      <Tip key={c.id} label={c.meaning}>
+        <button
+          type="button"
+          className={cx('dec-chip', on && 'is-on', !count && 'is-empty')}
+          aria-pressed={on}
+          onClick={() => setState({ decisionStatuses: toggleChip(statuses, c.id) })}
+        >
+          <StatusIcon status={c.glyph} />
+          {c.label}
+          <span className="dec-count">{count}</span>
+        </button>
+      </Tip>
+    );
+  };
+  const attention = attentionCount(filtered.counts);
+  const solo = isAttentionOnly(statuses);
   return (
     <div className="dec-filters">
       <div className="dec-filter-row">
         <div className="dec-chips" role="group" aria-label="Statuses">
-          {STATUS_CHIPS.map((c) => {
-            const on = statuses.includes(c.id);
-            const count = filtered.counts[c.id];
-            return (
-              <Tip key={c.id} label={c.meaning}>
-                <button type="button" className={cx('dec-chip', on && 'is-on', !count && 'is-empty')} aria-pressed={on} onClick={() => toggle(c.id)}>
-                  <StatusIcon status={c.glyph} />
-                  {c.label}
-                  <span className="dec-count">{count}</span>
-                </button>
-              </Tip>
-            );
-          })}
+          <div className="dec-attention" role="group" aria-label="Needs attention">
+            <Tip label={ATTENTION_TIP}>
+              <button
+                type="button"
+                className={cx('dec-attention-label', solo && 'is-on', !attention && 'is-empty')}
+                aria-pressed={solo}
+                onClick={() => setState({ decisionStatuses: toggleAttention(statuses) })}
+              >
+                Needs attention
+                <span className="dec-count">{attention}</span>
+              </button>
+            </Tip>
+            {STATUS_CHIPS.filter((c) => ATTENTION_CHIPS.includes(c.id)).map(chip)}
+          </div>
+          {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map(chip)}
         </div>
         <span className="dec-actions">
           <button ref={newRef} type="button" className="btn btn-small" aria-haspopup="menu" onClick={() => setMenu(true)}>

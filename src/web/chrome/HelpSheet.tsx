@@ -82,8 +82,8 @@ export function HelpSheet() {
             </p>
             <p>
               Decisions keep the questions that came up and how they were settled, at the elements they are about, so nobody asks twice.
-              The agent records what it needs you to decide and what it assumed to keep going; you confirm, change or drop it. Nodes show
-              what is open and decided inside them.
+              The agent records what it needs you to decide and what it assumed to keep going; you confirm, change or drop it. Open and
+              assumed together need attention; nodes show how many do, and how many are decided, inside them too.
             </p>
             <p>
               Diagrams are drawings beside the model, made to explain one idea to people. A shape can stand for an element, flow or diagram

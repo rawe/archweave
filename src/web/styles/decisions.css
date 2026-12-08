@@ -135,6 +135,61 @@
   color: var(--ink-2);
 }
 
+/* Needs attention: Open and Assumed in one quiet frame, as tall as a chip, led by the group's word and count.
+   The word is a button (only these, or back to the default); the frame tightens while it shows exactly the group. */
+.dec-attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  transition: border-color 120ms var(--ease);
+}
+
+.dec-attention:has(.dec-attention-label.is-on) {
+  border-color: var(--line-strong);
+}
+
+.dec-attention .dec-chip {
+  height: 24px;
+  padding: 0 8px 0 7px;
+  border-radius: 6px;
+  border-color: transparent;
+}
+
+.dec-attention .dec-chip:hover {
+  border-color: var(--line);
+}
+
+.dec-attention-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  margin-right: 3px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dec-attention-label:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.dec-attention-label.is-on {
+  color: var(--ink);
+}
+
+.dec-attention-label.is-empty .dec-count {
+  opacity: 0.6;
+}
+
 /* This element | Including inside, as tall as the other controls of its row. */
 .dec-scope .mini-seg-btn {
   display: inline-flex;
@@ -224,6 +279,21 @@
 
 .dec-group-label {
   padding: 0 10px 4px;
+}
+
+/* Open and Assumed inside "Needs attention": a quieter heading, the rows at the same indent. */
+.dec-group.is-sub {
+  margin-top: 6px;
+}
+
+.dec-group.is-sub + .dec-group.is-sub {
+  margin-top: 12px;
+}
+
+.dec-group-label.is-sub {
+  padding: 0 10px 2px;
+  color: var(--ink-3);
+  font-weight: 400;
 }
 
 .dec-list {

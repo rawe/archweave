@@ -110,7 +110,7 @@ export function ActivityPopover({ anchor }: { anchor: RefObject<HTMLElement | nu
         </div>
       )}
       <CodeLinksCheck />
-      <NeedsDecision />
+      <NeedsAttention />
       <OpenNotes />
       {entries.length > 0 ? (
         <ol className="activity-list">
@@ -190,15 +190,17 @@ function CodeLinksCheck() {
 }
 
 /** Open and assumed decisions across the model, newest first, each opening the decision. Absent when there are none. */
-function NeedsDecision() {
+function NeedsAttention() {
   const model = useStore((s) => s.model);
   const waiting = model.decisions.filter((d) => NEEDS_ATTENTION.includes(d.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (!waiting.length) return null;
   const byId = new Map(model.elements.map((e) => [e.id, e]));
   return (
-    <section className="links-check" aria-label="Needs a decision">
+    <section className="links-check" aria-label="Decisions that need attention">
       <div className="links-head">
-        <span className="links-title">Needs a decision</span>
+        <span className="links-title">
+          {plural(waiting.length, 'decision')} {waiting.length === 1 ? 'needs' : 'need'} attention
+        </span>
       </div>
       <ul>
         {waiting.map((d) => (

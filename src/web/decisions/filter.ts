@@ -2,7 +2,7 @@
  * What the Decisions perspective lists: the filters (status, element, text), the groups the list falls into,
  * and the per-element counts the structure canvas marks. Pure, so it is tested without a browser.
  */
-import { DECISION_STATUS_MEANING, decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
+import { DECISION_STATUS_LABEL, DECISION_STATUS_MEANING, decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
 import type { Decision, DecisionStatus, Model } from '../../shared/model.ts';
 import { indexById } from '../../shared/projection.ts';
 
@@ -20,6 +20,27 @@ export const STATUS_CHIPS: { id: StatusChip; label: string; glyph: DecisionStatu
 export const DEFAULT_STATUS_CHIPS: readonly StatusChip[] = ['open', 'assumed', 'decided'];
 
 export const chipOf = (status: DecisionStatus): StatusChip => STATUS_CHIPS.find((c) => c.statuses.includes(status))!.id;
+
+/** The chips of what needs attention (open and assumed): one framed group in the filter bar and one section in the list. */
+export const ATTENTION_CHIPS: readonly StatusChip[] = ['open', 'assumed'];
+
+const sameChips = (a: readonly StatusChip[], b: readonly StatusChip[]) => a.length === b.length && a.every((c) => b.includes(c));
+
+/** Whether the chips show exactly what needs attention, nothing more. */
+export const isAttentionOnly = (statuses: readonly StatusChip[]) => sameChips(statuses, ATTENTION_CHIPS);
+
+/** One chip on or off; the chips stay in their bar order. */
+export function toggleChip(statuses: readonly StatusChip[], chip: StatusChip): StatusChip[] {
+  return statuses.includes(chip) ? statuses.filter((c) => c !== chip) : STATUS_CHIPS.map((c) => c.id).filter((c) => c === chip || statuses.includes(c));
+}
+
+/** The "Needs attention" label: shows only what needs attention, or, when it already does, the default chips again. */
+export function toggleAttention(statuses: readonly StatusChip[]): StatusChip[] {
+  return [...(isAttentionOnly(statuses) ? DEFAULT_STATUS_CHIPS : ATTENTION_CHIPS)];
+}
+
+/** How many decisions need attention under the element and text filters. */
+export const attentionCount = (counts: Record<StatusChip, number>) => ATTENTION_CHIPS.reduce((n, c) => n + counts[c], 0);
 
 export interface DecisionFilter {
   /** The status chips that are on; their decisions are listed. */
@@ -143,13 +164,19 @@ export function decisionMarks(model: DecisionModel): Map<string, ElementDecision
   return out;
 }
 
-/** The tooltip of an element's decision mark: the counts, then up to five titles, those that need attention first. */
+/**
+ * The tooltip of an element's decision mark: the counts in the words of the Decisions perspective, then up to five
+ * titles with their status, open first, then assumed, then decided.
+ */
 export function marksTip(marks: ElementDecisionMarks): string {
   const { attention, decided } = marks;
-  const counts = [attention.length ? `${attention.length} ${attention.length === 1 ? 'needs' : 'need'} attention` : '', decided.length ? `${decided.length} decided` : '']
+  const counts = [
+    attention.length ? `${attention.length} ${attention.length === 1 ? 'needs' : 'need'} attention (open or assumed)` : '',
+    decided.length ? `${decided.length} decided` : '',
+  ]
     .filter(Boolean)
-    .join(', ');
-  const all = [...attention, ...decided];
-  const titles = all.slice(0, 5).map((d) => `• ${d.title}`);
-  return [counts, ...titles, ...(all.length > 5 ? [`and ${all.length - 5} more`] : [])].join('\n');
+    .join(' · ');
+  const all = [...attention.filter((d) => d.status === 'open'), ...attention.filter((d) => d.status !== 'open'), ...decided];
+  const titles = all.slice(0, 5).map((d) => `${DECISION_STATUS_LABEL[d.status]}: ${d.title}`);
+  return [`${counts} — including inside`, ...titles, ...(all.length > 5 ? [`and ${all.length - 5} more`] : [])].join('\n');
 }
