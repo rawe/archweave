@@ -37,6 +37,7 @@ import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { ElementNode, type ElementNodeData, type ElementNodeType, type NodeDecisions } from './ElementNode.tsx';
 import { decisionMarks, marksTip } from '../decisions/filter.ts';
 import { createDecisionFromCanvas, type DraftKind } from '../decisions/actions.ts';
+import { STATUS_ICON } from '../decisions/glyph.tsx';
 import { ThreadEdge, type ThreadEdgeType } from './ThreadEdge.tsx';
 import { Composer, type ComposerKind } from './Composer.tsx';
 import { useAutoPlace } from './useAutoPlace.ts';
@@ -514,13 +515,13 @@ export function StructureCanvas() {
   }, [layoutNodes, layoutEdges, key, rf, reduced]);
 
   const openComposer = useCallback(
-    (screen?: { x: number; y: number }, kind?: DraftKind) => {
+    (screen?: { x: number; y: number }, kind?: DraftKind, about?: string) => {
       const box = wrapper.current?.getBoundingClientRect();
       if (!box) return;
       const at = screen ?? pointer.current ?? { x: box.left + box.width / 2 - 120, y: box.top + box.height / 2 - 20 };
       // A question or decision is about the one selected element, else the scope, else the whole project.
       const { selection, scopeId: scope } = getState();
-      const target = selection.elementIds.length === 1 ? selection.elementIds[0] : scope;
+      const target = about ?? (selection.elementIds.length === 1 ? selection.elementIds[0] : scope);
       setComposer({ screen: { x: at.x - box.left, y: at.y - box.top }, flow: rf.screenToFlowPosition(at), kind, target });
     },
     [rf],
@@ -615,7 +616,7 @@ export function StructureCanvas() {
     { label: 'Fit to screen', icon: Maximize, keys: '⇧ 1', onSelect: () => void rf.fitView(fitOptions({ duration: reduced ? 0 : 300 })) },
   ];
 
-  const nodeMenu = (node: ElementNodeType): (MenuItem | 'sep')[] => {
+  const nodeMenu = (node: ElementNodeType, at: { x: number; y: number }): (MenuItem | 'sep')[] => {
     const el = node.data.element;
     const items: (MenuItem | 'sep')[] = [];
     if (node.data.role === 'inside') items.push({ label: 'Open', icon: ArrowUpRight, keys: '↵', onSelect: () => openElement(el.id) });
@@ -623,6 +624,9 @@ export function StructureCanvas() {
     items.push(
       { label: 'Copy id', icon: Copy, onSelect: () => void copyText(el.id).then(() => toast({ tone: 'info', text: `Copied ${el.id}` })) },
       { label: 'Draw as diagram', icon: PenTool, onSelect: () => drawAsDiagram(getState().selection.elementIds) },
+      'sep',
+      { label: 'Add question', icon: STATUS_ICON.open, onSelect: () => openComposer(at, 'question', el.id) },
+      { label: 'Add decision', icon: STATUS_ICON.decided, onSelect: () => openComposer(at, 'decision', el.id) },
       'sep',
       { label: 'Delete', icon: Trash, keys: '⌫', danger: true, onSelect: () => void deleteSelection() },
     );
@@ -655,7 +659,7 @@ export function StructureCanvas() {
         onNodeContextMenu={(e, node) => {
           e.preventDefault();
           if (!getState().selection.elementIds.includes(node.id)) setState({ selection: { elementIds: [node.id], relationIds: [] } });
-          setMenu({ at: { x: e.clientX, y: e.clientY }, items: nodeMenu(node) });
+          setMenu({ at: { x: e.clientX, y: e.clientY }, items: nodeMenu(node, { x: e.clientX, y: e.clientY }) });
         }}
         onPaneContextMenu={(e) => {
           e.preventDefault();

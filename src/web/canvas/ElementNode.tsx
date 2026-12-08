@@ -103,32 +103,6 @@ function ElementNodeImpl({ id, data, selected }: NodeProps<ElementNodeType>) {
           </span>
         )}
         {data.stale && <span className="node-mark node-stale" title="A code link no longer matches the code" />}
-        {data.decisions && (
-          <button
-            type="button"
-            className="node-mark node-decisions nodrag"
-            title={data.decisions.tip}
-            aria-label={`Decisions about ${el.name}`}
-            tabIndex={-1}
-            onClick={(e) => {
-              e.stopPropagation();
-              openDecisionsAbout(id);
-            }}
-          >
-            {data.decisions.attention > 0 && (
-              <span className="node-dec">
-                <StatusIcon status="open" size={10} />
-                {data.decisions.attention}
-              </span>
-            )}
-            {data.decisions.decided > 0 && (
-              <span className="node-dec">
-                <StatusIcon status="decided" size={10} />
-                {data.decisions.decided}
-              </span>
-            )}
-          </button>
-        )}
         {data.unseen ? (
           <span className="node-unseen" title="Changed by the agent" />
         ) : (
@@ -136,6 +110,32 @@ function ElementNodeImpl({ id, data, selected }: NodeProps<ElementNodeType>) {
         )}
       </div>
       {el.summary && <div className="node-summary">{el.summary}</div>}
+      {data.decisions && (
+        <button
+          type="button"
+          className="node-decisions nodrag"
+          title={data.decisions.tip}
+          aria-label={`Decisions about ${el.name}`}
+          tabIndex={-1}
+          onClick={(e) => {
+            e.stopPropagation();
+            openDecisionsAbout(id);
+          }}
+        >
+          {data.decisions.attention > 0 && (
+            <span className="node-dec is-attention">
+              <StatusIcon status="open" size={12} />
+              {data.decisions.attention}
+            </span>
+          )}
+          {data.decisions.decided > 0 && (
+            <span className="node-dec">
+              <StatusIcon status="decided" size={12} />
+              {data.decisions.decided}
+            </span>
+          )}
+        </button>
+      )}
       {childCount > 0 && (
         <button
           type="button"
