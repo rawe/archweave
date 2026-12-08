@@ -323,6 +323,12 @@
           "type": "integer ≥ 0",
           "optional": true,
           "description": "Revision the change set was built from; at another revision nothing is applied (409 over REST, a tool error over MCP). Ignored by layout-only change sets"
+        },
+        {
+          "name": "decisions",
+          "type": "DecisionPatch[]",
+          "optional": true,
+          "ref": "decision-patch"
         }
       ],
       "example": "{\n  \"summary\": \"Added Billing\",\n  \"elements\": [{ \"id\": \"billing\", \"kind\": \"service\", \"name\": \"Billing\", \"status\": \"planned\" }],\n  \"relations\": [{ \"from\": \"checkout\", \"to\": \"billing\", \"kind\": \"calls\", \"label\": \"charges card\" }]\n}"
@@ -663,6 +669,135 @@
         {
           "path": "src/web/data/focusLayout.ts",
           "note": "Deterministic focus layout: referenced right, referencing left, users around"
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "kind": "data",
+      "name": "Decision",
+      "summary": "A question that came up and how it was settled, attached to the elements it concerns.",
+      "parentId": "shared-contract",
+      "codeRefs": [
+        {
+          "path": "src/shared/model.ts",
+          "symbol": "Decision",
+          "startLine": 276,
+          "digest": "9BEpkxVzpMDW"
+        }
+      ],
+      "format": "typescript (zod)",
+      "fields": [
+        {
+          "name": "id",
+          "type": "Id"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "The question or the decision, one line."
+        },
+        {
+          "name": "status",
+          "type": "'open' | 'assumed' | 'decided' | 'superseded' | 'dropped'",
+          "description": "Open and assumed together need attention."
+        },
+        {
+          "name": "about",
+          "type": "Id[]",
+          "description": "The elements it is about; empty: the whole project."
+        },
+        {
+          "name": "context",
+          "type": "markdown",
+          "description": "Why it came up, the options."
+        },
+        {
+          "name": "outcome",
+          "type": "markdown",
+          "description": "What was decided or assumed, and why."
+        },
+        {
+          "name": "supersededBy",
+          "type": "Id",
+          "optional": true,
+          "description": "The decision that replaced it; only with status superseded."
+        },
+        {
+          "name": "author",
+          "type": "'human' | 'agent'"
+        },
+        {
+          "name": "createdAt",
+          "type": "ISO timestamp"
+        },
+        {
+          "name": "decidedAt",
+          "type": "ISO timestamp",
+          "optional": true,
+          "description": "Set when the status becomes decided."
+        }
+      ]
+    },
+    {
+      "id": "decision-patch",
+      "kind": "data",
+      "name": "DecisionPatch",
+      "summary": "A decision upsert in a change set, with addAbout and removeAbout helpers.",
+      "parentId": "shared-contract",
+      "codeRefs": [
+        {
+          "path": "src/shared/model.ts",
+          "symbol": "DecisionPatch",
+          "startLine": 556,
+          "digest": "Ah1d7iTBUeSc"
+        }
+      ],
+      "format": "typescript (zod)"
+    },
+    {
+      "id": "decision-rules",
+      "kind": "module",
+      "name": "Decision rules",
+      "summary": "Applies decision patches and answers which decisions concern an element, the same in server and browser.",
+      "description": "One module for both sides, so the optimistic update in the browser matches the server.\n\n- **Patch:** upsert by id, `about` replaced then `removeAbout` then `addAbout`; `supersededBy` sets the status to superseded; `decidedAt` is set when a decision becomes decided.\n- **Removal:** removing an element takes it out of every `about`. A decision that loses every element moves to the nearest remaining parent, so it stays local; only one about top-level elements becomes project-wide.\n- **Two directions:** looking down, `decisionsWithin` gives the decisions about an element and everything inside it (the node pill, the Decisions filter \"Including inside\"). Looking up, `decisionsOn` gives what binds an element: its own, those about its ancestors and the project-wide ones (`get_element` for the agent).\n- **Status words:** labels and one-line meanings for the five statuses; open and assumed together are \"Needs attention\".\n- **Log:** `decisionsMarkdown` renders a decision log for export.",
+      "parentId": "shared-contract",
+      "technology": "TypeScript",
+      "codeRefs": [
+        {
+          "path": "src/shared/decisions.ts",
+          "symbol": "applyDecisionPatch",
+          "startLine": 56,
+          "digest": "cqW15MB18Iua"
+        },
+        {
+          "path": "src/shared/decisions.ts",
+          "symbol": "decisionsOn",
+          "startLine": 146,
+          "digest": "mVQ7fbqTumIL"
+        }
+      ]
+    },
+    {
+      "id": "decisions-perspective",
+      "kind": "component",
+      "name": "Decisions perspective",
+      "summary": "Lists the decisions with status and element filters and edits them in an inspector.",
+      "description": "The second tab. Status chips in the same words as the rows (Open and Assumed framed as Needs attention, Decided, History), an element filter with \"This element | Including inside\", a text filter and a Markdown export of the list. The filters live in the address, so links from the node pill, the inspector, the palette, activity and documents land on the right list. The same folder holds the node pill counts and the element inspector's Decisions section.",
+      "parentId": "web-ui",
+      "technology": "React 19",
+      "codeRefs": [
+        {
+          "path": "src/web/decisions/DecisionsView.tsx",
+          "symbol": "DecisionsView",
+          "startLine": 35,
+          "digest": "9gnqM9e0k9di"
+        },
+        {
+          "path": "src/web/decisions/filter.ts",
+          "symbol": "filterDecisions",
+          "startLine": 82,
+          "digest": "DIxbPwdByTys"
         }
       ]
     },
@@ -1656,6 +1791,13 @@
           "symbol": "createMcpServer",
           "startLine": 72,
           "digest": "iqXgpBwW9ATT"
+        },
+        {
+          "path": "src/server/mcp.ts",
+          "startLine": 243,
+          "endLine": 243,
+          "note": "list_decisions: the decisions about an element and inside it, by status and text",
+          "digest": "KKYaMXf6Wa8R"
         }
       ]
     },
@@ -1716,6 +1858,11 @@
           "name": "flows",
           "type": "Flow[]",
           "ref": "flow"
+        },
+        {
+          "name": "decisions",
+          "type": "Decision[]",
+          "ref": "decision"
         }
       ]
     },
@@ -2662,6 +2809,12 @@
       ]
     },
     {
+      "id": "change-engine-uses-decision-rules",
+      "from": "change-engine",
+      "to": "decision-rules",
+      "label": "applies decision patches and removals"
+    },
+    {
       "id": "change-engine-uses-model-schema",
       "from": "change-engine",
       "to": "model-schema",
@@ -2776,6 +2929,18 @@
       "label": "reads data structures, selects focus"
     },
     {
+      "id": "decisions-perspective-uses-client-state",
+      "from": "decisions-perspective",
+      "to": "client-state",
+      "label": "reads decisions, commits patches"
+    },
+    {
+      "id": "decisions-perspective-uses-decision-rules",
+      "from": "decisions-perspective",
+      "to": "decision-rules",
+      "label": "status words and lookups"
+    },
+    {
       "id": "developer-calls-health-check",
       "from": "developer",
       "to": "health-check",
@@ -2819,6 +2984,12 @@
       "to": "export-request",
       "kind": "consumes",
       "label": "renders what was asked"
+    },
+    {
+      "id": "exporter-uses-decision-rules",
+      "from": "exporter",
+      "to": "decision-rules",
+      "label": "writes the decision log"
     },
     {
       "id": "exporter-uses-structure-projection",
@@ -3083,6 +3254,18 @@
       "to": "model",
       "kind": "writes",
       "label": "owns the in-memory model"
+    },
+    {
+      "id": "model-views-uses-decision-rules",
+      "from": "model-views",
+      "to": "decision-rules",
+      "label": "finds the decisions that bind an element"
+    },
+    {
+      "id": "optimistic-apply-uses-decision-rules",
+      "from": "optimistic-apply",
+      "to": "decision-rules",
+      "label": "mirrors decision patches"
     },
     {
       "id": "optimistic-apply-uses-model-schema",
@@ -3475,6 +3658,12 @@
       "from": "structure-canvas",
       "to": "client-state",
       "label": "reads the model, commits edits and positions"
+    },
+    {
+      "id": "structure-canvas-uses-decisions-perspective",
+      "from": "structure-canvas",
+      "to": "decisions-perspective",
+      "label": "draws decision pills, opens the filtered list"
     },
     {
       "id": "structure-canvas-uses-structure-projection",
