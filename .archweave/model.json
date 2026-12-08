@@ -13,7 +13,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "AgentPresence",
-          "startLine": 306,
+          "startLine": 676,
           "digest": "ifHPZnDL7Mav"
         }
       ],
@@ -48,7 +48,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "onError",
-          "startLine": 27,
+          "startLine": 32,
           "note": "Maps errors to status codes",
           "digest": "Om9RjN16RnRm"
         }
@@ -80,25 +80,25 @@
         {
           "path": "src/web/chrome/TopBar.tsx",
           "symbol": "TopBar",
-          "startLine": 28,
+          "startLine": 31,
           "digest": "YVJ_gtbFdwKI"
         },
         {
           "path": "src/web/chrome/ExportDialog.tsx",
           "symbol": "ExportDialog",
-          "startLine": 23,
+          "startLine": 24,
           "digest": "1JD9A_xDruyV"
         },
         {
           "path": "src/web/chrome/Activity.tsx",
           "symbol": "ActivityPopover",
-          "startLine": 74,
+          "startLine": 76,
           "digest": "xr1Bdh4gt-f9"
         },
         {
           "path": "src/web/chrome/Palette.tsx",
           "symbol": "Palette",
-          "startLine": 28,
+          "startLine": 47,
           "digest": "EH7Ce535dGvf"
         }
       ]
@@ -113,7 +113,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 243,
+          "startLine": 338,
           "note": "apply_changes registration and handler",
           "digest": "PxpdZXM7tjkJ"
         }
@@ -181,13 +181,13 @@
         {
           "path": "src/server/canonical.ts",
           "symbol": "canonicalModel",
-          "startLine": 8,
+          "startLine": 9,
           "digest": "aMRUGtml2MUf"
         },
         {
           "path": "src/server/canonical.ts",
           "symbol": "canonicalLayout",
-          "startLine": 29,
+          "startLine": 50,
           "digest": "AMDMpyBnjM4M"
         }
       ]
@@ -203,19 +203,19 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "applyChangeSet",
-          "startLine": 65,
+          "startLine": 75,
           "digest": "AwaMT2XHGO_J"
         },
         {
           "path": "src/server/changes.ts",
           "symbol": "Draft",
-          "startLine": 81,
+          "startLine": 91,
           "digest": "wZxtEuJ3gt81"
         },
         {
           "path": "src/server/changes.ts",
           "symbol": "parseChangeSet",
-          "startLine": 53,
+          "startLine": 63,
           "digest": "oAUcWTc5OCB5"
         }
       ]
@@ -230,7 +230,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "ChangeResult",
-          "startLine": 267,
+          "startLine": 613,
           "digest": "1rnHiItVZXov"
         }
       ],
@@ -271,7 +271,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "ChangeSet",
-          "startLine": 242,
+          "startLine": 566,
           "digest": "JcIaEwQ2DYYM"
         }
       ],
@@ -343,7 +343,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 280,
+          "startLine": 395,
           "note": "check_code_links registration and handler",
           "digest": "rtp0pogyFGuq"
         }
@@ -397,19 +397,19 @@
         {
           "path": "src/web/state/store.ts",
           "symbol": "useStore",
-          "startLine": 119,
+          "startLine": 171,
           "digest": "5_bZUIV9K9a2"
         },
         {
           "path": "src/web/state/store.ts",
           "symbol": "commit",
-          "startLine": 201,
+          "startLine": 278,
           "digest": "-6v_dBjRDR1B"
         },
         {
           "path": "src/web/state/store.ts",
           "symbol": "receiveSnapshot",
-          "startLine": 181,
+          "startLine": 241,
           "digest": "14-9CklBWYld"
         }
       ]
@@ -565,7 +565,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "CodeRef",
-          "startLine": 44,
+          "startLine": 45,
           "digest": "E6uMiMgnz8hE"
         }
       ],
@@ -618,7 +618,7 @@
         {
           "path": "src/server/guide.ts",
           "symbol": "GUIDE",
-          "startLine": 2,
+          "startLine": 7,
           "note": "Modeling guide every agent receives as MCP instructions",
           "digest": "pe8qtvInlkzn"
         }
@@ -635,8 +635,8 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 47,
-          "digest": "76nksfsyWp1d"
+          "startLine": 269,
+          "digest": "gMwFGMX_fa5O"
         }
       ]
     },
@@ -819,13 +819,13 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Element",
-          "startLine": 80,
+          "startLine": 84,
           "digest": "ZB-x32k4M6Ey"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "ELEMENT_KINDS",
-          "startLine": 15,
+          "startLine": 16,
           "digest": "G1Sq19BzuIo-"
         }
       ],
@@ -914,19 +914,19 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "ElementPatch",
-          "startLine": 215,
+          "startLine": 412,
           "digest": "Uu9OcuzbA-0f"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "patchShape",
-          "startLine": 174,
+          "startLine": 371,
           "digest": "HDuWtQHdTfbY"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "RelationPatch",
-          "startLine": 227,
+          "startLine": 424,
           "digest": "7a6GGLu1ZKgy"
         }
       ],
@@ -994,8 +994,8 @@
       "codeRefs": [
         {
           "path": "src/server/routes.ts",
-          "startLine": 119,
-          "endLine": 139,
+          "startLine": 124,
+          "endLine": 144,
           "note": "GET /api/export",
           "digest": "xZM0deML25NB"
         }
@@ -1037,13 +1037,13 @@
         {
           "path": "src/server/export.ts",
           "symbol": "exportModel",
-          "startLine": 23,
+          "startLine": 25,
           "digest": "ToE8xiDjHLwT"
         },
         {
           "path": "src/server/export.ts",
           "symbol": "DocumentWriter",
-          "startLine": 48,
+          "startLine": 50,
           "digest": "7dmt57QFadqj"
         }
       ]
@@ -1058,7 +1058,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Field",
-          "startLine": 61,
+          "startLine": 62,
           "digest": "VY4x8SOkC40t"
         }
       ],
@@ -1103,12 +1103,12 @@
         {
           "path": "src/server/views.ts",
           "symbol": "findByCode",
-          "startLine": 338,
+          "startLine": 453,
           "digest": "djF_8eUIyAkU"
         },
         {
           "path": "src/server/mcp.ts",
-          "startLine": 191,
+          "startLine": 286,
           "note": "find_by_code registration",
           "digest": "bcbAYXr__jqI"
         }
@@ -1153,7 +1153,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Flow",
-          "startLine": 142,
+          "startLine": 146,
           "digest": "LRuudqL9mCDH"
         }
       ],
@@ -1189,7 +1189,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FlowPatch",
-          "startLine": 233,
+          "startLine": 430,
           "digest": "gNClVRQ_kKIO"
         }
       ],
@@ -1243,7 +1243,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FlowStep",
-          "startLine": 132,
+          "startLine": 136,
           "digest": "DltbqUh-CJ-r"
         }
       ],
@@ -1293,8 +1293,8 @@
         {
           "path": "src/web/flows/SequenceDiagram.tsx",
           "symbol": "SequenceDiagram",
-          "startLine": 69,
-          "digest": "1a3cdgudJ_Lc"
+          "startLine": 73,
+          "digest": "P7TnzIMjUxet"
         }
       ]
     },
@@ -1308,7 +1308,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FocusRequest",
-          "startLine": 313,
+          "startLine": 683,
           "digest": "cKOJ0ox4aUmy"
         }
       ],
@@ -1350,7 +1350,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 346,
+          "startLine": 461,
           "note": "focus_ui registration and handler",
           "digest": "oQ69S8pNibt8"
         }
@@ -1393,12 +1393,12 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "visibleIn",
-          "startLine": 408,
+          "startLine": 615,
           "digest": "bWoykl9flrlN"
         },
         {
           "path": "src/server/mcp.ts",
-          "startLine": 88,
+          "startLine": 122,
           "note": "get_context registration and handler",
           "digest": "Qgm7Wi0T3olV"
         }
@@ -1493,7 +1493,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 136,
+          "startLine": 181,
           "note": "get_model registration",
           "digest": "48eQ629pozuy"
         }
@@ -1534,15 +1534,15 @@
       "codeRefs": [
         {
           "path": "src/server/routes.ts",
-          "startLine": 35,
-          "endLine": 36,
+          "startLine": 40,
+          "endLine": 41,
           "note": "GET /api/health",
           "digest": "TPC6ES0qyIB8"
         },
         {
           "path": "Dockerfile",
-          "startLine": 33,
-          "endLine": 34,
+          "startLine": 38,
+          "endLine": 39,
           "note": "HEALTHCHECK probing /api/health",
           "digest": "1CXxTNb9r_7k"
         },
@@ -1586,13 +1586,13 @@
         {
           "path": "src/web/inspector/Inspector.tsx",
           "symbol": "Inspector",
-          "startLine": 15,
+          "startLine": 17,
           "digest": "6DLBf_tzay6T"
         },
         {
           "path": "src/web/inspector/ElementInspector.tsx",
           "symbol": "ElementInspector",
-          "startLine": 25,
+          "startLine": 26,
           "digest": "Jj-o9GGFdCHC"
         },
         {
@@ -1604,7 +1604,7 @@
         {
           "path": "src/web/inspector/sections.tsx",
           "symbol": "Notes",
-          "startLine": 17,
+          "startLine": 18,
           "digest": "_WVIcEVjgmZD"
         }
       ]
@@ -1620,14 +1620,14 @@
         {
           "path": "src/server/integrity.ts",
           "symbol": "integrityProblems",
-          "startLine": 8,
+          "startLine": 12,
           "digest": "hxf3UZ0EwaAU"
         },
         {
           "path": "src/server/store.ts",
           "symbol": "parseModel",
-          "startLine": 230,
-          "digest": "q90jPgjctCe-"
+          "startLine": 274,
+          "digest": "qgVBVCJYwpTz"
         }
       ]
     },
@@ -1641,7 +1641,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "JournalEntry",
-          "startLine": 276,
+          "startLine": 622,
           "digest": "Bzh5TPuDgDlA"
         }
       ],
@@ -1689,13 +1689,13 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "JournalLine",
-          "startLine": 19,
+          "startLine": 28,
           "digest": "ML7AZiL5vV6A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "readJournal",
-          "startLine": 230,
+          "startLine": 486,
           "digest": "6q8BbmB9NE57"
         }
       ],
@@ -1720,8 +1720,8 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Layout",
-          "startLine": 164,
-          "endLine": 167,
+          "startLine": 361,
+          "endLine": 364,
           "digest": "r4MX1G-HYPt2"
         }
       ],
@@ -1752,7 +1752,7 @@
         {
           "path": "src/server/canonical.ts",
           "symbol": "canonicalLayout",
-          "startLine": 29,
+          "startLine": 50,
           "digest": "AMDMpyBnjM4M"
         },
         {
@@ -1783,13 +1783,13 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "handleMcpRequest",
-          "startLine": 28,
+          "startLine": 56,
           "digest": "7MdXoWCQ28zH"
         },
         {
           "path": "src/server/mcp.ts",
           "symbol": "createMcpServer",
-          "startLine": 72,
+          "startLine": 104,
           "digest": "iqXgpBwW9ATT"
         },
         {
@@ -1825,7 +1825,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Model",
-          "startLine": 150,
+          "startLine": 342,
           "digest": "v4yDShwxdXM8"
         }
       ],
@@ -1904,7 +1904,7 @@
         {
           "path": "src/server/canonical.ts",
           "symbol": "canonicalModel",
-          "startLine": 8,
+          "startLine": 9,
           "digest": "aMRUGtml2MUf"
         },
         {
@@ -1957,19 +1957,19 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Model",
-          "startLine": 150,
+          "startLine": 342,
           "digest": "v4yDShwxdXM8"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "ChangeSet",
-          "startLine": 242,
+          "startLine": 566,
           "digest": "JcIaEwQ2DYYM"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "slugify",
-          "startLine": 369,
+          "startLine": 747,
           "digest": "Q02Oq3HI094t"
         }
       ]
@@ -1986,20 +1986,20 @@
         {
           "path": "src/server/store.ts",
           "symbol": "Store",
-          "startLine": 50,
+          "startLine": 59,
           "digest": "AyXzWVf-9Uh1"
         },
         {
           "path": "src/server/store.ts",
           "symbol": "apply",
-          "startLine": 83,
+          "startLine": 96,
           "digest": "_CeYYA-xVY3W"
         },
         {
           "path": "src/server/store.ts",
           "symbol": "replace",
-          "startLine": 144,
-          "digest": "9kw6PMYj7_0Q"
+          "startLine": 165,
+          "digest": "cR0ztQUBLrcW"
         }
       ]
     },
@@ -2014,11 +2014,11 @@
         {
           "path": "src/server/views.ts",
           "symbol": "ModelView",
-          "startLine": 42,
+          "startLine": 55,
           "digest": "-MYHNBSK4O9E"
         },
         {
-          "path": "src/server/suggest.ts",
+          "path": "src/shared/suggest.ts",
           "symbol": "didYouMean",
           "startLine": 26,
           "note": "Did-you-mean hints in errors",
@@ -2053,7 +2053,7 @@
         {
           "path": "src/server/guide.ts",
           "symbol": "GUIDE",
-          "startLine": 2,
+          "startLine": 7,
           "digest": "pe8qtvInlkzn"
         }
       ]
@@ -2068,7 +2068,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Note",
-          "startLine": 71,
+          "startLine": 75,
           "digest": "BGLvu8sZLecO"
         }
       ],
@@ -2108,7 +2108,7 @@
         {
           "path": "src/web/state/apply.ts",
           "symbol": "applyLocal",
-          "startLine": 46,
+          "startLine": 51,
           "digest": "50BCosypWCMX"
         }
       ]
@@ -2124,21 +2124,21 @@
       "codeRefs": [
         {
           "path": "src/server/persistence.ts",
-          "symbol": "Persistence",
-          "startLine": 47,
-          "digest": "76nksfsyWp1d"
-        },
-        {
-          "path": "src/server/persistence.ts",
           "symbol": "writePending",
-          "startLine": 127,
+          "startLine": 358,
           "digest": "qaX4URwP2l-A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "reloadIfChanged",
-          "startLine": 179,
+          "startLine": 427,
           "digest": "bqipVgubQNUy"
+        },
+        {
+          "path": "src/server/persistence.ts",
+          "symbol": "Persistence",
+          "startLine": 269,
+          "digest": "gMwFGMX_fa5O"
         }
       ]
     },
@@ -2153,13 +2153,13 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Relation",
-          "startLine": 116,
+          "startLine": 120,
           "digest": "cWpOojPVrJAa"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "RELATION_KINDS",
-          "startLine": 102,
+          "startLine": 106,
           "digest": "1vuYsXm7t5mm"
         }
       ],
@@ -2255,20 +2255,20 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "broadcastStoreChanges",
-          "startLine": 147,
+          "startLine": 191,
           "digest": "QHc1_pweEM4o"
         },
         {
           "path": "src/server/routes.ts",
-          "startLine": 69,
-          "endLine": 95,
+          "startLine": 74,
+          "endLine": 100,
           "note": "GET /api/events SSE stream",
           "digest": "qz5HUbaNB6tN"
         },
         {
           "path": "src/server/routes.ts",
           "symbol": "apiRoutes",
-          "startLine": 23,
+          "startLine": 28,
           "digest": "QyKRr0053Yau"
         }
       ]
@@ -2356,7 +2356,7 @@
         {
           "path": "src/web/api.ts",
           "symbol": "EventHandlers",
-          "startLine": 96,
+          "startLine": 113,
           "note": "Browser side handlers",
           "digest": "Sxp7EpYDXV3V"
         }
@@ -2451,19 +2451,19 @@
         {
           "path": "src/web/api.ts",
           "symbol": "subscribe",
-          "startLine": 104,
+          "startLine": 121,
           "digest": "q8_Wgv5JQXg3"
         },
         {
           "path": "src/web/state/bootstrap.ts",
           "symbol": "bootstrap",
-          "startLine": 7,
+          "startLine": 9,
           "digest": "DtZsrMyX2hCs"
         },
         {
           "path": "src/web/api.ts",
           "symbol": "api",
-          "startLine": 72,
+          "startLine": 79,
           "digest": "Q636lzmbROQG"
         }
       ]
@@ -2493,8 +2493,8 @@
       "codeRefs": [
         {
           "path": "src/server/routes.ts",
-          "startLine": 52,
-          "endLine": 58,
+          "startLine": 57,
+          "endLine": 63,
           "note": "GET /api/session",
           "digest": "3tq5bcUr9OhL"
         }
@@ -2547,7 +2547,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Snapshot",
-          "startLine": 347,
+          "startLine": 725,
           "digest": "EMfJlbtDbHZw"
         }
       ],
@@ -2580,7 +2580,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "StaleLink",
-          "startLine": 336,
+          "startLine": 714,
           "digest": "NSTVuPXab-Jy"
         }
       ],
@@ -2630,7 +2630,7 @@
         {
           "path": "src/web/canvas/StructureCanvas.tsx",
           "symbol": "StructureCanvas",
-          "startLine": 57,
+          "startLine": 64,
           "digest": "8jvOuG2w8yJ0"
         },
         {
@@ -2680,7 +2680,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "UiState",
-          "startLine": 296,
+          "startLine": 642,
           "digest": "xHsDT-MVTSCw"
         }
       ],
@@ -2727,7 +2727,7 @@
         {
           "path": "src/web/App.tsx",
           "symbol": "App",
-          "startLine": 19,
+          "startLine": 22,
           "digest": "Bj0PAP6gJREd"
         },
         {
@@ -2754,7 +2754,7 @@
         {
           "path": "src/web/chrome/ExportDialog.tsx",
           "symbol": "exportUrl",
-          "startLine": 69,
+          "startLine": 79,
           "digest": "8QGCl7mSDnT4"
         }
       ]
@@ -2775,7 +2775,7 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "integrityProblems",
-          "startLine": 132,
+          "startLine": 159,
           "digest": "dpBEB2Zwrh56"
         }
       ]
@@ -2803,7 +2803,7 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "sealed",
-          "startLine": 342,
+          "startLine": 397,
           "digest": "Rt_bZ62grvS6"
         }
       ]
@@ -2834,7 +2834,7 @@
         {
           "path": "src/web/state/store.ts",
           "symbol": "applyChanges",
-          "startLine": 205,
+          "startLine": 282,
           "digest": "AtersBpa9ffe"
         }
       ]
@@ -2950,7 +2950,7 @@
       "codeRefs": [
         {
           "path": "src/server/routes.ts",
-          "startLine": 36,
+          "startLine": 41,
           "note": "GET /api/health",
           "digest": "T6tovgSbVEMt"
         }
@@ -3000,7 +3000,7 @@
         {
           "path": "src/server/export.ts",
           "symbol": "flowchart",
-          "startLine": 218,
+          "startLine": 230,
           "digest": "cyh2Hjf6wAMC"
         }
       ]
@@ -3035,7 +3035,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "currentRevision",
-          "startLine": 36,
+          "startLine": 41,
           "digest": "T6tovgSbVEMt"
         }
       ]
@@ -3088,7 +3088,7 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "repairCodeLinks",
-          "startLine": 309,
+          "startLine": 424,
           "digest": "ESF3bXJvnEKD"
         }
       ]
@@ -3115,8 +3115,8 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "apply",
-          "startLine": 273,
-          "digest": "Bre-YQ40axNw"
+          "startLine": 386,
+          "digest": "EF9ohR_kdrBl"
         }
       ]
     },
@@ -3155,13 +3155,13 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "touchAgent",
-          "startLine": 44,
+          "startLine": 72,
           "digest": "slBs_4rbGy0-"
         },
         {
           "path": "src/server/mcp.ts",
           "symbol": "publish",
-          "startLine": 375,
+          "startLine": 508,
           "digest": "QnX7ev4upoLi"
         }
       ]
@@ -3175,7 +3175,7 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "projectStructure",
-          "startLine": 415,
+          "startLine": 633,
           "digest": "NUzjJMkZG5VY"
         }
       ]
@@ -3228,7 +3228,7 @@
         {
           "path": "src/server/store.ts",
           "symbol": "record",
-          "startLine": 168,
+          "startLine": 194,
           "digest": "6h-LhPgBRsdB"
         }
       ]
@@ -3243,7 +3243,7 @@
         {
           "path": "src/server/store.ts",
           "symbol": "snapshot",
-          "startLine": 70,
+          "startLine": 83,
           "digest": "DPQCVwBrXfBA"
         }
       ]
@@ -3287,9 +3287,8 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "replace",
-          "startLine": 197,
-          "endLine": 201,
-          "digest": "eUmNca6Vte1h"
+          "startLine": 452,
+          "digest": "U-3iNvKCYJcK"
         }
       ]
     },
@@ -3309,7 +3308,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "load",
-          "startLine": 68,
+          "startLine": 291,
           "digest": "viZDPYbvU-p-"
         }
       ]
@@ -3324,7 +3323,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "attach",
-          "startLine": 82,
+          "startLine": 307,
           "digest": "VIg-U6PILZIv"
         }
       ]
@@ -3351,8 +3350,8 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writeFile",
-          "startLine": 151,
-          "digest": "oubgOhfGuCCG"
+          "startLine": 397,
+          "digest": "o-3dX7h42Am2"
         }
       ]
     },
@@ -3385,7 +3384,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "check",
-          "startLine": 108,
+          "startLine": 113,
           "digest": "aKDQ7WJAWc-Q"
         }
       ]
@@ -3401,7 +3400,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "repairCodeLinks",
-          "startLine": 116,
+          "startLine": 121,
           "note": "POST /api/code/repair",
           "digest": "CIa3NjZs5OG6"
         }
@@ -3420,8 +3419,8 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "exportModel",
-          "startLine": 119,
-          "endLine": 139,
+          "startLine": 124,
+          "endLine": 144,
           "digest": "xZM0deML25NB"
         }
       ]
@@ -3442,8 +3441,8 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "apply",
-          "startLine": 40,
-          "digest": "Nrsr2R517fjL"
+          "startLine": 45,
+          "digest": "KOSAbYDxqH6w"
         }
       ]
     },
@@ -3460,8 +3459,8 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "readFile",
-          "startLine": 97,
-          "endLine": 106,
+          "startLine": 102,
+          "endLine": 111,
           "digest": "1NFK1BbPjSof"
         }
       ]
@@ -3480,7 +3479,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "broadcastStoreChanges",
-          "startLine": 147,
+          "startLine": 191,
           "digest": "QHc1_pweEM4o"
         }
       ]
@@ -3498,15 +3497,15 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "setUi",
-          "startLine": 60,
-          "endLine": 67,
+          "startLine": 65,
+          "endLine": 72,
           "digest": "DTMLJDICb-Bl"
         },
         {
           "path": "src/server/routes.ts",
           "symbol": "subscribe",
-          "startLine": 69,
-          "endLine": 95,
+          "startLine": 74,
+          "endLine": 100,
           "digest": "qz5HUbaNB6tN"
         }
       ]
@@ -3522,9 +3521,8 @@
           "path": "src/server/app.ts",
           "symbol": "load",
           "startLine": 43,
-          "endLine": 47,
           "note": "Persistence.load, then new Store(loaded)",
-          "digest": "BA3S4Bm8VTOT"
+          "digest": "wcVdYPYShH2X"
         }
       ]
     },
@@ -3545,7 +3543,7 @@
           "path": "src/server/app.ts",
           "symbol": "handleMcpRequest",
           "startLine": 60,
-          "digest": "gkWTGBUJAiTv"
+          "digest": "khAp4kLPE-G6"
         }
       ]
     },
@@ -3560,7 +3558,7 @@
           "symbol": "apiRoutes",
           "startLine": 57,
           "endLine": 59,
-          "digest": "rpWz9VPLU3X9"
+          "digest": "PlfRxf-21OCr"
         }
       ]
     },
@@ -3615,7 +3613,7 @@
         {
           "path": "src/web/state/bootstrap.ts",
           "symbol": "uiStateOf",
-          "startLine": 113,
+          "startLine": 204,
           "digest": "-xvi_hULXzCg"
         }
       ]
@@ -3634,7 +3632,7 @@
         {
           "path": "src/web/api.ts",
           "symbol": "subscribe",
-          "startLine": 104,
+          "startLine": 121,
           "digest": "q8_Wgv5JQXg3"
         }
       ]
@@ -3674,7 +3672,7 @@
         {
           "path": "src/web/canvas/StructureCanvas.tsx",
           "symbol": "projectStructure",
-          "startLine": 75,
+          "startLine": 83,
           "digest": "pd5OIoUFLnq_"
         }
       ]
@@ -3697,9 +3695,9 @@
             {
               "path": "src/server/mcp.ts",
               "symbol": "apply",
-              "startLine": 273,
+              "startLine": 386,
               "note": "apply_changes handler",
-              "digest": "Bre-YQ40axNw"
+              "digest": "EF9ohR_kdrBl"
             }
           ]
         },
@@ -3714,7 +3712,7 @@
             {
               "path": "src/server/store.ts",
               "symbol": "apply",
-              "startLine": 83,
+              "startLine": 96,
               "digest": "_CeYYA-xVY3W"
             }
           ]
@@ -3728,7 +3726,7 @@
             {
               "path": "src/server/changes.ts",
               "symbol": "run",
-              "startLine": 113,
+              "startLine": 132,
               "digest": "MxIIj4sYL4U7"
             }
           ]
@@ -3754,7 +3752,7 @@
             {
               "path": "src/server/routes.ts",
               "symbol": "broadcastStoreChanges",
-              "startLine": 147,
+              "startLine": 191,
               "digest": "QHc1_pweEM4o"
             }
           ]
@@ -3786,8 +3784,8 @@
             {
               "path": "src/server/routes.ts",
               "symbol": "writeSSE",
-              "startLine": 69,
-              "endLine": 95,
+              "startLine": 74,
+              "endLine": 100,
               "digest": "qz5HUbaNB6tN"
             }
           ]
@@ -3801,7 +3799,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "attach",
-              "startLine": 82,
+              "startLine": 307,
               "digest": "VIg-U6PILZIv"
             }
           ]
@@ -3823,14 +3821,14 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "receiveSnapshot",
-              "startLine": 181,
+              "startLine": 241,
               "digest": "14-9CklBWYld"
             },
             {
               "path": "src/web/state/store.ts",
               "symbol": "onAgentEntry",
-              "startLine": 241,
-              "digest": "3NIAkHO8bQhJ"
+              "startLine": 340,
+              "digest": "JVWxKN3edT4o"
             }
           ]
         },
@@ -3860,7 +3858,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "writePending",
-              "startLine": 127,
+              "startLine": 358,
               "digest": "qaX4URwP2l-A"
             }
           ]
@@ -3882,10 +3880,9 @@
           "codeRefs": [
             {
               "path": "src/server/mcp.ts",
-              "startLine": 360,
-              "endLine": 382,
+              "startLine": 480,
               "note": "focus_ui handler: validates ids, publishes",
-              "digest": "6kPHV6bzUKBs"
+              "digest": "8Yn9JlWTT12B"
             }
           ]
         },
@@ -3913,7 +3910,7 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "handleFocusRequest",
-              "startLine": 423,
+              "startLine": 639,
               "digest": "i522OO9nSfUz"
             }
           ]
@@ -4023,8 +4020,8 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "scheduleReload",
-              "startLine": 165,
-              "digest": "XLJXsAC0Qzfn"
+              "startLine": 411,
+              "digest": "9NY34aNzz4q8"
             }
           ]
         },
@@ -4041,7 +4038,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "reloadIfChanged",
-              "startLine": 179,
+              "startLine": 427,
               "digest": "bqipVgubQNUy"
             }
           ]
@@ -4058,8 +4055,8 @@
             {
               "path": "src/server/store.ts",
               "symbol": "replace",
-              "startLine": 144,
-              "digest": "9kw6PMYj7_0Q"
+              "startLine": 165,
+              "digest": "cR0ztQUBLrcW"
             }
           ]
         },
@@ -4072,8 +4069,8 @@
             {
               "path": "src/server/store.ts",
               "symbol": "parseModel",
-              "startLine": 230,
-              "digest": "q90jPgjctCe-"
+              "startLine": 274,
+              "digest": "qgVBVCJYwpTz"
             }
           ]
         },
@@ -4118,8 +4115,8 @@
             {
               "path": "src/web/state/bootstrap.ts",
               "symbol": "refreshStale",
-              "startLine": 64,
-              "endLine": 69,
+              "startLine": 112,
+              "endLine": 117,
               "digest": "ffQ9KT6fmNVa"
             }
           ]
@@ -4140,7 +4137,7 @@
             {
               "path": "src/web/chrome/ExportDialog.tsx",
               "symbol": "ExportDialog",
-              "startLine": 23,
+              "startLine": 24,
               "digest": "1JD9A_xDruyV"
             }
           ]
@@ -4156,7 +4153,7 @@
             {
               "path": "src/web/api.ts",
               "symbol": "exportUrl",
-              "startLine": 89,
+              "startLine": 106,
               "digest": "ReH9xn-3l_nj"
             }
           ]
@@ -4180,7 +4177,7 @@
             {
               "path": "src/server/export.ts",
               "symbol": "exportModel",
-              "startLine": 23,
+              "startLine": 25,
               "digest": "ToE8xiDjHLwT"
             }
           ]
@@ -4193,7 +4190,7 @@
             {
               "path": "src/server/export.ts",
               "symbol": "flowchart",
-              "startLine": 218,
+              "startLine": 230,
               "digest": "cyh2Hjf6wAMC"
             }
           ]
@@ -4206,8 +4203,8 @@
             {
               "path": "src/server/routes.ts",
               "symbol": "exportModel",
-              "startLine": 119,
-              "endLine": 139,
+              "startLine": 124,
+              "endLine": 144,
               "digest": "xZM0deML25NB"
             }
           ]
@@ -4235,7 +4232,7 @@
             {
               "path": "src/web/inspector/ElementInspector.tsx",
               "symbol": "commit",
-              "startLine": 27,
+              "startLine": 28,
               "digest": "5SPnc0AMSGO-"
             }
           ]
@@ -4248,7 +4245,7 @@
             {
               "path": "src/web/state/apply.ts",
               "symbol": "applyLocal",
-              "startLine": 46,
+              "startLine": 51,
               "digest": "50BCosypWCMX"
             }
           ]
@@ -4261,7 +4258,7 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "commit",
-              "startLine": 201,
+              "startLine": 278,
               "digest": "-6v_dBjRDR1B"
             }
           ]
@@ -4277,8 +4274,8 @@
             {
               "path": "src/server/routes.ts",
               "symbol": "apply",
-              "startLine": 40,
-              "digest": "Nrsr2R517fjL"
+              "startLine": 45,
+              "digest": "KOSAbYDxqH6w"
             }
           ]
         },
@@ -4314,7 +4311,7 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "prune",
-              "startLine": 172,
+              "startLine": 232,
               "digest": "QJNt6miLmaUV"
             }
           ]
@@ -4334,7 +4331,7 @@
             {
               "path": "src/web/canvas/StructureCanvas.tsx",
               "symbol": "onSelectNodes",
-              "startLine": 237,
+              "startLine": 253,
               "digest": "7ri5bhIR5EUe"
             }
           ]
@@ -4352,7 +4349,7 @@
             {
               "path": "src/web/state/bootstrap.ts",
               "symbol": "reportUi",
-              "startLine": 24,
+              "startLine": 54,
               "note": "reports the view when it changes and when the event stream reconnects",
               "digest": "W8wm55G7qmSL"
             }
@@ -4369,7 +4366,7 @@
             {
               "path": "src/web/api.ts",
               "symbol": "putUi",
-              "startLine": 79,
+              "startLine": 86,
               "digest": "32LvAiOkMcAE"
             }
           ]
@@ -4402,7 +4399,7 @@
           "codeRefs": [
             {
               "path": "src/server/mcp.ts",
-              "startLine": 88,
+              "startLine": 122,
               "note": "get_context registration and handler",
               "digest": "Qgm7Wi0T3olV"
             }
