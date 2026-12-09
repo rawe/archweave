@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { copyText } from '../lib/dom.ts';
+import { playbook } from '../lib/playbooks.ts';
 import { ConnectSnippet } from './Activity.tsx';
 import { Keys, Tip } from './primitives.tsx';
 
-export const FIRST_PROMPT = 'Analyze this repository and model its architecture in ArchWeave.';
+/** The two ways to start, each the prompt of its playbook. */
+const STARTS = [
+  { label: 'Then ask it, for existing code', prompt: playbook('document-codebase')?.prompt },
+  { label: 'Or, for a new project', prompt: playbook('design-from-scratch')?.prompt },
+].filter((s): s is { label: string; prompt: string } => !!s.prompt);
 
 export function EmptyState() {
-  const [copied, setCopied] = useState(false);
   return (
     <div className="empty">
       <div className="empty-card">
@@ -20,27 +24,12 @@ export function EmptyState() {
           <span className="empty-label">Connect the agent over MCP</span>
           <ConnectSnippet />
         </div>
-        <div className="empty-step">
-          <span className="empty-label">Then ask it</span>
-          <div className="prompt-line">
-            <span>{FIRST_PROMPT}</span>
-            <Tip label={copied ? 'Copied' : 'Copy prompt'} side="top">
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Copy prompt"
-                onClick={() =>
-                  void copyText(FIRST_PROMPT).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1400);
-                  })
-                }
-              >
-                {copied ? <Check size={14} strokeWidth={1.8} /> : <Copy size={14} strokeWidth={1.7} />}
-              </button>
-            </Tip>
+        {STARTS.map((start) => (
+          <div key={start.prompt} className="empty-step">
+            <span className="empty-label">{start.label}</span>
+            <PromptLine prompt={start.prompt} />
           </div>
-        </div>
+        ))}
         <div className="empty-or">
           <button type="button" className="btn" onClick={() => sendCanvasCommand('compose')}>
             Draw the first element
@@ -50,6 +39,30 @@ export function EmptyState() {
           </span>
         </div>
       </div>
+    </div>
+  );
+}
+
+function PromptLine({ prompt }: { prompt: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="prompt-line">
+      <span>{prompt}</span>
+      <Tip label={copied ? 'Copied' : 'Copy prompt'} side="top">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Copy prompt"
+          onClick={() =>
+            void copyText(prompt).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1400);
+            })
+          }
+        >
+          {copied ? <Check size={14} strokeWidth={1.8} /> : <Copy size={14} strokeWidth={1.7} />}
+        </button>
+      </Tip>
     </div>
   );
 }

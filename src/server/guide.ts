@@ -1,5 +1,6 @@
 import { DECISION_STATUS_MEANING } from '../shared/decisions.ts';
 import { DECISION_STATUSES } from '../shared/model.ts';
+import { PLAYBOOKS } from './playbooks.ts';
 
 const STATUS_LIST = DECISION_STATUSES.map((s) => `- \`${s}\`: ${DECISION_STATUS_MEANING[s]}`).join('\n');
 
@@ -96,12 +97,15 @@ ${STATUS_LIST}
 - Use \`focus_ui\` to show the human what you are talking about, with a short \`message\`.
 `;
 
+/** "document-codebase" (document an existing codebase), … for every playbook. */
+const PLAYBOOK_LIST = PLAYBOOKS.map((p) => `"${p.name}" (${p.title.toLowerCase()})`).join(', ');
+
 /**
- * The MCP server instructions: a short router to the tools and the guides. Clients keep only the start of
+ * The MCP server instructions: a short router to the playbooks, the tools and the guides. Clients keep only the start of
  * this text (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so the
- * essentials come first and the guides stay behind `get_guide`.
+ * essentials come first and the playbooks and guides stay behind `get_guide`.
  */
-export const INSTRUCTIONS = `ArchWeave holds the architecture of the repository you are working in: a model of elements, relations, data structures and flows linked to the code, plus diagrams drawn beside it. A developer sees and edits the same model in a browser. Read \`get_guide\` (topic "modeling") before your first change to the model, \`get_guide\` with topic "diagrams" before drawing or changing a diagram, and topic "documents" before writing or editing a document. What follows is only a summary.
+export const INSTRUCTIONS = `ArchWeave holds the architecture of this repository: elements, relations, data structures and flows linked to code, plus diagrams and documents. A human edits it with you in a browser.${PLAYBOOK_LIST ? ` When the human asks for a whole job, first read its playbook with \`get_guide\`: ${PLAYBOOK_LIST}.` : ''} Read topic "modeling" before changing the model, "diagrams" before drawing or changing a diagram, and "documents" before writing or editing a document. What follows is only a summary.
 
 ## Which tool when
 - The human says "this", "here", "the selected" or refers to what they see: \`get_context\` first. It returns their view, the selection in full, open notes and what they changed since you last looked.
@@ -144,9 +148,9 @@ A diagram is a drawing beside the model: shapes and connectors placed on purpose
 ## Writing
 \`diagrams\` in \`apply_changes\` holds upserts: with an existing \`id\` only what you send changes; a new id creates the diagram and needs \`name\`. \`direction\` is "down" (default) or "right"; \`summary\` is one sentence.
 - \`shapes\` and \`connectors\` are full lists that replace the stored ones. Use them to create a diagram.
-- \`setShapes\` / \`setConnectors\` upsert single entries by id: only the given properties change, \`null\` clears one. \`removeShapes\` / \`removeConnectors\` take ids. Removing a shape removes its connectors; what sat in a removed group moves out.
+- \`setShapes\` / \`setConnectors\` upsert single entries by id: only the given properties change, \`null\` clears an optional one (an empty string clears \`text\` or \`label\`). \`removeShapes\` / \`removeConnectors\` take ids. Removing a shape removes its connectors; what sat in a removed group moves out.
 - \`arrange\`: "new" (the default) places only shapes without a position and moves nothing else; "all" arranges every shape afresh.
-- \`seed\`: element ids to draw from the model. Each element not on the diagram yet gets a linked shape with the element id as shape id (stores as cylinders, queues as pills, actors as actors, externals and planned elements dashed), an element seeded with its parent sits inside it as a group, and the relations become connectors, lifted as the structure view lifts them: a relation between elements that are not drawn runs between their nearest drawn ancestors, relations lifting to the same pair share one connector (labelled only when they all say the same), and pairs already connected are left alone. A new diagram seeded without \`direction\` gets whichever direction reads better.
+- \`seed\`: element ids to draw from the model. Each element not on the diagram yet gets a linked shape with the element id as shape id (stores as cylinders, queues as pills, actors as actors, externals and planned elements dashed), an element seeded with its parent sits inside it as a group, and the relations become connectors, lifted as the structure view lifts them: a relation between elements that are not drawn runs between their nearest drawn ancestors, relations lifting to the same pair share one connector (labelled only when they all say the same); label the few of those that carry the picture yourself, in a word or two, since a long label on a seeded line collides with its neighbours, and pairs already connected are left alone. A new diagram seeded without \`direction\` gets whichever direction reads better.
 - \`remove: {"diagrams": [id]}\` deletes a diagram.
 
 ## Vocabulary
@@ -268,4 +272,36 @@ Then add \`sources\` with \`setBlocks\` where a paragraph describes a specific e
 Write for a person: short paragraphs, headings that say what follows, links on the first mention of a model item. Prefer an embed to describing a diagram in words. Keep the text truthful to the model; when the model changes, update the prose that describes it.
 `;
 
-export const GUIDE_TOPICS = { modeling: GUIDE, diagrams: DIAGRAMS_GUIDE, documents: DOCUMENTS_GUIDE } as const;
+/** Every `get_guide` topic and its text: the playbooks first, then the three guides. */
+export const GUIDE_TOPICS: Record<string, string> = {
+  ...Object.fromEntries(PLAYBOOKS.map((p) => [p.name, p.body])),
+  modeling: GUIDE,
+  diagrams: DIAGRAMS_GUIDE,
+  documents: DOCUMENTS_GUIDE,
+};
+
+/** The `get_guide` tool description: one line per playbook, then the guides. */
+export const GUIDE_DESCRIPTION = [
+  'Returns a playbook or a guide.',
+  ...(PLAYBOOKS.length
+    ? [
+        'A playbook is the procedure for a whole job; read it before you start that job:',
+        ...PLAYBOOKS.map((p) => `- Topic "${p.name}": ${p.description}`),
+        'Guides are references for one kind of work:',
+      ]
+    : []),
+  '- Topic "modeling" (the default): how to structure the model in levels, name things, link code, model data structures and flows, and work with the human; read it once before your first change to the model.',
+  '- Topic "diagrams": what a diagram is, the workflow, the shape and connector vocabulary, composition conventions and examples; read it once before drawing or changing a diagram.',
+  '- Topic "documents": pages of blocks, links into the model, embeds, sources, and how to edit the text the human selected; read it once before writing or editing a document.',
+].join('\n');
+
+/** What `get_model` says when the model is empty: the playbooks that start one, when they exist. */
+export const EMPTY_MODEL_HINT = (() => {
+  const ways = [
+    ['document-codebase', 'when the repository has code to document'],
+    ['design-from-scratch', 'to design a new system'],
+  ]
+    .filter(([name]) => PLAYBOOKS.some((p) => p.name === name))
+    .map(([name, when]) => `topic "${name}" ${when}`);
+  return ways.length ? `The model is empty. To start, read \`get_guide\` ${ways.join(', or ')}.` : undefined;
+})();

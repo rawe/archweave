@@ -6,7 +6,7 @@
   "description": "A shared visual architecture workspace for developers and coding agents.",
   "scripts": {
     "dev": "concurrently -k -n server,web \"npm:dev:server\" \"npm:dev:web\"",
-    "dev:server": "tsx watch src/server/main.ts",
+    "dev:server": "tsx watch --include 'playbooks/*.md' src/server/main.ts",
     "dev:web": "vite",
     "build": "npm run build:web && npm run build:server",
     "build:web": "vite build",
