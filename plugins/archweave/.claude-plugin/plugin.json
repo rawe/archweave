@@ -1,0 +1,5 @@
+{
+  "name": "archweave",
+  "description": "ArchWeave setup plugin for Claude Code: runs ArchWeave in a repository with Docker Compose and connects the coding agent to its MCP server, which then guides every ArchWeave job.",
+  "version": "0.4.0"
+}

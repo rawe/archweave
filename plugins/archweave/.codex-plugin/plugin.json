@@ -1,0 +1,13 @@
+{
+  "name": "archweave",
+  "version": "0.4.0",
+  "description": "ArchWeave setup plugin: runs ArchWeave in a repository with Docker Compose and connects the coding agent to its MCP server, which then guides every ArchWeave job.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "ArchWeave",
+    "shortDescription": "Run ArchWeave in this repository and connect the agent",
+    "brandColor": "#6E96FF",
+    "composerIcon": "./assets/archweave-logo.svg",
+    "logo": "./assets/archweave-logo.svg"
+  }
+}
