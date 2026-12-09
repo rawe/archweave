@@ -18,6 +18,22 @@ ArchWeave ships as a ready-made image for Intel and Apple Silicon. Nothing to bu
 
 ArchWeave stores the model in `.archweave/` inside your repository; commit it.
 
+### Or let your agent set it up
+
+This repository is also a plugin marketplace for Claude Code and OpenAI Codex. The plugin has one skill, `archweave-setup`, which does the steps above in the repository you are in (it picks a free port, writes the compose file, starts ArchWeave and registers the MCP server) and then tells you what to ask for next.
+
+```sh
+# Claude Code
+/plugin marketplace add rawe/archweave
+/plugin install archweave@archweave-marketplace
+
+# OpenAI Codex
+codex plugin marketplace add rawe/archweave
+codex plugin add archweave@archweave-marketplace
+```
+
+Then say "Set up ArchWeave in this repository." The plugin only installs: everything about working with ArchWeave comes from the server itself over MCP, so it always matches the version you run. See [`plugins/archweave`](plugins/archweave).
+
 ### Running on Linux
 
 The container writes `.archweave/` as user `1000`. On macOS and Windows, Docker Desktop maps file ownership to your user, so nothing to do. On Linux, check `id -u`: if it is not `1000`, uncomment the `user:` line in `docker-compose.yml` and put in your ids from `id -u` and `id -g`. Otherwise ArchWeave cannot write to your repository.
@@ -44,7 +60,14 @@ ArchWeave serves MCP over Streamable HTTP at `/mcp`:
 
 For Claude Code: `claude mcp add --transport http archweave http://localhost:4317/mcp`.
 
-A good first prompt: "Analyze this repository and model its architecture in ArchWeave." The server ships a modeling guide with its MCP instructions (and as the `get_guide` tool), so the agent knows how to structure the model.
+Four things to ask your agent for, each backed by a playbook, a procedure the server hands the agent for the whole job:
+
+- Document an existing codebase: "Help me document this codebase in ArchWeave."
+- Design a new system: "Help me design a new system in ArchWeave."
+- Build what is planned: "Build what is planned in ArchWeave."
+- Plan and build a feature: "Help me plan a new feature in ArchWeave."
+
+The playbooks live in [`playbooks/`](playbooks). The agent reads them, and the modeling, diagrams and documents guides, with the `get_guide` tool; the server's MCP instructions tell it when. Clients that show MCP prompts (Claude Code, Gemini CLI, opencode) also offer each playbook as a slash command, for example `/mcp__archweave__document-codebase` in Claude Code.
 
 Tools: `get_guide`, `get_context` (what you are looking at and have selected), `get_model`, `get_element`, `get_document`, `list_decisions`, `search`, `find_by_code`, `apply_changes`, `check_code_links`, `get_changes`, `focus_ui`, `render_diagram`, `export`, `publish_documents`.
 
@@ -86,7 +109,7 @@ The design and the behavior contract are in [`docs/DESIGN.md`](docs/DESIGN.md); 
 
 ### Releasing
 
-Push a semantic version tag; GitHub Actions builds the image for amd64 and arm64 and pushes it to GHCR:
+Set the new version in `package.json` and `package-lock.json` (`npm version x.y.z --no-git-tag-version`), in both plugin manifests under `plugins/archweave` and in `.claude-plugin/marketplace.json`; a test fails when they differ. Then push a semantic version tag; GitHub Actions builds the image for amd64 and arm64 and pushes it to GHCR:
 
 ```sh
 git tag v0.1.0 && git push origin v0.1.0

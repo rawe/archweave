@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { ALT, MOD } from '../lib/format.ts';
 import { setOverlay } from '../state/store.ts';
-import { FIRST_PROMPT } from './EmptyState.tsx';
+import { PLAYBOOKS } from '../lib/playbooks.ts';
 import { IconButton, Keys } from './primitives.tsx';
 import { useModalKeys } from './useModalKeys.ts';
 
@@ -69,9 +69,16 @@ export function HelpSheet() {
         <div className="help-cols">
           <div className="help-prose">
             <p>
-              Your coding agent sees the same model you do. Connect it over MCP from the activity button, then ask in plain words. A good
-              start is “{FIRST_PROMPT}” The agent reads the code, draws the parts and links each one to the files behind it.
+              Your coding agent sees the same model you do. Connect it over MCP from the activity button, then ask in plain words. For a
+              whole job it follows a procedure; these are the things to ask it for:
             </p>
+            <ul className="help-asks">
+              {PLAYBOOKS.map((p) => (
+                <li key={p.name}>
+                  <span className="help-ask-title">{p.title}:</span> “{p.prompt}”
+                </li>
+              ))}
+            </ul>
             <p>
               Select something before you ask about it. The agent can read your current selection and scope, so “why does this call that”
               or “split this in two” needs no further explanation. Copy prompt in the inspector gives you a ready sentence.

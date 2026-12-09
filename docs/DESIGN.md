@@ -168,7 +168,7 @@ Image export (PNG, SVG) of the structure, data and flows canvases happens in the
 
 Streamable HTTP at `/mcp` on the same port, stateless JSON responses are fine. Validate the `Host` header against localhost names and the configured host to block DNS rebinding. Any MCP request marks the agent as present (`lastSeenAt`, `clientName` from `initialize`); presence expires to `connected: false` after 60 s without requests.
 
-The server `instructions` are a short router: what ArchWeave is, which tool to call when, and that `get_guide` must be read before the first change to the model (topic `modeling`), before drawing or changing a diagram (topic `diagrams`), and before writing or editing a document (topic `documents`). Clients keep only the start of the instructions (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so they stay under 4096 characters with the essentials in the first 500, and the guides (section 4.2) stay behind `get_guide`. The line on decisions (look them up before asking, a decided one is binding, record what the human decides) is the first under "Always".
+The server `instructions` are a short router: what ArchWeave is, that a whole job the human asks for starts by reading its playbook with `get_guide` (the playbook names, generated from `playbooks/`), that `get_guide` must be read before the first change to the model (topic `modeling`), before drawing or changing a diagram (topic `diagrams`), and before writing or editing a document (topic `documents`), and which tool to call when. Clients keep only the start of the instructions (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so they stay under 4096 characters with what ArchWeave is, the playbook names and the guide topics in the first 512, and the playbooks and guides (section 4.2) stay behind `get_guide`. The line on decisions (look them up before asking, a decided one is binding, record what the human decides) is the first under "Always".
 
 ### 4.1 Tools
 
@@ -176,9 +176,9 @@ Keep the surface small. Tool results are compact JSON text. Every tool that retu
 
 | Tool | Input | Returns |
 | --- | --- | --- |
-| `get_guide` | `topic?`: `modeling` (default), `diagrams` or `documents` | The guide for that topic. |
+| `get_guide` | `topic?`: a playbook name, or `modeling` (default), `diagrams` or `documents` | The playbook or guide for that topic. The description lists the playbooks first, one line each from their `description`, then the guides. |
 | `get_context` | none | What the human is doing now: `ui` state with the selected elements and relations expanded in full (including code refs, notes, children, relations in and out), the breadcrumb of the current scope, what the canvas shows (structure: the scope's nodes and threads; data: the catalog as counts per owner, or the focused structure with its fields, the structures it references and that reference it, and its users by verb; diagrams: the open diagram's outline, or the list of diagrams, and the selected shapes and connectors in full, a linked shape with its element; docs: `document`, the open page's id, name, summary, block count and heading outline, or the list of documents, and `docSelection`: `blockId`, `block` (the stored Markdown), `text` (as seen), `markdown` (the selection as written in the block), `occurrence` and `matches`, 80 characters `before` and `after`, an `edit` hint with the `replaceText` to send, and the block's `sources`; `caret: true` without a selection; instead of the hint a `hint` to read again when the stored block does not hold the selection or differs from what the browser shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20, compact; `olderOpenDecisionsOmitted` counts the rest; in the decisions perspective also `decision`, the selected one in full, and `decisionFilter`, the element the list is filtered to), journal entries by the human since the agent's last `get_context` or `apply_changes` (the 20 most recent; `olderHumanChangesOmitted` counts the rest), and stale link count. This is the first call for any request that says "this", "here", "the selected". |
-| `get_model` | `scopeId?`, `depth?` (default 2), `kinds?`, `includeData?` | Outline of the model: nested elements as `{id, kind, name, summary, status, children}` plus relations among them, flows by name, diagrams as `{id, name, summary, shapes}`, documents as `{id, name, summary, parent, blocks}`, counts (`counts.decisions` per status). |
+| `get_model` | `scopeId?`, `depth?` (default 2), `kinds?`, `includeData?` | Outline of the model: nested elements as `{id, kind, name, summary, status, children}` plus relations among them, flows by name, diagrams as `{id, name, summary, shapes}`, documents as `{id, name, summary, parent, blocks}`, counts (`counts.decisions` per status). On an empty model a `hint` names the playbooks that start one (`document-codebase`, `design-from-scratch`). |
 | `get_element` | `id` | One element in full: fields, code refs, notes, parent chain, children, relations in and out with the other end's name, flows it takes part in, data it touches, diagrams that show it, documents that mention it (with block ids), `decisions`: those about it or about one of its ancestors, which bind everything inside, then the project-wide ones (empty `about`), as `{id, title, status, on?, projectWide?}` (`on`: the ancestor, when inherited), and `decisionsInside`, how many more are about elements inside it. Works for relation and flow ids too (with their documents); a document id returns what `get_document` returns. A decision id returns the decision in full: `about` with names and kinds, `supersededBy` and `supersedes` with titles, the documents that mention it. A diagram id returns its outline: shapes nested in their groups with `label`, `link` (with the element's kind and status), the style set on them and `at: [x, y, w, h]`, connectors with their set properties, `direction`, counts and lints. |
 | `get_document` | `id?` | One document: `id, name, summary, parent, children`, `blocks` as `{id, md \| embed, sources}`, `markdown` (the whole body, embeds as embed lines), `linkedFrom` (pages linking here, with block ids), `lints` (links, embeds and sources whose target is gone). Without `id`, the list of documents. |
 | `search` | `query`, `kinds?`, `limit?` | Elements whose name, summary, description, tags, field names or code paths match, and (without `kinds`) diagrams whose name, summary or shape texts match, documents whose name, id, summary or text match and decisions whose title, id, context or outcome match. |
@@ -196,9 +196,18 @@ Keep the surface small. Tool results are compact JSON text. Every tool that retu
 
 Errors come back as tool errors with a message the agent can act on ("relation `a-calls-b`: unknown element `b`. Did you mean `billing`?").
 
-### 4.2 Guides (text shipped to agents)
+### 4.2 Playbooks and guides (text shipped to agents)
 
-`src/server/guide.ts` holds the instructions router and three guides, returned by `get_guide`. The `documents` guide covers the block list (text blocks, embeds and their views, sources), links, the patch operations with `expect`, editing what the human selected with `replaceText` (with a worked `docSelection` example), creating a page from Markdown, publishing (what `publish_documents` writes and where), and style. The `diagrams` guide covers what a diagram is and is not (a drawing; links show live names; connectors are never relations; promoting a drawn box), the workflow (`get_context`, `get_element`, one `apply_changes` with readable ids and no positions, lints, `render_diagram`, `focus_ui`), the vocabulary, composition conventions, editing a diagram a human arranged, and worked examples. The `modeling` guide, in this spirit:
+**Playbooks** are procedures for a whole job: document an existing codebase, design a new system, build what is planned, plan and build a feature. Each is a Markdown file in `playbooks/` at the repository root, the single source of truth, with flat frontmatter (`name`, equal to the file name; `title`; `prompt`, the sentence a human says to start the job; `description`, when it applies) and the procedure as body. `src/shared/playbooks.ts` parses them; the server loads them once at start (`src/server/playbooks.ts`, from `dist/server/assets/playbooks` beside the bundle or `playbooks/` when running from source) and fails loudly on a missing directory or a file that does not parse. Nothing about a playbook is repeated in code. They reach an agent four ways, because clients differ in what they surface:
+
+- the `get_guide` tool, which works in every client: each playbook is a topic, listed first in the tool description;
+- the instructions router, whose first 512 characters name every playbook;
+- one MCP prompt per playbook (name, title, description, an optional `details` argument), which Claude Code, Gemini CLI and opencode offer as slash commands: one user message with the playbook's `prompt` sentence, the details and the body;
+- the `hint` of `get_model` on an empty model, naming the two ways to start.
+
+The browser imports the same files at build time for the prompts it suggests (empty state, help). The plugin in `plugins/archweave` only installs ArchWeave into a repository; procedures are never copied into it, everything about working with ArchWeave comes from the server over MCP. Tests keep the texts honest: every backticked tool name in a playbook, guide or the instructions is a registered tool, and every topic they mention exists.
+
+**Guides** are references for one kind of work. `src/server/guide.ts` holds the instructions router and three guides, returned by `get_guide`. The `documents` guide covers the block list (text blocks, embeds and their views, sources), links, the patch operations with `expect`, editing what the human selected with `replaceText` (with a worked `docSelection` example), creating a page from Markdown, publishing (what `publish_documents` writes and where), and style. The `diagrams` guide covers what a diagram is and is not (a drawing; links show live names; connectors are never relations; promoting a drawn box), the workflow (`get_context`, `get_element`, one `apply_changes` with readable ids and no positions, lints, `render_diagram`, `focus_ui`), the vocabulary, composition conventions, editing a diagram a human arranged, and worked examples. The `modeling` guide, in this spirit:
 
 - ArchWeave holds the architecture of this repository. The human sees and edits the same model in a browser. Keep it truthful to the code and readable by a person.
 - Start with `get_context` whenever the request refers to what the human sees or selected.
@@ -425,7 +434,7 @@ The browser reports `UiState` to the server whenever perspective, scope, flow, o
 
 ### 5.14 Empty state
 
-An empty model shows a single centered invitation on the canvas: a short sentence that the architecture can be drawn here or built by the agent, the MCP connection snippet with a copy button, and a suggested first prompt ("Analyze this repository and model its architecture in ArchWeave"). It disappears with the first element.
+An empty model shows a single centered invitation on the canvas: a short sentence that the architecture can be drawn here or built by the agent, the MCP connection snippet with a copy button, and two prompts to copy, each the `prompt` of a playbook: one for existing code (`document-codebase`), one for a new project (`design-from-scratch`). It disappears with the first element.
 
 ### 5.15 Export
 
@@ -435,7 +444,7 @@ In the Diagrams perspective, PNG and SVG are the open diagram, rendered by the i
 
 ### 5.16 Help
 
-`?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent, one on decisions (questions and how they were settled, at the elements they are about; the agent records what it needs decided and what it assumed; nodes show what needs attention and what is decided, inside them too) and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. Nowhere else does the interface explain itself.
+`?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent (the first lists the playbooks, title and prompt, as the things to ask it for), one on decisions (questions and how they were settled, at the elements they are about; the agent records what it needs decided and what it assumed; nodes show what needs attention and what is decided, inside them too) and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. Nowhere else does the interface explain itself.
 
 ## 6. Running
 
@@ -447,10 +456,12 @@ In the Diagrams perspective, PNG and SVG are the open diagram, rendered by the i
 
 ```
 src/shared/      model.ts (contract), projection.ts (scope projection, lifting, focus sets; pure, tested),
-                 decisions.ts (status words, the decision patch, lookups along containment, the decision log)
+                 decisions.ts (status words, the decision patch, lookups along containment, the decision log),
+                 playbooks.ts (playbook frontmatter parser, shared by server and browser)
 src/shared/docs/ pages.ts (blocks and Markdown, the document patch, mentions, page tree), refs.ts, embeds.ts (views),
                  embedMarkdown.ts, pageExport.ts; pure, shared by server and browser
-src/server/      main.ts, store, persistence, repo access, stale links, export, REST routes, MCP tools, guide;
+src/server/      main.ts, store, persistence, repo access, stale links, export, REST routes, MCP tools and prompts, guide,
+                 playbooks.ts (loads playbooks/);
                  docViews.ts (documents as the agent reads them), publish.ts (pages to published/)
 src/web/         React app
 src/web/docs/    Docs perspective: DocsView (page tree), PageEditor, PageMenu, PageStatic and exportHtml (exports),
@@ -459,7 +470,9 @@ src/web/docs/    Docs perspective: DocsView (page tree), PageEditor, PageMenu, P
 src/web/decisions/ Decisions perspective: DecisionsView, DecisionRow, DecisionDraft, DecisionInspector, ElementDecisions
                  (element inspector section), glyph (status icons), actions, filter.ts and address.ts (pure, tested)
 src/web/state/   the store; docChannel.ts, the seam between a page's sync and the store
-tests/           vitest: store, projection, export, pages, publish, decisions, REST and MCP end to end; tests/web: patch parity,
+playbooks/       the agent playbooks, one Markdown file per job (section 4.2)
+plugins/archweave/ the plugin that installs ArchWeave into a repository
+tests/           vitest: store, projection, export, pages, publish, decisions, REST and MCP end to end, playbooks (drift guards, plugin parity); tests/web: patch parity,
                  page blocks, page sync, block moves, the static page of the HTML export
 ```
 

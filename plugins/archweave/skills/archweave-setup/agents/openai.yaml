@@ -1,0 +1,5 @@
+interface:
+  display_name: "ArchWeave Setup"
+  short_description: "Run ArchWeave in this repository and connect the agent"
+  brand_color: "#6E96FF"
+  default_prompt: "Use $archweave-setup to run ArchWeave in this repository with Docker Compose and connect to its MCP server."

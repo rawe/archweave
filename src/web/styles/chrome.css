@@ -845,6 +845,16 @@ button.toast-body:hover .toast-action {
   color: var(--ink);
 }
 
+.help-asks {
+  display: grid;
+  gap: 2px;
+  margin-top: -6px;
+}
+
+.help-ask-title {
+  color: var(--ink);
+}
+
 .help-keys {
   display: grid;
   gap: 16px;

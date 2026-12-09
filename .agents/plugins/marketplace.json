@@ -1,0 +1,15 @@
+{
+  "name": "archweave-marketplace",
+  "interface": {
+    "displayName": "ArchWeave"
+  },
+  "plugins": [
+    {
+      "name": "archweave",
+      "source": {
+        "source": "local",
+        "path": "./plugins/archweave"
+      }
+    }
+  ]
+}

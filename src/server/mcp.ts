@@ -29,7 +29,8 @@ import { diagramOutline, diagramSelection } from './diagramViews.ts';
 import { docContext, documentDetail, documentEntry } from './docViews.ts';
 import { pageMarkdown } from '../shared/docs/pageExport.ts';
 import { EXPORT_FORMATS, exportModel } from './export.ts';
-import { GUIDE_TOPICS, INSTRUCTIONS } from './guide.ts';
+import { EMPTY_MODEL_HINT, GUIDE_DESCRIPTION, GUIDE_TOPICS, INSTRUCTIONS } from './guide.ts';
+import { PLAYBOOKS } from './playbooks.ts';
 import { PUBLISHED_DIR, publishPages, TREE_FILE } from './publish.ts';
 import { renderDiagramPng } from './render.ts';
 import { ownedRefs, repairCodeLinks } from './repair.ts';
@@ -110,13 +111,32 @@ export function createMcpServer(deps: McpDeps): McpServer {
     'get_guide',
     {
       title: 'Guide',
-      description:
-        'Returns a guide. Topic "modeling" (the default): how to structure the model in levels, name things, link code, model data structures and flows, and work with the human; read it once before your first change to the model. Topic "diagrams": what a diagram is, the workflow, the shape and connector vocabulary, composition conventions and examples; read it once before drawing or changing a diagram. Topic "documents": pages of blocks, links into the model, embeds, sources, and how to edit the text the human selected; read it once before writing or editing a document.',
-      inputSchema: { topic: z.enum(['modeling', 'diagrams', 'documents']).optional().describe('Default "modeling".') },
+      description: GUIDE_DESCRIPTION,
+      inputSchema: { topic: z.enum(Object.keys(GUIDE_TOPICS) as [string, ...string[]]).optional().describe('Default "modeling".') },
       annotations: readOnly,
     },
     async ({ topic }) => ok(GUIDE_TOPICS[topic ?? 'modeling']),
   );
+
+  // One prompt per playbook: clients that surface prompts offer them to the human as slash commands.
+  for (const playbook of PLAYBOOKS) {
+    server.registerPrompt(
+      playbook.name,
+      {
+        title: playbook.title,
+        description: playbook.description,
+        argsSchema: { details: z.string().optional().describe('Anything specific: the area, the feature, the idea.') },
+      },
+      ({ details }) => ({
+        messages: [
+          {
+            role: 'user',
+            content: { type: 'text', text: [playbook.prompt, details?.trim(), `Follow this ArchWeave playbook:\n\n${playbook.body}`].filter(Boolean).join('\n\n') },
+          },
+        ],
+      }),
+    );
+  }
 
   server.registerTool(
     'get_context',
@@ -194,7 +214,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
     async ({ scopeId, depth, kinds, includeData }) => {
       const v = view();
       if (scopeId && !v.byId.has(scopeId)) throw new Error(`Unknown element \`${scopeId}\`.${didYouMean(scopeId, v.byId.values())}`);
-      return ok(v.outline({ scopeId, depth: depth ?? 2, kinds, includeData: includeData ?? false }));
+      const outline = v.outline({ scopeId, depth: depth ?? 2, kinds, includeData: includeData ?? false });
+      return ok(!v.model.elements.length && EMPTY_MODEL_HINT ? { ...outline, hint: EMPTY_MODEL_HINT } : outline);
     },
   );
 
