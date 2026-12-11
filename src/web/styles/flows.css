@@ -9,41 +9,31 @@
   transition: left 200ms var(--ease);
 }
 
+.flows-view:not(.has-rail) .flow-head {
+  width: min(720px, 100% - 52px);
+  margin-left: 52px;
+}
+
+@media (max-width: 899px) {
+  .flows-view:not(.has-rail) .flow-head {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 .flows-view.has-rail .flow-stage {
-  left: calc(var(--gutter) * 2 + 220px);
+  left: var(--rail-end);
 }
 
-.app:has(.inspector) .flow-stage {
-  right: calc(var(--gutter) * 2 + 360px);
-}
-
-.flow-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 2px 4px 0 10px;
-  max-width: 720px;
-}
-
-.flow-head-main {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.flow-name {
-  font-size: var(--fs-18);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.flow-summary {
-  color: var(--ink-2);
+@media (min-width: 900px) {
+  .app:has(.inspector) .flow-stage {
+    right: calc(var(--gutter) * 2 + 360px);
+  }
 }
 
 .seq-scroll {
   flex: 1;
+  position: relative;
   overflow: auto;
   padding: 4px 0 24px;
 }
@@ -60,7 +50,7 @@
 }
 
 .seq-lifeline {
-  stroke: var(--line);
+  stroke: var(--line-strong);
   stroke-width: 1;
   stroke-dasharray: 3 4;
 }
@@ -109,6 +99,7 @@
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   transition:
     border-color var(--t-focus),
     box-shadow var(--t-focus);
@@ -232,7 +223,7 @@
 .seq-step.is-active .seq-num {
   background: var(--human);
   border-color: var(--human);
-  color: #fff;
+  color: var(--surface);
 }
 
 .seq-label {

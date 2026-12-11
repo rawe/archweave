@@ -2,12 +2,25 @@
 import type { DiagramShape } from '../../shared/model.ts';
 
 export const GRID = 8;
+export const MIN_ZOOM = 0.15;
 
 export interface Box {
   x: number;
   y: number;
   w: number;
   h: number;
+}
+
+/** Centre the drawing in the space left by the panels, with a screen-space margin for handles. */
+export function fitDiagram(bounds: Box, area: { left: number; top: number; right: number; bottom: number }) {
+  const width = area.right - area.left;
+  const height = Math.max(80, area.bottom - area.top);
+  const zoom = Math.max(MIN_ZOOM, Math.min(1.2, (width - 48) / bounds.w, (height - 32) / bounds.h));
+  return {
+    x: area.left + width / 2 - (bounds.x + bounds.w / 2) * zoom,
+    y: area.top + height / 2 - (bounds.y + bounds.h / 2) * zoom,
+    zoom,
+  };
 }
 
 /** A line drawn while a shape lines up with another: vertical at `x = at` (axis x) or horizontal at `y = at`. */

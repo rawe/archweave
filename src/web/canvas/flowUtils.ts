@@ -49,22 +49,23 @@ export async function captureFlow<N extends Node, E extends Edge>(rf: ReactFlowI
   };
 }
 
-/** Fit options that keep content clear of the floating chrome, rail, inspector and code drawer. */
-export function fitOptions(opts: { rail?: boolean; duration?: number } = {}): FitViewOptions {
+/** Keep Structure clear of the floating chrome, inspector and code drawer. */
+export function fitOptions(opts: { duration: number }): FitViewOptions {
   const s = getState();
   const wide = window.innerWidth >= 900;
-  const inspector = wide && (s.selection.elementIds.length > 0 || s.selection.relationIds.length > 0 || (s.perspective === 'diagrams' && s.selectedShapeIds.length > 0));
+  const inspector = wide && (s.selection.elementIds.length > 0 || s.selection.relationIds.length > 0);
   const app = document.querySelector<HTMLElement>('.app');
   const drawer = app ? parseFloat(getComputedStyle(app).getPropertyValue('--drawer-h')) || 0 : 0;
+  const bar = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 52;
   return {
     padding: {
-      top: '84px' as const,
+      top: `${bar + 32}px` as const,
       bottom: `${72 + drawer}px` as const,
-      left: `${opts.rail && wide ? 276 : 56}px` as const,
+      left: '56px',
       right: `${inspector ? 404 : 56}px` as const,
     },
     maxZoom: 1.2,
-    duration: opts.duration ?? 0,
+    duration: opts.duration,
   };
 }
 
@@ -81,7 +82,8 @@ export function freeArea(wrapper: HTMLElement | null, withInspector: boolean, ma
   let left = rail && wide ? 244 : 16;
   let right = box.width - 16;
   let bottom = box.height - 16 - drawer;
-  const top = 72;
+  const bar = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 52;
+  const top = bar + 20;
   if (withInspector) {
     const panel = document.querySelector<HTMLElement>('.inspector:not(.is-closing)');
     const r = panel?.getBoundingClientRect();

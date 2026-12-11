@@ -34,24 +34,26 @@ export function TopBar() {
   const presenceRef = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <div className="chrome chrome-left">
-        <BackForward />
-        <Breadcrumb />
-      </div>
-      <div className="chrome chrome-center">
-        <PerspectiveSwitch />
-      </div>
-      <div className="chrome chrome-right">
-        <IconButton icon={Search} label="Search and commands" keys={`${MOD} K`} onClick={() => setOverlay('palette')} />
-        <PresenceButton buttonRef={presenceRef} />
-        <IconButton icon={Download} label="Export" keys={`${MOD} E`} onClick={() => setOverlay('export')} />
-        <IconButton
-          icon={theme === 'dark' ? Sun : Moon}
-          label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-          keys="⇧ T"
-          onClick={toggleTheme}
-        />
-        <IconButton icon={CircleQuestionMark} label="Shortcuts and help" keys="?" onClick={() => setOverlay('help')} />
+      <div className="top-bar">
+        <div className="chrome chrome-left">
+          <BackForward />
+          <Breadcrumb />
+        </div>
+        <div className="chrome chrome-center">
+          <PerspectiveSwitch />
+        </div>
+        <div className="chrome chrome-right">
+          <IconButton icon={Search} label="Search and commands" keys={`${MOD} K`} onClick={() => setOverlay('palette')} />
+          <PresenceButton buttonRef={presenceRef} />
+          <IconButton icon={Download} label="Export" keys={`${MOD} E`} onClick={() => setOverlay('export')} />
+          <IconButton
+            icon={theme === 'dark' ? Sun : Moon}
+            label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            keys="⇧ T"
+            onClick={toggleTheme}
+          />
+          <IconButton icon={CircleQuestionMark} label="Shortcuts and help" keys="?" onClick={() => setOverlay('help')} />
+        </div>
       </div>
       {overlay === 'activity' && <ActivityPopover anchor={presenceRef} />}
     </>
@@ -143,7 +145,7 @@ function Breadcrumb() {
                     : enterScope(undefined)
           }
           onDoubleClick={() => setEditing(true)}
-          title={atRoot ? 'Double-click to rename' : undefined}
+          title={atRoot ? `${rootName} · Double-click to rename` : rootName}
         >
           {rootName}
         </button>
@@ -155,6 +157,7 @@ function Breadcrumb() {
             type="button"
             className={cx('crumb', i === crumbs.length - 1 && 'is-current')}
             onClick={() => enterScope(el.id)}
+            title={el.name}
             aria-current={i === crumbs.length - 1 ? 'location' : undefined}
           >
             {el.name}
@@ -164,7 +167,7 @@ function Breadcrumb() {
       {(flow ?? diagram ?? docTitle) && (
         <span className="crumb-step">
           <ChevronRight size={13} strokeWidth={1.6} className="crumb-sep" aria-hidden />
-          <span className="crumb is-current">{flow?.name ?? diagram?.name ?? docTitle}</span>
+          <span className="crumb is-current" title={flow?.name ?? diagram?.name ?? docTitle}>{flow?.name ?? diagram?.name ?? docTitle}</span>
         </span>
       )}
     </nav>

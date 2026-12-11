@@ -3,20 +3,16 @@
 .docs-view {
   position: absolute;
   inset: 0;
-  background: var(--surface);
 }
 
 .docs-scroll {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: calc(var(--top-h) + 28px) 24px calc(120px + var(--drawer-h));
+  padding-left: 64px;
+  padding-bottom: var(--gutter);
   transition: padding-left 200ms var(--ease);
 }
 
 .docs-view.has-rail .docs-scroll {
-  padding-left: calc(2 * var(--gutter) + 220px + 24px);
+  padding-left: var(--rail-end);
 }
 
 .docs-empty {
@@ -31,10 +27,12 @@
 }
 
 /* The writing column: 720 px of text, the margin to its right holds sources. */
-.page {
+.docs-scroll > .page {
   position: relative;
-  max-width: 720px;
+  max-width: 802px;
   margin: 0 auto;
+  min-height: 100%;
+  padding: 26px 40px 56px;
 }
 
 .page-head {
@@ -246,8 +244,8 @@
   border-collapse: collapse;
 }
 
-.page-body th,
-.page-body td,
+.page-body table:not(.embed-table) th,
+.page-body table:not(.embed-table) td,
 .page-static-block th,
 .page-static-block td {
   padding: 5px 10px;
@@ -261,14 +259,14 @@
   content: '\200b';
 }
 
-.page-body th,
+.page-body table:not(.embed-table) th,
 .page-static-block th {
   background: var(--surface-2);
   font-weight: 560;
 }
 
 /* Alignment comes as a style in the editor and as an `align` attribute from Markdown; without either, left. */
-.page-body th:not([style*='text-align']),
+.page-body table:not(.embed-table) th:not([style*='text-align']),
 .page-static-block th:not([align]) {
   text-align: left;
 }
@@ -312,7 +310,7 @@
   margin: 0;
 }
 
-.page-embed.is-selected > .embed {
+.page-body:focus-within .page-embed.is-selected > .embed {
   border-color: var(--human);
   box-shadow: 0 0 0 3px var(--human-ring);
 }
@@ -324,7 +322,7 @@
 
 .page-embed:hover .embed-actions,
 .page-embed:focus-within .embed-actions,
-.page-embed.is-selected .embed-actions {
+.page-body:focus-within .page-embed.is-selected .embed-actions {
   opacity: 1;
 }
 
@@ -355,7 +353,7 @@
 .page-margin {
   position: absolute;
   top: 0;
-  left: calc(100% + 36px);
+  left: calc(100% + 56px);
   width: 200px;
 }
 
@@ -518,7 +516,7 @@
 }
 
 /* Narrow screens: the margin keeps only the icons; each still names its source on hover and to screen readers. */
-@media (max-width: 1420px) {
+@media (max-width: 1460px) {
   .page-margin {
     left: calc(100% + 8px);
     width: 30px;
@@ -873,8 +871,11 @@
   min-height: 38px;
   padding: 6px 8px 6px 12px;
   border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-2);
   color: var(--ink-3);
   font-size: var(--fs-12);
+  flex-wrap: wrap;
 }
 
 .embed-cap > svg {
@@ -892,6 +893,8 @@
 
 .embed-actions {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 4px;
   margin-left: auto;
@@ -916,6 +919,7 @@
 
 .embed-views {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
   border-radius: 7px;
@@ -942,6 +946,7 @@
 
 .embed-body {
   padding: 14px 16px;
+  overflow-x: auto;
 }
 
 .embed-body:has(> .embed-diagram, > .embed-sequence) {
@@ -1004,6 +1009,8 @@
 .embed-table {
   width: 100%;
   border-collapse: collapse;
+  font-size: var(--fs-13);
+  line-height: 1.45;
 }
 
 .embed-table th {
@@ -1017,11 +1024,15 @@
 }
 
 .embed-table td {
-  padding: 7px 12px 7px 0;
+  padding: 9px 12px 9px 0;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   /* Whole words set the column widths; only a word longer than its column breaks. */
   overflow-wrap: break-word;
+}
+
+.embed-table tr:hover td {
+  background: var(--surface-2);
 }
 
 .embed-table tr:last-child td {
@@ -1115,4 +1126,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+@media (max-width: 899px) {
+  .docs-scroll { padding-left: var(--gutter); }
+}
+
+@media (max-width: 600px) {
+  .docs-scroll > .page { padding: 18px 26px 36px; }
+  .page-title { font-size: var(--fs-24); }
+  .page-margin { left: 100%; }
+  .block-handle { left: -24px; width: 24px; }
+  .embed-cap { padding: 8px; }
+  .embed-name { flex: 1 1 60%; }
+  .embed-actions { margin-left: 0; }
+  .embed-body { padding: 10px; }
+}
+
+@media (hover: none), (max-width: 600px) {
+  .page-embed .embed-actions { opacity: 1; }
 }

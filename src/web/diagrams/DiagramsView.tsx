@@ -8,6 +8,7 @@ import { cx } from '../lib/dom.ts';
 import { fuzzyScore } from '../lib/fuzzy.ts';
 import { commit, openDiagram, setOverlay, setState, useStore } from '../state/store.ts';
 import { askNewDiagram, createDiagram, deleteDiagram, duplicateDiagram, tidyDiagram } from './actions.ts';
+import { DiagramChecks } from './DiagramChecks.tsx';
 import { DiagramCanvas } from './DiagramCanvas.tsx';
 import { setEditor, useEditor } from './editor.ts';
 import { SeedPicker } from './SeedPicker.tsx';
@@ -69,6 +70,7 @@ function DiagramHeader({ diagram }: { diagram: Diagram }) {
           onCommit={(summary) => void commit({ diagrams: [{ id: diagram.id, summary }] })}
         />
       </div>
+      <DiagramChecks key={diagram.id} diagram={diagram} />
       <button ref={moreRef} type="button" className="icon-btn" aria-label="Diagram actions" aria-haspopup="menu" onClick={() => setMenu(true)}>
         <Ellipsis size={16} strokeWidth={1.7} />
       </button>

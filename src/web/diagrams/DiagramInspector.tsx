@@ -11,6 +11,7 @@ import {
   LINE_STYLES,
   OUTLINES,
   SHAPE_KINDS,
+  SIDES,
   type ShapeKind,
   type ShapePatch,
   TEXT_SIZES,
@@ -308,6 +309,22 @@ function ConnectorInspector({ diagram, connectors, theme }: { diagram: Diagram; 
       <Prop label="Route">
         <Segmented label="Route" value={(common(connectors.map((c) => c.route ?? 'elbow')) ?? '') as (typeof CONNECTOR_ROUTES)[number]} options={options(CONNECTOR_ROUTES)} onChange={(v) => choose('route', v, 'elbow')} />
       </Prop>
+      {(['fromSide', 'toSide'] as const).map((key) => {
+        const label = key === 'fromSide' ? 'From' : 'To';
+        return (
+          <Prop key={key} label={label}>
+            <Segmented
+              label={`${label} side`}
+              value={common(connectors.map((c) => c[key] ?? 'auto')) ?? ''}
+              options={options(['auto', ...SIDES] as const)}
+              onChange={(v) => {
+                const side = v === 'auto' ? undefined : v;
+                setConnectors(diagram, connectors.filter((c) => c[key] !== side).map((c) => ({ id: c.id, [key]: side ?? null })));
+              }}
+            />
+          </Prop>
+        );
+      })}
       <Prop label="Tone">
         <Swatches value={common(connectors.map((c) => c.tone ?? 'neutral'))} onChange={(tone) => choose('tone', tone, 'neutral')} theme={theme} />
       </Prop>

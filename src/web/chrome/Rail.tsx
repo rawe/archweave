@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { PanelLeftClose, PanelLeft } from 'lucide-react';
-import { cx } from '../lib/dom.ts';
+import { useNarrow } from '../lib/useMedia.ts';
 import { IconButton } from './primitives.tsx';
 
-/** The slim list rail of the Data and Flows perspectives. */
+/** Shared list rail. On narrow screens the list floats over the workspace until a choice is made. */
 export function Rail({
   open,
   onToggle,
@@ -23,6 +23,7 @@ export function Rail({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const narrow = useNarrow();
   if (!open)
     return (
       <div className="rail-collapsed">
@@ -30,7 +31,7 @@ export function Rail({
       </div>
     );
   return (
-    <nav className={cx('rail')} aria-label={label}>
+    <nav className="rail" aria-label={label}>
       <div className="rail-top">
         <input
           className="rail-filter"
@@ -48,7 +49,14 @@ export function Rail({
         />
         <IconButton icon={PanelLeftClose} label="Hide list" side="right" size={15} onClick={onToggle} />
       </div>
-      <div className="rail-list">{children}</div>
+      <div
+        className="rail-list"
+        onClick={(event) => {
+          if (narrow && (event.target as Element).closest('.rail-item')) onToggle();
+        }}
+      >
+        {children}
+      </div>
       {footer && <div className="rail-foot">{footer}</div>}
     </nav>
   );

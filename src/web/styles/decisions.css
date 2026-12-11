@@ -3,28 +3,28 @@
 .decisions-view {
   position: absolute;
   inset: 0;
-  background: var(--surface);
 }
 
 .decisions-scroll {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: calc(var(--top-h) + 28px) 24px calc(120px + var(--drawer-h));
   transition: padding-right 200ms var(--ease);
 }
 
 /* The inspector floats on the right; the column moves aside instead of hiding under it. */
 @media (min-width: 900px) {
   .decisions-view.has-inspector .decisions-scroll {
-    padding-right: calc(2 * var(--gutter) + 360px + 24px);
+    padding-right: calc(2 * var(--gutter) + 360px);
   }
 }
 
 .decisions-column {
-  max-width: 760px;
+  max-width: 802px;
   margin: 0 auto;
+  padding: 20px;
+}
+
+@media (max-width: 600px) {
+  .decisions-column { padding: 12px; }
+  .dec-filter-row:has(.dec-actions) .dec-chips { display: contents; }
 }
 
 .decisions-empty-actions {
@@ -58,7 +58,9 @@
 .dec-filters {
   display: grid;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 .dec-filter-row {
@@ -72,7 +74,7 @@
    off as a quiet outline; a chip with nothing to show stays, quieter still. */
 .dec-chips {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 310px;
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
@@ -141,8 +143,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 30px;
-  padding: 0 2px;
+  flex-wrap: wrap;
+  min-height: 30px;
+  padding: 2px;
   border-radius: 9px;
   border: 1px solid var(--line);
   transition: border-color 120ms var(--ease);
@@ -279,6 +282,9 @@
 
 .dec-group-label {
   padding: 0 10px 4px;
+  font-weight: 600;
+  color: var(--ink);
+  font-size: var(--fs-15);
 }
 
 /* Open and Assumed inside "Needs attention": a quieter heading, the rows at the same indent. */
@@ -291,9 +297,20 @@
 }
 
 .dec-group-label.is-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 0 10px 2px;
-  color: var(--ink-3);
-  font-weight: 400;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.dec-group-label.is-sub::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .dec-list {
@@ -308,6 +325,7 @@
   align-items: start;
   column-gap: 10px;
   padding: 9px 10px;
+  transition: background-color 120ms;
   border-radius: 8px;
   cursor: pointer;
 }

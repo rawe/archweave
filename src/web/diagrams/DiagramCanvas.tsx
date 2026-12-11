@@ -20,10 +20,10 @@ import { layoutShape } from '../../shared/diagram/layout.ts';
 import { linkName, shapeLabel } from '../../shared/diagram/links.ts';
 import { grownToFit, minSize } from '../../shared/diagram/fit.ts';
 import { routeConnectors } from '../../shared/diagram/route.ts';
-import { drawingOrder } from '../../shared/diagram/scene.ts';
+import { diagramBounds, drawingOrder } from '../../shared/diagram/scene.ts';
 import { THEMES } from '../../shared/diagram/theme.ts';
 import { Menu, type MenuItem } from '../chrome/primitives.tsx';
-import { fitOptions, freeArea, useZoomClass } from '../canvas/flowUtils.ts';
+import { freeArea, useZoomClass } from '../canvas/flowUtils.ts';
 import { onCanvasCommand } from '../lib/commands.ts';
 import { cx, prefersReducedMotion } from '../lib/dom.ts';
 import { MOD } from '../lib/format.ts';
@@ -45,7 +45,7 @@ import {
 import { ConnectorEdge, type ConnectorEdgeType } from './ConnectorEdge.tsx';
 import { RoutesContext, ShapeToolsContext, type Routes, type ShapeTools } from './context.ts';
 import { clearOverrides, DRAFT_ID, getEditor, setEditor, setOverride, useEditor } from './editor.ts';
-import { descendants, groupAt, outermost, resizeBox, round1, snapMove, type Box, type ResizeHandle } from './geometry.ts';
+import { descendants, fitDiagram, groupAt, MIN_ZOOM, outermost, resizeBox, round1, snapMove, type Box, type ResizeHandle } from './geometry.ts';
 import { ShapeNode, type ShapeNodeType } from './ShapeNode.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import { useDiagramKeys } from './useDiagramKeys.ts';
@@ -72,7 +72,6 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
   const selectedIds = useStore((s) => s.selectedShapeIds);
   const fresh = useStore((s) => s.fresh);
   const revealToken = useStore((s) => s.revealToken);
-  const railOpen = useStore((s) => s.dataRailOpen);
   const pendingCount = useStore((s) => s.pending.length);
   const themeName = useTheme();
   const theme = THEMES[themeName];
@@ -154,6 +153,7 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
     const z = ordered.length + 2;
     const list: ConnectorEdgeType[] = diagram.connectors.map((c) => ({
       id: c.id,
+      ariaLabel: c.label || undefined,
       source: c.from,
       target: c.to,
       type: 'connector',
@@ -175,6 +175,9 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
     const connectors = edges.map((e) => (label && e.id === label.id ? { ...e.data!.connector, label: label.draft } : e.data!.connector));
     return routeConnectors(rects, connectors, { direction: diagram.direction });
   }, [nodes, edges, editing, diagram.direction]);
+
+  const routesRef = useRef(routes);
+  routesRef.current = routes;
 
   // ── Selection ──
   const applySelect = useCallback((changes: { id: string; selected: boolean }[]) => {
@@ -371,8 +374,18 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
       const current = diagramRef.current;
       const shapeIds = new Set(current.shapes.filter((s) => ids.includes(s.id)).map((s) => s.id));
       for (const c of current.connectors) if (ids.includes(c.id)) shapeIds.add(c.from).add(c.to);
-      const options = { ...fitOptions({ rail: getState().dataRailOpen, duration }), maxZoom: 1.2 };
-      void rf.fitView(shapeIds.size ? { ...options, nodes: [...shapeIds].map((id) => ({ id })) } : options);
+      const shapes = nodesRef.current.filter((n) => !shapeIds.size || shapeIds.has(n.id));
+      const lines = [...routesRef.current].filter(([id]) => !shapeIds.size || ids.includes(id));
+      const bounds = diagramBounds(shapes.map((n) => ({ ...n.data.shape, ...n.position })), lines.map(([, g]) => g));
+      if (!bounds) return;
+
+      const state = getState();
+      const area = freeArea(wrapper.current, !!state.selectedShapeIds.length, 0, state.dataRailOpen);
+      const header = document.querySelector('.diagram-head');
+      const toolbar = wrapper.current?.querySelector('.dtoolbar');
+      const top = header?.getBoundingClientRect().bottom ?? area.top;
+      const bottom = Math.min(area.bottom, toolbar?.getBoundingClientRect().top ?? area.bottom);
+      void rf.setViewport(fitDiagram(bounds, { ...area, top, bottom }), { duration });
     },
     [rf, reduced],
   );
@@ -550,13 +563,13 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
             elevateNodesOnSelect={false}
             elevateEdgesOnSelect={false}
             nodeDragThreshold={3}
-            minZoom={0.15}
+            minZoom={MIN_ZOOM}
             maxZoom={3}
             nodesFocusable
             edgesFocusable
             aria-label={diagram.name}
           >
-            <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} className="canvas-dots" />
+            <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} className="canvas-dots" />
             <ViewportPortal>
               <svg className="dguides" aria-hidden>
                 {guides.map((g, i) =>

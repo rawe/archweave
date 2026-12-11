@@ -60,7 +60,8 @@
   font-size: var(--fs-12);
   overflow-wrap: anywhere;
   flex: 0 1 auto;
-  min-width: 80px;
+  max-width: 44%;
+  min-width: 0;
 }
 
 .drawer-lines {
@@ -70,7 +71,7 @@
 .drawer-chips {
   display: flex;
   gap: 4px;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;

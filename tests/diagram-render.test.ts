@@ -3,7 +3,7 @@ import { fitShape, grownToFit, minSize } from '../src/shared/diagram/fit.ts';
 import type { Rect } from '../src/shared/diagram/geometry.ts';
 import { layoutShape, textFrame } from '../src/shared/diagram/layout.ts';
 import { type RouteShape, routeConnectors } from '../src/shared/diagram/route.ts';
-import { buildScene, drawingOrder, renderSvg } from '../src/shared/diagram/scene.ts';
+import { buildScene, diagramBounds, drawingOrder, renderSvg } from '../src/shared/diagram/scene.ts';
 import { paintShape } from '../src/shared/diagram/shapes.ts';
 import { shapeStyle } from '../src/shared/diagram/style.ts';
 import { type SvgNode, toSvgString } from '../src/shared/diagram/svg.ts';
@@ -353,6 +353,16 @@ describe('svg output', () => {
     expect(scene.bounds).toEqual({ x: -40, y: -60, w: 520, h: 300 });
   });
 
+  it('includes bends and labels outside the shapes in the frame', () => {
+    const shapes = [box('a', 0, 0), box('b', 300, 0)];
+    const route = routeConnectors(shapes, [{ id: 'c', from: 'a', to: 'b', fromSide: 'bottom', toSide: 'bottom', label: 'requests' }]).get('c')!;
+    const bounds = diagramBounds(shapes, [route])!;
+    const bend = Math.max(...route.points.map((p) => p.y));
+    expect(bend).toBeGreaterThan(48);
+    expect(bounds.y + bounds.h).toBeGreaterThanOrEqual(bend + 4);
+    expect(bounds.y + bounds.h).toBeGreaterThanOrEqual(route.label!.y + route.label!.h);
+  });
+
   it('renders a well-formed standalone document sized to the content', () => {
     const scene = buildScene(sample, model, LIGHT_THEME);
     const markup = renderSvg(scene, { padding: 20 });
@@ -376,6 +386,25 @@ describe('svg output', () => {
     const withFont = renderSvg(scene, { fontCss: '@font-face{font-family:x}' });
     expect(withFont).toContain('<style>@font-face{font-family:x}</style>');
     wellFormed(withFont);
+  });
+
+  it('keeps captions and connector labels readable on white paper while retaining dark cards', () => {
+    const diagram = Diagram.parse({
+      ...sample,
+      shapes: [
+        ...sample.shapes,
+        { id: 'caption', kind: 'text', text: 'Checkout', tone: 'teal', x: 200, y: 200, w: 140, h: 40 },
+        { id: 'person', kind: 'actor', text: 'Customer', fill: 'solid', x: 400, y: 200, w: 140, h: 96 },
+      ],
+    });
+    const scene = buildScene(diagram, model, THEMES.dark);
+    const white = renderSvg(scene, { background: 'white' });
+    expect(white).toContain(`fill="${LIGHT_THEME.ink}">Platform</text>`);
+    expect(white).toContain(`fill="${LIGHT_THEME.ink}">Customer</text>`);
+    expect(white).toContain(`fill="${LIGHT_THEME.tones.teal.text}">Checkout</text>`);
+    expect(white).toContain(`fill="${LIGHT_THEME.ink2}">reads &lt;fast&gt;</text>`);
+    expect(white).toContain(`fill="${THEMES.dark.ink}">Orders</text>`);
+    expect(renderSvg(scene)).toContain(`fill="${THEMES.dark.ink}">Platform</text>`);
   });
 
   it('renders an empty diagram', () => {

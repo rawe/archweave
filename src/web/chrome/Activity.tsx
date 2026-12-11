@@ -83,7 +83,7 @@ export function ActivityPopover({ anchor }: { anchor: RefObject<HTMLElement | nu
   useDismiss(ref, true, () => setOverlay(null), anchor);
   useLayoutEffect(() => {
     const r = anchor.current?.getBoundingClientRect();
-    if (r) setPos({ top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right - 8) });
+    if (r) setPos({ top: r.bottom + 8, right: Math.max(12, Math.min(window.innerWidth - 372, window.innerWidth - r.right - 8)) });
   }, [anchor]);
   useEffect(() => refreshStale(0), []);
   useEffect(() => {

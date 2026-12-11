@@ -141,7 +141,7 @@ A diagram is a drawing beside the model: shapes and connectors placed on purpose
 2. Read a diagram with \`get_element\` and its id: shapes nested in their groups, each with \`label\` (what it shows), \`link\`, the style set on it and \`at: [x, y, w, h]\`; connectors; \`lints\`. \`get_model\` lists every diagram.
 3. Write with one \`apply_changes\` per coherent step. Choose a readable diagram id ("checkout-flow") and shape ids ("api", "orders-db"); connectors name shapes by id.
 4. Leave out \`x\`, \`y\`, \`w\` and \`h\`. The server sizes every shape to its text and arranges the diagram in its \`direction\`.
-5. The reply lists \`diagrams: [{id, lints}]\`. A lint is what a reviewer would notice: shapes that overlap, a line running through or along a shape, lines on top of each other, a label covering a shape, a label or a line, text that does not fit, an empty shape, a doubled connector, too many shapes. Fix them in your next change set.
+5. The reply lists \`diagrams: [{id, lints}]\`. A lint is what a reviewer would notice: shapes that overlap, a line running through or along a shape, lines on top of each other, a label covering a shape, a label or a line, text that does not fit, an empty shape, a doubled connector, too many shapes. The editor’s “Check diagram” shows the same issues. Selecting one highlights the affected shapes and connectors. Use \`get_context\` to see that selection and fix the issue in your next change set.
 6. When your client shows images, \`render_diagram\` returns a PNG of the result. Look at it before you call the diagram done.
 7. \`focus_ui\` with \`diagramId\` (and \`shapeIds\` to highlight) opens the diagram for the human.
 
@@ -173,7 +173,7 @@ Connector: \`from\`, \`to\`, \`label\` (the verb: "reads", "publishes order").
 - \`line\`: solid (default), dashed (asynchronous, planned, optional), dotted.
 - \`ends\`: arrow (default, a head at \`to\`), both, none.
 - \`route\`: elbow (default, right angles), straight, curve.
-- \`tone\` as for shapes. \`fromSide\` / \`toSide\` (top, right, bottom, left) pin where the line leaves and arrives, to steer it around a shape.
+- \`tone\` as for shapes. \`fromSide\` / \`toSide\` (top, right, bottom, left) pin where the line leaves and arrives, to steer it around a shape. These match From and To in the line inspector. Set either to \`null\` in \`setConnectors\` to restore Auto for that end.
 
 ## Composition
 - One idea per diagram, 5 to 15 shapes. Bigger: split it, and link a shape to the detail diagram (\`{"type": "diagram"}\`).

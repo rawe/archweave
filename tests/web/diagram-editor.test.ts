@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isValidElement, type ReactElement } from 'react';
 import { Diagram } from '../../src/shared/model.ts';
 import { clipText, copyShapes, parseClip, pasteShapes } from '../../src/web/diagrams/clipboard.ts';
-import { descendants, groupAt, midpoint, outermost, resizeBox, snapMove } from '../../src/web/diagrams/geometry.ts';
+import { descendants, fitDiagram, groupAt, midpoint, outermost, resizeBox, snapMove } from '../../src/web/diagrams/geometry.ts';
 import { paintElement, reactAttrs } from '../../src/web/diagrams/Paint.tsx';
 
 const diagram = Diagram.parse({
@@ -20,6 +20,21 @@ const diagram = Diagram.parse({
     { id: 'a-to-b', from: 'a', to: 'b' },
     { id: 'b-to-c', from: 'b', to: 'c', label: 'out' },
   ],
+});
+
+describe('fit to screen', () => {
+  const area = { left: 244, top: 120, right: 892, bottom: 552 };
+
+  it('centres both wide and tall drawings between the panels', () => {
+    const wide = fitDiagram({ x: -200, y: 40, w: 1200, h: 200 }, area);
+    expect(wide).toEqual({ x: 368, y: 266, zoom: 0.5 });
+    const tall = fitDiagram({ x: 40, y: -200, w: 200, h: 800 }, area);
+    expect(tall).toEqual({ x: 498, y: 236, zoom: 0.5 });
+  });
+
+  it('limits magnification when revealing a single shape', () => {
+    expect(fitDiagram({ x: 0, y: 0, w: 120, h: 60 }, area).zoom).toBe(1.2);
+  });
 });
 
 describe('moving', () => {

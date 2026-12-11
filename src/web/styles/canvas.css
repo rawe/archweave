@@ -67,6 +67,7 @@
 /* ── Element node ── */
 
 .node {
+  box-shadow: var(--shadow-card);
   position: relative;
   width: 188px;
   padding: 10px 12px 11px;

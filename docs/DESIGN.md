@@ -249,16 +249,16 @@ Tokens (CSS custom properties on `:root`, dark values under `[data-theme="dark"]
 | `--line` | `#D3D9E0` | `#313A47` | Borders, resting threads |
 | `--ink` | `#17202B` | `#E8ECF1` | Primary text |
 | `--ink-2` | `#5B6878` | `#98A4B3` | Secondary text |
-| `--ink-3` | `#8E99A6` | `#66717F` | Tertiary, placeholders |
+| `--ink-3` | `#647284` | `#8997AA` | Tertiary, placeholders |
 | `--human` | `#2456E6` | `#6E96FF` | Selection, human focus |
 | `--agent` | `#D99A0B` | `#F2BC3D` | Agent activity |
 | `--warn` | `#C2410C` | `#F08A5D` | Stale links |
 
 Type: IBM Plex Sans (variable, `@fontsource-variable/ibm-plex-sans`) for interface text, IBM Plex Mono (`@fontsource/ibm-plex-mono`) only for real code: paths, symbols, field types, code view. Sizes 12, 13, 15, 18, 24. Sentence case everywhere. No uppercase labels, no letter-spaced eyebrows.
 
-Shape: nodes are 10 px radius rectangles with a 1 px `--line` border and no shadow at rest; floating chrome has a soft two-layer shadow. Kind is shown by a small line icon at the node's top left and by silhouette where it helps: `store` has a cylinder-top hint, `queue` a pill, `actor` a circle badge, `external` a dashed-corner outline, `data` a card with field rows. Status: `planned` is a dashed border with a slightly transparent fill, `deprecated` strikes the name and fades.
+Nodes have a 10 px radius, a 1 px `--line` border and a faint shadow. Floating controls cast a wider shadow. Kind is shown by a small line icon at the node's top left and by silhouette where it helps: `store` has a cylinder-top hint, `queue` a pill, `actor` a circle badge, `external` a dashed-corner outline, `data` a card with field rows. Status: `planned` is a dashed border with a slightly transparent fill, `deprecated` strikes the name and fades.
 
-Canvas background: a faint dot grid that fades out when zoomed far out.
+All perspectives share the same canvas color. A faint dot grid marks surfaces that pan and zoom and fades at low zoom. Docs and Decisions use a centered reading surface in the same color as the panels.
 
 Threads: 1.25 px, `--line` at rest, smooth step or bezier routed with rounded corners, small arrowhead. Label shown only while the thread is hovered or its relation is selected; a focused element's relations read in the inspector. Planned relations are dashed. A relation carrying data shows a small diamond at its midpoint; hovering it lists the structures.
 
@@ -288,7 +288,7 @@ Agent activity: elements the agent created or changed get a saffron ring that fa
 - **Right:** the inspector, 360 px, slides in on selection, closes with `Esc`.
 - **Bottom:** the code drawer, opens when a code link is followed, resizable, closes with `Esc`.
 
-Below 900 px width the inspector becomes a bottom sheet.
+Below 900 px the perspective switch takes its own row, the list floats over the canvas until an item is chosen and the inspector becomes a bottom sheet.
 
 ### 5.4 Structure perspective
 
@@ -339,7 +339,7 @@ The questions, assumptions and decisions about the architecture (`web/decisions`
 
 The place to find and discuss data structures. A real codebase has dozens of them, so this perspective never draws them all as one graph. It has two states on one canvas, both laid out deterministically (no stored positions).
 
-**Catalog** (nothing selected). Every `data` element as a compact card: name, format tag, field count. No field rows, no threads. Cards are grouped by owner; each group has a quiet title (the owner's name, which jumps to that element in the Structure perspective) and groups flow into columns that fit the canvas width, so the whole catalog reads top to bottom like a well-set index. Structures without an owner form the first group.
+**Catalog** (nothing selected). Every `data` element as a compact card: name, format tag, field count. No field rows, no threads. Cards are grouped by owner; each group has a quiet title (the owner's name, which jumps to that element in the Structure perspective) and groups of four or more use a full row of responsive columns. Structures without an owner form the first group.
 
 **Focus** (one structure selected). The selected card sits in the center with all its field rows (`name`, mono `type`, optional marker, a link glyph when the field refs another structure).
 - Right column: the structures it references, through field `ref`s and `references` relations. Threads run from the referencing field row to the target card.
@@ -357,6 +357,7 @@ Shared by both states:
 
 A flow list (same rail position as the data list) and, for the selected flow, a sequence diagram: participants as columns in order of first appearance, steps as numbered arrows top to bottom, data carried shown as a small chip on the arrow. Numbering is appropriate here because steps are a sequence.
 
+- Fit flow to width shows all participants together. Toggle it again to read the flow at actual size. Image exports keep the full resolution.
 - Selecting a step shows its description, data and code links in the inspector.
 - `←` / `→` or `J` / `K` steps through; the active step is cobalt, earlier steps stay at full contrast, later ones recede.
 - Participants link back to the Structure perspective.
@@ -366,6 +367,7 @@ A flow list (same rail position as the data list) and, for the selected flow, a 
 
 Drawings beside the model, made by the human or the agent to explain one idea to people: a checkout path for a design review, a deployment sketch for a customer document. A diagram is never the model; it may point at it. Everything on the canvas is drawn by the shared renderer (`shared/diagram`), so what the editor shows is exactly what the SVG and PNG exports contain.
 
+- **Check diagram.** The checklist button beside the title runs the same layout checks as MCP. Choosing a finding selects its shapes and connectors and brings them into view without moving anything.
 - **List and header.** A diagram list on the left (same rail as Flows, with a filter and "New diagram"). The open diagram's name is the last crumb; a quiet header over the canvas holds its name and summary, editable in place, and a menu: Add from model…, Tidy (arranges every shape afresh after a confirm), Duplicate, Export image…, Delete.
 - **Empty states.** No diagrams: two sentences on what a diagram is for and that the agent can draw one, and "New diagram". An empty diagram: double-click to place a box, or pick a shape below.
 - **Create.** A small shape toolbar floats at the bottom center: box, group, note, text, then pill, cylinder, diamond, actor, and "From the model" (a picker that places a shape linked to an element, flow or diagram). Choosing a kind arms it; the next click places the shape there with its text open; `Esc` disarms. Keys `B` box, `G` group, `S` note, `T` text. Double-click on empty canvas, or `N`, places a box and starts typing. A shape placed and named is one change; `Esc` while naming it places nothing.
@@ -374,7 +376,7 @@ Drawings beside the model, made by the human or the agent to explain one idea to
 - **Connect.** Drag from a handle on a shape's side to another shape. Released over empty canvas, the line ends in a new box with its text open, so a chain of boxes is drawn in one motion. A selected line shows grips at its ends; dragging one to another shape moves that end.
 - **Keys.** `⌫` deletes the selection, `⌘D` duplicates it with an offset, `⌘C` / `⌘V` copy and paste shapes with the lines between them (also into another diagram, with fresh ids), `⌘A` selects everything, `]` / `[` bring to front and send to back. None of them act while a text field has focus.
 - **Links.** A linked shape carries a small quiet link glyph; clicking it (or the row in the inspector) goes to the element in Structure or Data, the flow, or the other diagram.
-- **Inspector.** For shapes (one or several): shape kind, tone (seven swatches in the renderer's colours for the current theme), fill, outline, text size, as compact segmented controls; for one shape also its text, detail and link (pick, open, unlink). Effective values are shown, and only what the human chooses is written: choosing the kind's default clears the property. For lines: label, line, ends, route, tone, Reverse, and "Unpin sides" when an end is pinned. Selection outlines and handles are cobalt and drawn outside the shape, so they never change how it looks.
+- **Inspector.** For shapes (one or several): shape kind, tone (seven swatches in the renderer's colours for the current theme), fill, outline, text size, as compact segmented controls; for one shape also its text, detail and link (pick, open, unlink). Effective values are shown, and only what the human chooses is written: choosing the kind's default clears the property. Line controls include label, line, ends, route, tone and Reverse. From and To pin either end to a side. Auto frees one end and Unpin sides frees both. Selection outlines and handles are cobalt and drawn outside the shape, so they never change how it looks.
 - **Promote** is always an explicit act. On an unlinked shape, "Make this an element…" picks a kind (suggested from the silhouette: cylinder store, pill queue, actor actor, group system, otherwise component) and creates a planned element named after the first line of the text, with the detail as summary, linked to the shape in the same change. On a line whose two ends link to elements, "Make this a relation" adds a `uses` relation with the line's label.
 - **Seed.** "Add from model…" picks elements to draw; the server places them with the relations among them. In Structure, "Draw as diagram" (palette and node menu) starts a new diagram from the selected elements, named after the scope or the first element.
 - **Agent.** When the agent draws or changes a diagram, the toast's "Show" opens it and the shapes it touched carry the saffron ring. Changes arriving under the human's hands keep the zoom and pan, and an open text edit stays open. `focus_ui` with a diagram opens it, selects the shapes and fits them into view.

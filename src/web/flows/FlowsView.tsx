@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Ellipsis, Plus, Trash } from 'lucide-react';
+import { Ellipsis, MoveHorizontal, Plus, Trash } from 'lucide-react';
 import { slugify, uniqueId, type Flow } from '../../shared/model.ts';
-import { Menu } from '../chrome/primitives.tsx';
+import { IconButton, Menu } from '../chrome/primitives.tsx';
 import { Rail } from '../chrome/Rail.tsx';
 import { confirmAction } from '../chrome/Confirm.tsx';
 import { InlineText } from '../inspector/fields.tsx';
@@ -15,6 +15,7 @@ export function FlowsView() {
   const flows = useStore((s) => s.model.flows);
   const flowId = useStore((s) => s.flowId);
   const railOpen = useStore((s) => s.dataRailOpen);
+  const [fitWidth, setFitWidth] = useState(false);
   const flow = flows.find((f) => f.id === flowId);
 
   useEffect(() => {
@@ -27,8 +28,8 @@ export function FlowsView() {
       <div className="flow-stage">
         {flow ? (
           <>
-            <FlowHeader flow={flow} />
-            <SequenceDiagram flow={flow} />
+            <FlowHeader flow={flow} fitWidth={fitWidth} onToggleFit={() => setFitWidth(!fitWidth)} />
+            <SequenceDiagram key={flow.id} flow={flow} fitWidth={fitWidth} />
           </>
         ) : (
           <div className="canvas-empty-scope">
@@ -40,7 +41,7 @@ export function FlowsView() {
   );
 }
 
-function FlowHeader({ flow }: { flow: Flow }) {
+function FlowHeader({ flow, fitWidth, onToggleFit }: { flow: Flow; fitWidth: boolean; onToggleFit: () => void }) {
   const [menu, setMenu] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   return (
@@ -49,6 +50,13 @@ function FlowHeader({ flow }: { flow: Flow }) {
         <InlineText className="flow-name" value={flow.name} label="Flow name" allowEmpty={false} maxLength={120} onCommit={(name) => void commit({ summary: `Renamed flow ${flow.name} to ${name}`, flows: [{ id: flow.id, name }] })} />
         <InlineText multiline className="flow-summary" value={flow.summary} placeholder="What this scenario shows" label="Flow summary" maxLength={280} onCommit={(summary) => void commit({ flows: [{ id: flow.id, summary }] })} />
       </div>
+      <IconButton
+        icon={MoveHorizontal}
+        label={fitWidth ? 'Show flow at actual size' : 'Fit flow to width'}
+        active={fitWidth}
+        aria-pressed={fitWidth}
+        onClick={onToggleFit}
+      />
       <button ref={moreRef} type="button" className="icon-btn" aria-label="Flow actions" onClick={() => setMenu(true)}>
         <Ellipsis size={16} strokeWidth={1.7} />
       </button>

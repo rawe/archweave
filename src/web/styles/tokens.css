@@ -7,7 +7,7 @@
   --line: #d3d9e0;
   --ink: #17202b;
   --ink-2: #5b6878;
-  --ink-3: #8e99a6;
+  --ink-3: #647284;
   --human: #2456e6;
   --agent: #d99a0b;
   --warn: #c2410c;
@@ -18,14 +18,15 @@
   --human-ring: color-mix(in srgb, var(--human) 26%, transparent);
   --agent-soft: color-mix(in srgb, var(--agent) 22%, transparent);
   --warn-soft: color-mix(in srgb, var(--warn) 10%, transparent);
-  --dot: color-mix(in srgb, var(--ink-3) 42%, transparent);
+  --dot: color-mix(in srgb, var(--ink-3) 32%, transparent);
   --planned-fill: color-mix(in srgb, var(--surface) 62%, var(--canvas));
   --neighbor-fill: color-mix(in srgb, var(--surface) 45%, var(--canvas));
   --scrim: rgba(23, 32, 43, 0.22);
   --tip-bg: #17202b;
   --tip-ink: #f3f5f8;
 
-  --shadow-float: 0 1px 2px rgba(23, 32, 43, 0.06), 0 4px 18px rgba(23, 32, 43, 0.07);
+  --shadow-card: 0 1px 3px rgb(23 32 43 / 5%);
+  --shadow-float: 0 0 0 1px rgb(23 32 43 / 5%), 0 2px 4px rgb(23 32 43 / 5%), 0 6px 18px rgb(23 32 43 / 6%);
   --shadow-pop: 0 2px 6px rgba(23, 32, 43, 0.08), 0 18px 48px rgba(23, 32, 43, 0.16);
 
   --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -44,6 +45,8 @@
   --drawer-h: 0px;
   --gutter: 12px;
   --top-h: 64px;
+  --rail-w: 220px;
+  --rail-end: calc(2 * var(--gutter) + var(--rail-w));
 
   /* syntax */
   --syn-keyword: #7b3fb8;
@@ -65,7 +68,7 @@
   --line: #313a47;
   --ink: #e8ecf1;
   --ink-2: #98a4b3;
-  --ink-3: #66717f;
+  --ink-3: #8997aa;
   --human: #6e96ff;
   --agent: #f2bc3d;
   --warn: #f08a5d;
@@ -75,14 +78,15 @@
   --human-soft: color-mix(in srgb, var(--human) 16%, transparent);
   --human-ring: color-mix(in srgb, var(--human) 32%, transparent);
   --agent-soft: color-mix(in srgb, var(--agent) 24%, transparent);
-  --dot: color-mix(in srgb, var(--ink-3) 40%, transparent);
+  --dot: color-mix(in srgb, var(--ink-3) 33%, transparent);
   --planned-fill: color-mix(in srgb, var(--surface) 55%, var(--canvas));
   --neighbor-fill: color-mix(in srgb, var(--surface) 50%, var(--canvas));
   --scrim: rgba(4, 6, 9, 0.5);
   --tip-bg: #e8ecf1;
   --tip-ink: #12161c;
 
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 22px rgba(0, 0, 0, 0.32);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 14%);
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 5%), 0 2px 4px rgb(0 0 0 / 18%), 0 6px 18px rgb(0 0 0 / 22%);
   --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.4), 0 22px 56px rgba(0, 0, 0, 0.5);
 
   --syn-keyword: #c3a6ff;

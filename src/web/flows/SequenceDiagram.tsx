@@ -70,7 +70,7 @@ function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, da
  * `readOnly` draws the flow for a document: nothing to select, step through, reorder or add, and the canvas
  * export target stays with the Flows perspective. `maxWidth` scales a read-only diagram down to fit a column.
  */
-export function SequenceDiagram({ flow, readOnly = false, maxWidth }: { flow: Flow; readOnly?: boolean; maxWidth?: number }) {
+export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: { flow: Flow; readOnly?: boolean; maxWidth?: number; fitWidth?: boolean }) {
   const index = useIndex();
   const stepIndex = useStore((s) => (readOnly ? null : s.stepIndex));
   const selected = useStore((s) => (readOnly ? NONE : s.selection.elementIds));
@@ -89,6 +89,18 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth }: { flow: Fl
   const fonts = useFontsReady();
   const col = (id: string) => SIDE + participants.indexOf(id) * COL_W + COL_W / 2;
   const width = Math.max(SIDE * 2 + participants.length * COL_W, 520);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box || !fitWidth) return;
+    const measure = () => setAvailableWidth(box.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    measure();
+    return () => observer.disconnect();
+  }, [fitWidth]);
+  const zoom = fitWidth && availableWidth ? Math.min(1, availableWidth / width) : 1;
+
   // Participant boxes are as tall as the longest name needs.
   const headBox = useMemo(() => {
     const lines = Math.max(1, ...participants.map((id) => lineCount(index.byId.get(id)?.name ?? id, `560 13px ${SANS}`, PART_W - 2 - 11 - 14 - 7 - 10)));
@@ -109,7 +121,7 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth }: { flow: Fl
   useEffect(() => {
     if (readOnly) return;
     registerCanvasTarget({
-      capture: async () => (diagram.current ? { node: diagram.current, width: diagram.current.scrollWidth, height: diagram.current.scrollHeight } : null),
+      capture: async () => (diagram.current ? { node: diagram.current, width: diagram.current.scrollWidth, height: diagram.current.scrollHeight, style: { zoom: '1' } } : null),
     });
     return () => registerCanvasTarget(null);
   }, [readOnly]);
@@ -120,23 +132,25 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth }: { flow: Fl
     const step = flow.steps[active];
     if (!step) return;
     const box = scroller.current;
-    const y = rows[active]?.top ?? bodyTop;
-    const xs = [col(step.from), col(step.to)];
-    const left = Math.min(...xs) - 60;
-    const right = Math.max(...xs) + 60;
+    const row = rows[active]!;
+    const left = (Math.min(col(step.from), col(step.to)) - 60) * zoom;
+    const right = (Math.max(col(step.from), col(step.to)) + 60) * zoom;
     let top = box.scrollTop;
     let scrollLeft = box.scrollLeft;
-    if (y < box.scrollTop + 40 || y > box.scrollTop + box.clientHeight - 120) top = y - box.clientHeight / 3;
-    const offset = diagram.current?.offsetLeft ?? 0;
-    if (left + offset < box.scrollLeft || right + offset > box.scrollLeft + box.clientWidth)
-      scrollLeft = right - left > box.clientWidth ? left + offset : (left + right) / 2 + offset - box.clientWidth / 2;
+    const y = row.top * zoom;
+    if (y < top + headH * zoom || y + row.h * zoom > top + box.clientHeight) {
+      top = y - Math.max(headH * zoom, box.clientHeight / 3);
+    }
+    if (left < scrollLeft || right > scrollLeft + box.clientWidth) {
+      scrollLeft = right - left > box.clientWidth ? left : (left + right - box.clientWidth) / 2;
+    }
     box.scrollTo({ top, left: scrollLeft, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, bodyTop]);
+  }, [active, headH, rows, zoom]);
 
   const targetIndex = (clientY: number) => {
     if (!drag || !diagram.current) return 0;
-    const y = clientY - diagram.current.getBoundingClientRect().top;
+    const y = (clientY - diagram.current.getBoundingClientRect().top) / zoom;
     let to = 0;
     rows.forEach((r, i) => {
       if (y >= r.top) to = i;
@@ -152,7 +166,7 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth }: { flow: Fl
       <div
         className={cx('seq', active !== null && 'has-active')}
         ref={diagram}
-        style={{ width, height }}
+        style={{ width, height, zoom }}
         onPointerMove={(e) => drag && setDrag({ ...drag, to: targetIndex(e.clientY) })}
         onPointerUp={() => {
           if (!drag) return;
