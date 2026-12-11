@@ -29,6 +29,7 @@ function ConnectorEdgeImpl({ id, data, selected }: EdgeProps<ConnectorEdgeType>)
   const line = useMemo(() => (geometry && connector ? paintConnector(geometry, connector, theme) : []), [geometry, connector, theme]);
   const label = useMemo(() => (geometry && !editing ? paintConnectorLabel(geometry, theme) : []), [geometry, theme, editing]);
   if (!geometry || !connector) return null;
+  const box = geometry.label;
   const start = geometry.points[0]!;
   const end = geometry.points.at(-1)!;
 
@@ -38,10 +39,22 @@ function ConnectorEdgeImpl({ id, data, selected }: EdgeProps<ConnectorEdgeType>)
       {data.fresh && <path key={data.fresh} d={geometry.hitPath} className="dconn-fresh" />}
       {!data.draft && <path d={geometry.hitPath} className="dconn-hit" />}
       <Paint nodes={line} />
-      {label.length > 0 && (
-        <g className="dconn-label">
+      {/* Browsers can cull SVG text beyond the edge layer's unscaled viewport even when zoomed out. */}
+      {box && label.length > 0 && (
+        <svg
+          className="dconn-label"
+          x={box.x}
+          y={box.y}
+          width={box.w}
+          height={box.h}
+          viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+          fontFamily={FONT_FAMILY}
+          textRendering="geometricPrecision"
+          overflow="visible"
+        >
+          <title>{connector.label}</title>
           <Paint nodes={label} />
-        </g>
+        </svg>
       )}
       {selected && !editing && (
         <>

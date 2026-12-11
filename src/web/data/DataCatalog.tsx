@@ -8,9 +8,7 @@ import { useIndex } from '../state/selectors.ts';
 import { groupStructures } from './groups.ts';
 
 /**
- * Every structure as a compact card, grouped by owner, the groups flowing into
- * as many columns as fit, like the index of a book. Nothing here is drawn on a
- * graph: it is a list to read and pick from.
+ * Every structure as a compact card, grouped by owner, in as many columns as fit.
  */
 export function DataCatalog() {
   const index = useIndex();

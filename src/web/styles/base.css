@@ -127,10 +127,15 @@ textarea::placeholder {
   text-decoration: none;
 }
 
-.icon-btn:hover:not(:disabled),
-.icon-btn.is-active {
+.icon-btn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--ink);
+}
+
+.icon-btn.is-active,
+.icon-btn.is-active:hover {
+  color: var(--human);
+  background: var(--human-soft);
 }
 
 .btn {
@@ -205,9 +210,9 @@ textarea::placeholder {
 }
 
 .pill.is-active {
-  color: var(--ink);
-  border-color: var(--line-strong);
-  background: var(--surface-2);
+  color: var(--human);
+  border-color: var(--human-ring);
+  background: var(--human-soft);
 }
 
 .pill.is-disabled {

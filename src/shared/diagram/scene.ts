@@ -7,7 +7,8 @@ import { type ConnectorGeometry, routeConnectors } from './route.ts';
 import { paintShape } from './shapes.ts';
 import { svg, type SvgNode, toSvgString } from './svg.ts';
 import { FONT_FAMILY } from './text.ts';
-import type { DiagramTheme } from './theme.ts';
+import { KIND_DEFAULTS } from './style.ts';
+import { LIGHT_THEME, type DiagramTheme } from './theme.ts';
 
 export interface SceneShape {
   /** The stored shape, grown where its text would not have fitted. */
@@ -60,11 +61,13 @@ export function buildScene(diagram: Diagram, model: Pick<Model, 'elements' | 'fl
     const geometry = routes.get(connector.id);
     return geometry ? [{ connector, geometry }] : [];
   });
-  const bounds = unionRects([
-    ...shapes.map((s) => s.shape),
-    ...connectors.flatMap(({ geometry }) => [pointBounds(geometry), ...(geometry.label ? [geometry.label] : [])]),
-  ]);
+  const bounds = diagramBounds(shapes.map((s) => s.shape), connectors.map((c) => c.geometry));
   return { name: diagram.name, theme, shapes, connectors, ...(bounds ? { bounds } : {}) };
+}
+
+/** Keep bends and labels in frame in the editor and exports alike. */
+export function diagramBounds(shapes: Rect[], routes: ConnectorGeometry[]): Rect | undefined {
+  return unionRects([...shapes, ...routes.flatMap((g) => [pointBounds(g), ...(g.label ? [g.label] : [])])]);
 }
 
 function pointBounds(geometry: ConnectorGeometry): Rect {
@@ -77,10 +80,22 @@ function pointBounds(geometry: ConnectorGeometry): Rect {
 
 /** Paints the whole scene in diagram coordinates: shapes, then lines, then labels. */
 export function paintScene(scene: Scene, theme: DiagramTheme = scene.theme): SvgNode[] {
+  // On white paper, keep dark cards but give exposed labels dark ink. A transparent
+  // group passes its background through to descendants. Actors are captioned below the figure.
+  const paper = theme.name === 'dark' && theme.canvas === '#ffffff';
+  const lightGroups = new Set<string>();
+  const shapes = scene.shapes.map(({ shape, label }) => {
+    const fill = shape.fill ?? KIND_DEFAULTS[shape.kind].fill;
+    const exposed = fill === 'none' || (shape.kind === 'group' && fill === 'tint') || shape.kind === 'actor';
+    const onPaper = paper && exposed && (!shape.parent || lightGroups.has(shape.parent));
+    if (onPaper && shape.kind === 'group') lightGroups.add(shape.id);
+    return svg('g', { transform: `translate(${shape.x} ${shape.y})` }, paintShape(shape, label, onPaper ? LIGHT_THEME : theme));
+  });
+  const canvasTheme = paper ? { ...LIGHT_THEME, canvas: theme.canvas } : theme;
   return [
-    ...scene.shapes.map(({ shape, label }) => svg('g', { transform: `translate(${shape.x} ${shape.y})` }, paintShape(shape, label, theme))),
-    ...scene.connectors.flatMap(({ connector, geometry }) => paintConnector(geometry, connector, theme)),
-    ...scene.connectors.flatMap(({ geometry }) => paintConnectorLabel(geometry, theme)),
+    ...shapes,
+    ...scene.connectors.flatMap(({ connector, geometry }) => paintConnector(geometry, connector, canvasTheme)),
+    ...scene.connectors.flatMap(({ geometry }) => paintConnectorLabel(geometry, canvasTheme)),
   ];
 }
 

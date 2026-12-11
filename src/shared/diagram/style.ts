@@ -78,6 +78,8 @@ export function shapeStyle(shape: Pick<DiagramShape, 'kind' | 'outline' | 'tone'
   const size = shape.size ?? defaults.size;
   const paint = theme.tones[tone];
   const solid = fill === 'solid';
+  // An actor's caption sits below the silhouette on the canvas.
+  const textOnSolid = solid && shape.kind !== 'actor';
   const group = shape.kind === 'group';
   const tonedText = group || shape.kind === 'text';
   const style: ShapeStyle = {
@@ -87,8 +89,8 @@ export function shapeStyle(shape: Pick<DiagramShape, 'kind' | 'outline' | 'tone'
     fill,
     size,
     accent: solid ? paint.solid : paint.stroke,
-    ink: solid ? theme.onSolid : tonedText ? paint.text : theme.ink,
-    detailInk: solid ? theme.onSolid : theme.ink2,
+    ink: textOnSolid ? theme.onSolid : tonedText ? paint.text : theme.ink,
+    detailInk: textOnSolid ? theme.onSolid : theme.ink2,
   };
   if (outline !== 'none') style.stroke = strokePaint(solid && outline === 'solid' ? paint.solid : paint.stroke, outline, group ? 1 : SHAPE_STROKE_WIDTH);
   if (fill === 'plain') style.fillColor = theme.surface;

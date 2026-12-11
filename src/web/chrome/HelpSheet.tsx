@@ -95,7 +95,8 @@ export function HelpSheet() {
             <p>
               Diagrams are drawings beside the model, made to explain one idea to people. A shape can stand for an element, flow or diagram
               and then shows its live name. Make this an element turns a drawn box into a planned element; Add from model starts a drawing
-              from what is modeled. The agent draws and reads diagrams too: “Draw the checkout path as a diagram.”
+              from what is modeled. Use Check diagram beside the title to find overlaps. Select an issue to see it, then use From and To
+              in the line inspector to steer a connection. The agent can check and adjust the same drawing.
             </p>
           </div>
           <div className="help-keys">

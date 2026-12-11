@@ -18,6 +18,56 @@
   color: var(--ink-3);
 }
 
+/* Reading surfaces sit on the same canvas as the drawings. Keep their tools clear while scrolling. */
+.docs-scroll,
+.decisions-scroll,
+.catalog {
+  position: absolute;
+  inset: calc(var(--top-h) - 6px) 0 var(--drawer-h);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px var(--gutter) 80px;
+  scroll-padding-block: 12px 64px;
+}
+
+.docs-scroll > .page,
+.decisions-column:not(:has(.decisions-empty)) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Shared heading for the two views that pair a drawing with an editable caption. */
+.flow-head,
+.diagram-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(720px, 100%);
+  padding: 2px 6px 4px 12px;
+}
+
+.flow-head-main,
+.diagram-head-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.flow-name,
+.diagram-name {
+  font-size: var(--fs-18);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.flow-summary,
+.diagram-summary {
+  color: var(--ink-2);
+}
+
 /* ── Floating chrome ── */
 
 .chrome {
@@ -27,22 +77,31 @@
   align-items: center;
 }
 
+.top-bar {
+  position: absolute;
+  z-index: 40;
+  inset: var(--gutter) var(--gutter) auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gutter);
+  pointer-events: none;
+}
+
+.top-bar > .chrome {
+  position: static;
+  min-width: 0;
+  pointer-events: auto;
+  justify-self: start;
+  max-width: 100%;
+}
+
 .chrome-left {
-  top: var(--gutter);
-  left: var(--gutter);
   gap: 8px;
-  max-width: calc(50% - 190px);
 }
 
-.chrome-center {
-  top: var(--gutter);
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.chrome-right {
-  top: var(--gutter);
-  right: var(--gutter);
+.top-bar > .chrome-right {
+  justify-self: end;
   gap: 2px;
   padding: 4px;
   border-radius: 12px;
@@ -57,9 +116,8 @@
   transition: left 200ms var(--ease);
 }
 
-.perspective-data .data-view.has-rail ~ .chrome-bottom-left,
 .app:has(.has-rail) .chrome-bottom-left {
-  left: calc(var(--gutter) * 2 + 220px);
+  left: var(--rail-end);
 }
 
 .chrome-group {
@@ -90,9 +148,12 @@
 
 .breadcrumb {
   display: flex;
-  align-items: center;
+  align-items: safe center;
   min-width: 0;
   min-height: 40px;
+  max-height: 44px;
+  overflow: auto;
+  scrollbar-width: thin;
   padding: 0 8px 0 10px;
   border-radius: 12px;
   background: var(--surface);
@@ -111,26 +172,23 @@
 }
 
 .crumb {
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
   color: var(--ink-2);
   font-weight: 500;
-  min-height: 28px;
-  max-width: 260px;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  height: auto;
   line-height: 18px;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
-/* The model name keeps to one line, so a long current crumb wraps instead of breaking the root mid-word. */
 .crumb-root {
-  flex: none;
-  max-width: none;
-  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: calc(100% - 28px);
+}
+
+.crumb-root:not(.is-current) {
+  max-width: 42%;
 }
 
 button.crumb:hover {
@@ -151,6 +209,7 @@ button.crumb:hover {
 .crumb-input {
   height: 28px;
   width: 200px;
+  min-width: 0;
   padding: 0 6px;
   border: 1px solid var(--human);
   border-radius: 6px;
@@ -182,12 +241,13 @@ button.crumb:hover {
 
 .segment:hover {
   color: var(--ink);
+  background: var(--surface-2);
 }
 
 .segment.is-active {
-  background: var(--surface-2);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--human-soft);
+  color: var(--human);
+  box-shadow: inset 0 0 0 1px var(--human-ring);
 }
 
 /* ── Presence and activity ── */
@@ -230,7 +290,7 @@ button.crumb:hover {
 }
 
 .activity {
-  width: 360px;
+  width: min(360px, calc(100vw - 24px));
   max-height: min(560px, calc(100vh - 80px));
   overflow: auto;
   padding: 6px;
@@ -667,8 +727,8 @@ button.toast-body:hover .toast-action {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 38px;
-  padding: 0 10px;
+  min-height: 38px;
+  padding: 7px 10px;
   border-radius: 8px;
   text-align: left;
 }
@@ -729,6 +789,7 @@ button.toast-body:hover .toast-action {
 /* ── Export ── */
 
 .field-group {
+  min-width: 0;
   border: 0;
   padding: 0;
   margin: 18px 0 0;
@@ -765,8 +826,8 @@ button.toast-body:hover .toast-action {
 }
 
 .format.is-active {
-  border-color: var(--ink-2);
-  background: var(--surface-2);
+  border-color: var(--human);
+  background: var(--human-soft);
 }
 
 .format input {
@@ -867,7 +928,7 @@ button.toast-body:hover .toast-action {
 
 .help-row {
   display: grid;
-  grid-template-columns: 92px 1fr;
+  grid-template-columns: 126px 1fr;
   align-items: center;
   gap: 10px;
   padding: 3px 0;
@@ -875,37 +936,66 @@ button.toast-body:hover .toast-action {
 
 .help-row .keys {
   margin-left: 0;
+  flex-wrap: wrap;
 }
 
 .help-row dd {
   color: var(--ink-2);
 }
 
-@media (max-width: 760px) {
-  .help-cols {
-    grid-template-columns: 1fr;
+@media (max-width: 1099px) {
+  .segment { padding-inline: 9px; }
+  .app:not(.perspective-structure) .crumb-step { display: none; }
+  .app:not(.perspective-structure) .crumb-root { max-width: calc(100% - 28px); }
+}
+
+@media (max-width: 899px) {
+  .app {
+    --top-h: 112px;
+    --rail-end: var(--gutter);
   }
-  .chrome-center {
-    top: auto;
-    left: auto;
-    right: var(--gutter);
-    transform: none;
-    bottom: calc(var(--gutter) + var(--drawer-h));
+  .app:has(.rail-collapsed) .chrome-left {
+    margin-left: 46px;
+    max-width: calc(100% - 46px);
   }
-  /* pinch zooms on phones; only Fit stays, so the bottom row has room for the switch */
-  .chrome-group.zoom > :not(:last-child) {
-    display: none;
+  .top-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
   }
-  .chrome-left {
-    max-width: calc(100% - 200px);
+  .top-bar > .chrome-center {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: center;
   }
-  .crumb-step:not(:last-child),
-  .crumb-root:not(.is-current) {
-    display: none;
+  .segmented {
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .toasts {
-    bottom: calc(64px + var(--drawer-h));
+  .segment { padding-inline: clamp(4px, 2vw, 14px); }
+  .help-cols { grid-template-columns: 1fr; }
+  .help-row { grid-template-columns: min(38%, 126px) 1fr; }
+}
+
+@media (max-width: 520px) {
+  .segment {
+    font-size: var(--fs-12);
+    padding-inline: clamp(3px, calc(8vw - 24px), 10px);
   }
+  .chrome-left { gap: 4px; }
+  .palette-item { flex-wrap: wrap; gap: 3px 8px; }
+  .palette-label { max-width: calc(100% - 28px); }
+  .palette-item .palette-detail {
+    flex-basis: 100%;
+    max-width: none;
+    padding-left: 26px;
+  }
+  .top-bar .icon-btn { width: 27px; }
+  .breadcrumb { padding-inline: 4px; }
+  .mark { display: none; }
+  .flow-head, .diagram-head { gap: 4px; padding-left: 8px; }
+  .crumb-root { max-width: 100%; }
+  .app:not(.perspective-structure) .crumb-root { max-width: 100%; }
+  .crumb-root:not(.is-current) { max-width: 38%; }
+  .crumb-step:not(:last-child) { display: none; }
 }
 
 .stage:has(.composer) .empty {

@@ -56,6 +56,7 @@ function ShapeNodeImpl({ id, data, selected }: NodeProps<ShapeNodeType>) {
       )}
       style={{ width: shape.w, height: shape.h }}
       data-id={id}
+      title={editing ? undefined : [label, shape.detail].filter(Boolean).join('\n')}
     >
       {data.fresh && <span key={data.fresh} className="dshape-fresh" aria-hidden />}
       <svg className="dshape-paint" width={shape.w} height={shape.h} viewBox={`0 0 ${shape.w} ${shape.h}`} fontFamily={FONT_FAMILY} textRendering="geometricPrecision" aria-hidden>
