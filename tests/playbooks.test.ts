@@ -145,6 +145,14 @@ describe('the plugin', () => {
     expect(marketplace.plugins.map((p: { version: string }) => p.version)).toEqual([version]);
   });
 
+  it('names the compose file in every compose command of the setup skill', () => {
+    // A bare `docker compose` falls back to the repository's own compose file.
+    const skill = read(path.join(PLUGIN, 'skills/archweave-setup/SKILL.md'));
+    const commands = skill.match(/docker compose (?!version)[^`\n]*/g) ?? [];
+    expect(commands.length).toBeGreaterThan(0);
+    for (const command of commands) expect(command).toMatch(/^docker compose -f /);
+  });
+
   it('ends its setup by offering every playbook prompt, as the README does', () => {
     const readme = read(path.join(ROOT, 'README.md'));
     for (const p of PLAYBOOKS) expect(readme).toContain(p.prompt);

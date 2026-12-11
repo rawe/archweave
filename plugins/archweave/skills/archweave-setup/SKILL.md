@@ -35,7 +35,8 @@ ArchWeave README (https://github.com/rawe/archweave#configuration).
 3. If the repository already has a compose file that uses `ghcr.io/rawe/archweave`
    (`find . -maxdepth 1 -name '*compose*.y*ml' -exec grep -l rawe/archweave {} +`),
    ArchWeave was set up here before and is only stopped: keep that file, take its port,
-   and continue with step 4.
+   and continue with step 4 using that file. If `docker-compose.archweave.yml` is among
+   the matches, it is the one.
 
 ## 2. Pick the port
 
@@ -55,11 +56,13 @@ Read `templates/docker-compose.yml`. Docker reads `compose.yaml`, `compose.yml`,
 `docker-compose.yaml` and `docker-compose.yml` by default:
 
 - If the repository has none of them, write the template as `docker-compose.yml`.
-- If it has one, write `docker-compose.archweave.yml` instead and add
-  `-f docker-compose.archweave.yml` to every `docker compose` command from here on, for
-  example `docker compose -f docker-compose.archweave.yml up -d`. Never change the user's
-  own compose file without asking. Both files share the directory's compose project, so a
-  warning about orphan containers is expected and harmless.
+- If it has one, write `docker-compose.archweave.yml` instead and never change the user's
+  own compose file without asking. Give it its own Compose project: add
+  `name: <directory>-archweave` as the first line, with the repository's directory name in
+  lowercase. Otherwise it shares the project with the user's services, and their
+  `docker compose` commands warn about ArchWeave as an orphan or remove it. In the comment
+  at the top, change the start command to
+  `docker compose -f docker-compose.archweave.yml up -d`.
 
 If you picked a port other than 4317, change only the host side of the port mapping:
 `"127.0.0.1:4318:4317"`. The second number is the port inside the container and stays
@@ -73,18 +76,21 @@ to the repository. macOS and Windows need nothing.
 
 ## 4. Start it
 
-```sh
-docker compose up -d
-```
-
-The first start pulls the image. Then wait until it answers (use your port):
+Name the compose file from step 1 or step 3 in every `docker compose` command. Without
+`-f`, Docker picks the repository's default compose file, which may be the user's own.
 
 ```sh
-for i in $(seq 30); do curl -sf http://localhost:4317/api/health && break; sleep 2; done
+docker compose -f <compose-file> up -d archweave
 ```
 
-If it never answers, read `docker compose logs archweave`. A model with broken references
-stops the server at startup with a list of the problems.
+The first start pulls the image. Then wait until it answers:
+
+```sh
+for i in $(seq 30); do curl -sf http://localhost:<port>/api/health && break; sleep 2; done
+```
+
+If it never answers, read `docker compose -f <compose-file> logs archweave`. A model with
+broken references stops the server at startup with a list of the problems.
 
 ## 5. Tell the user about `.archweave/`
 
