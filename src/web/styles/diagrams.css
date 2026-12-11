@@ -201,63 +201,93 @@ button.check-result:hover {
   right: 8px;
 }
 
+/* Resize grips keep their screen size at every zoom (--u is one screen pixel in diagram units).
+   Corners are visible squares; each side is an invisible strip along the whole edge, centred on the
+   selection outline. The strips sit below the connect dots, so a side's midpoint still starts a line. */
 .dshape-resize {
+  --u: calc(1px / var(--zoom, 1));
+  --grip: calc(9 * var(--u));
+  --strip: calc(12 * var(--u));
   position: absolute;
-  z-index: 3;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 2px;
-  border: 1.5px solid var(--human);
-  background: var(--surface);
+  z-index: 1;
 }
 
-.dshape-resize.is-nw {
-  left: -4px;
-  top: -4px;
-  cursor: nwse-resize;
+.dshape-resize.is-n,
+.dshape-resize.is-s {
+  left: 0;
+  right: 0;
+  height: var(--strip);
+  cursor: ns-resize;
 }
 
 .dshape-resize.is-n {
-  left: 50%;
-  top: -4px;
-  cursor: ns-resize;
-}
-
-.dshape-resize.is-ne {
-  left: calc(100% + 4px);
-  top: -4px;
-  cursor: nesw-resize;
-}
-
-.dshape-resize.is-e {
-  left: calc(100% + 4px);
-  top: 50%;
-  cursor: ew-resize;
-}
-
-.dshape-resize.is-se {
-  left: calc(100% + 4px);
-  top: calc(100% + 4px);
-  cursor: nwse-resize;
+  top: calc(-4px - var(--strip) / 2);
 }
 
 .dshape-resize.is-s {
-  left: 50%;
-  top: calc(100% + 4px);
-  cursor: ns-resize;
+  bottom: calc(-4px - var(--strip) / 2);
 }
 
-.dshape-resize.is-sw {
-  left: -4px;
-  top: calc(100% + 4px);
-  cursor: nesw-resize;
+.dshape-resize.is-e,
+.dshape-resize.is-w {
+  top: 0;
+  bottom: 0;
+  width: var(--strip);
+  cursor: ew-resize;
 }
 
 .dshape-resize.is-w {
-  left: -4px;
-  top: 50%;
-  cursor: ew-resize;
+  left: calc(-4px - var(--strip) / 2);
+}
+
+.dshape-resize.is-e {
+  right: calc(-4px - var(--strip) / 2);
+}
+
+.dshape-resize.is-nw,
+.dshape-resize.is-ne,
+.dshape-resize.is-se,
+.dshape-resize.is-sw {
+  z-index: 3;
+  width: var(--grip);
+  height: var(--grip);
+  border-radius: calc(2 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--human);
+  background: var(--surface);
+}
+
+/* A larger target than the square shows. */
+.dshape-resize.is-nw::before,
+.dshape-resize.is-ne::before,
+.dshape-resize.is-se::before,
+.dshape-resize.is-sw::before {
+  content: '';
+  position: absolute;
+  inset: calc(-5 * var(--u));
+}
+
+.dshape-resize.is-nw {
+  left: calc(-4px - var(--grip) / 2);
+  top: calc(-4px - var(--grip) / 2);
+  cursor: nwse-resize;
+}
+
+.dshape-resize.is-ne {
+  right: calc(-4px - var(--grip) / 2);
+  top: calc(-4px - var(--grip) / 2);
+  cursor: nesw-resize;
+}
+
+.dshape-resize.is-se {
+  right: calc(-4px - var(--grip) / 2);
+  bottom: calc(-4px - var(--grip) / 2);
+  cursor: nwse-resize;
+}
+
+.dshape-resize.is-sw {
+  left: calc(-4px - var(--grip) / 2);
+  bottom: calc(-4px - var(--grip) / 2);
+  cursor: nesw-resize;
 }
 
 /* Typed text measures as the renderer measures it: no kerning, no ligatures. */
