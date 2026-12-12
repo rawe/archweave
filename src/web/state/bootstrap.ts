@@ -1,5 +1,5 @@
 /** Connects the store to the server and to the address bar. Called once from main. */
-import { LEGACY_VIEW_KEYS, type UiState, viewKeyOf } from '../../shared/model.ts';
+import { type UiState, VIEW_KEYS, type ViewKey } from '../../shared/model.ts';
 import { api, subscribe } from '../api.ts';
 import { decisionsHash, parseDecisionsAddress, recordHash, parseRecordAddress } from '../decisions/address.ts';
 import { refreshStale } from './codeLinks.ts';
@@ -145,10 +145,9 @@ export function bootstrap(): () => void {
     const hash = hashOf(s);
     const jump = s.navToken !== lastJump;
     lastJump = s.navToken;
-    if (hash !== lastHash && (!parseHash(lastHash) || isLegacyHash(lastHash) || (!jump && opensFirst(lastHash, hash)))) {
-      // The page was opened without a view in its address, with an address from before the views were renamed,
-      // or Flows or Diagrams opened their first item by themselves: that view takes over the entry, so Back does
-      // not land on a view that moves on again.
+    if (hash !== lastHash && (!parseHash(lastHash) || (!jump && opensFirst(lastHash, hash)))) {
+      // The page was opened without a view in its address, or Flows or Diagrams opened their first item by
+      // themselves: that view takes over the entry, so Back does not land on a view that moves on again.
       lastHash = hash;
       nav.replace(navSelection(s), hash);
     } else if (hash !== lastHash || jump) {
@@ -191,7 +190,7 @@ export function bootstrap(): () => void {
     // What this sets is the entry just shown: it must not count as a new view.
     lastHash = hashOf({ ...s, ...patch } as State);
     setState(patch);
-    if (goneDecision || goneAbout || goneRequirement || goneScope || isLegacyHash(location.hash)) nav.replace(navSelection(getState()), lastHash);
+    if (goneDecision || goneAbout || goneRequirement || goneScope) nav.replace(navSelection(getState()), lastHash);
   };
   window.addEventListener('popstate', onPop);
 
@@ -232,11 +231,6 @@ function opensFirst(from: string, to: string): boolean {
   return /^#\/(flows|diagrams|docs)$/.test(from) && to.startsWith(`${from}/`);
 }
 
-/** An address that names a view by its key from before the rename (`#/structure`, `#/data`). */
-function isLegacyHash(hash: string): boolean {
-  return Object.hasOwn(LEGACY_VIEW_KEYS, hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '');
-}
-
 function navSelection(s: State): NavSelection {
   return {
     elementIds: s.selection.elementIds,
@@ -261,12 +255,12 @@ export function hashOf(s: State): string {
   return focus ? `#/schemas/${focus}` : '#/schemas';
 }
 
-/** The view an address names, or null for an address that names none. Addresses saved before the views were renamed still open their view. */
+/** The view an address names, or null for an address that names none. */
 export function parseHash(hash: string): Partial<State> | null {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
   const [view, id] = path.split('/') as [string, string | undefined];
-  const p = viewKeyOf(view);
-  if (!p) return null;
+  if (!(VIEW_KEYS as readonly string[]).includes(view)) return null;
+  const p = view as ViewKey;
   if (p === 'requirements') {
     const record = parseRecordAddress(id, query);
     return { view: p, requirementId: record.id, requirementAbout: record.about, requirementOnly: record.only, scopeId: undefined, flowId: undefined };

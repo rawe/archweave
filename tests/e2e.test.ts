@@ -292,13 +292,6 @@ describe('ArchWeave end to end', () => {
     expect(download.text).not.toContain('src/orders/service.ts');
     expect(await call('export', { format: 'mermaid', scope: 'api' })).toContain('flowchart LR');
     expect((await api('GET', '/api/export?format=pdf')).status).toBe(400);
-  });
-
-  it('reads export links made before the views were renamed', async () => {
-    const now = await api('GET', '/api/export?format=markdown&views=map,flows&code=false');
-    const legacy = await api('GET', '/api/export?format=markdown&perspectives=structure,flows&code=false');
-    expect(legacy.status).toBe(200);
-    expect(legacy.text).toBe(now.text);
     expect((await api('GET', '/api/export?format=markdown&views=architecture-map')).status).toBe(400);
   });
 

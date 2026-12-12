@@ -32,7 +32,7 @@ import {
 import { onCanvasCommand } from '../lib/commands.ts';
 import { copyText, cx, prefersReducedMotion } from '../lib/dom.ts';
 import { layoutAll, separate, type LayoutEdge, type LayoutNode } from '../lib/layout.ts';
-import { STRUCTURE_KINDS } from '../lib/kinds.tsx';
+import { MAP_KINDS } from '../lib/kinds.tsx';
 import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { ElementNode, type ElementNodeData, type ElementNodeType, type NodeDecisions } from './ElementNode.tsx';
 import { decisionMarks, marksTip } from '../decisions/filter.ts';
@@ -54,7 +54,7 @@ const edgeTypes = { thread: ThreadEdge };
 const DWELL_MS = 280;
 
 /** The kinds Tab cycles through in the composer: elements first, then a question or decision about the target. */
-const COMPOSER_KINDS: ComposerKind[] = [...STRUCTURE_KINDS, 'question', 'decision'];
+const COMPOSER_KINDS: ComposerKind[] = [...MAP_KINDS, 'question', 'decision'];
 
 /** Remembered viewports per canvas, so switching views returns to the same view. */
 export const viewports = new Map<string, Viewport>();

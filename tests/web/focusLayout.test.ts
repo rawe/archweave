@@ -24,7 +24,7 @@ describe('schema focus layout', () => {
   const measure = estimateMeasure;
   const layout = layoutFocus(model, 'order', { measure })!;
 
-  it('puts referenced structures right, referencing ones left, mutual ones once on the right', () => {
+  it('puts referenced schemas right, referencing ones left, mutual ones once on the right', () => {
     const role = Object.fromEntries(layout.cards.map((c) => [c.id, c.role]));
     expect(role).toEqual({ order: 'center', customer: 'right', line: 'right', invoice: 'left' });
   });
@@ -45,7 +45,7 @@ describe('schema focus layout', () => {
     expect(layout.threads.some((t) => t.neighbor === 'invoice' && t.sideRow === 0 && t.toward === 'right')).toBe(true);
   });
 
-  it('lists who touches the structure, grouped by verb', () => {
+  it('lists who touches the schema, grouped by verb', () => {
     expect(layout.users!.groups.map((g) => g.label)).toEqual(['Written by', 'Carried between']);
     expect(layout.users!.groups[1]!.items[0]!.peer?.id).toBe('db');
   });
@@ -70,7 +70,7 @@ describe('schema focus layout', () => {
     expect(invoice.h).toBeGreaterThan(layout.cards.find((c) => c.id === 'invoice')!.h);
   });
 
-  it('draws both relations between structures that reference each other, as two separate threads', () => {
+  it('draws both relations between schemas that reference each other, as two separate threads', () => {
     const mutual = Model.parse({
       elements: [
         { id: 'a', kind: 'schema', name: 'A' },
@@ -100,8 +100,8 @@ describe('schema focus layout', () => {
   });
 });
 
-describe('structure groups', () => {
-  it('puts unowned structures first, then owners by name, and filters by name or field', () => {
+describe('schema groups', () => {
+  it('puts unowned schemas first, then owners by name, and filters by name or field', () => {
     const groups = groupSchemas(buildIndex(model));
     expect(groups.map((g) => g.name)).toEqual(['Shared', 'API', 'Database']);
     expect(groups[1]!.items.map((d) => d.name)).toEqual(['Line', 'Order']);

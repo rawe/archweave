@@ -813,7 +813,7 @@ class Draft {
     }
   }
 
-  /** Cleans stored data ids and field refs that point at elements removed or no longer of kind data. */
+  /** Cleans `schemaIds` and field refs that point at elements removed or no longer of kind `schema`. */
   private dropLostSchemas(): void {
     const lost = new Set([...this.baseKinds].filter(([id, kind]) => kind === 'schema' && !this.isSchema(id)).map(([id]) => id));
     if (!lost.size) return;

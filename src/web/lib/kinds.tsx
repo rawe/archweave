@@ -31,7 +31,7 @@ export const KIND_ICON: Record<ElementKind, LucideIcon> = {
 };
 
 /** Kinds offered when creating on the Architecture Map, in Tab order. */
-export const STRUCTURE_KINDS: ElementKind[] = ['service', 'app', 'component', 'module', 'store', 'queue', 'external', 'actor', 'agent', 'system'];
+export const MAP_KINDS: ElementKind[] = ['service', 'app', 'component', 'module', 'store', 'queue', 'external', 'actor', 'agent', 'system'];
 
 export function KindIcon({ kind, size = 14, className }: { kind: ElementKind; size?: number; className?: string }) {
   const Icon = KIND_ICON[kind];

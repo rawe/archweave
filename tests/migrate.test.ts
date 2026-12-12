@@ -1,3 +1,4 @@
+/** TEMPORARY: tests the data migration of `src/server/migrate.ts` and are removed with it. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';

@@ -60,7 +60,7 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
       <Section
         label="Schemas"
         action={
-          index.data.length > 0 ? (
+          index.schemas.length > 0 ? (
             <button ref={schemaRef} type="button" className="section-action" onClick={() => setPicking('schemas')}>
               <Plus size={13} strokeWidth={1.8} aria-hidden />
               Add
@@ -124,7 +124,7 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
         <Picker
           anchor={schemaRef}
           placeholder="Schema carried"
-          items={index.data.filter((d) => !step.schemaIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
+          items={index.schemas.filter((d) => !step.schemaIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
           onClose={() => setPicking(null)}
           onPick={(item) => update({ schemaIds: [...step.schemaIds, item.id] })}
         />

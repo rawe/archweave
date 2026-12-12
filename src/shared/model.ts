@@ -686,18 +686,6 @@ export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'schemas', 'flows'
 export const ViewKey = z.enum(VIEW_KEYS);
 export type ViewKey = z.infer<typeof ViewKey>;
 
-/**
- * Keys used before the views were renamed, for addresses and export links saved since. Only read, never written:
- * `viewKeyOf` maps them, and `server/migrate.ts` moves stored data off them.
- */
-export const LEGACY_VIEW_KEYS: Readonly<Record<string, ViewKey>> = { structure: 'map', data: 'schemas' };
-
-/** The view a key names, accepting the legacy keys; undefined for anything else. */
-export function viewKeyOf(key: string): ViewKey | undefined {
-  if ((VIEW_KEYS as readonly string[]).includes(key)) return key as ViewKey;
-  return Object.hasOwn(LEGACY_VIEW_KEYS, key) ? LEGACY_VIEW_KEYS[key] : undefined;
-}
-
 /** The layout canvas of the Architecture Map at a scope: `map:<scope id>`, or `map:root` at the top level. */
 export const MAP_CANVAS_PREFIX = 'map:';
 export function mapCanvasKey(scopeId?: string | null): string {

@@ -1,6 +1,7 @@
 /**
- * Migrates an ArchWeave data directory written by an older version. The server does the same at every
- * start; run this to see the changes first or to migrate a directory without starting the server.
+ * TEMPORARY: runs the data migration of `src/server/migrate.ts` by hand and is removed with it.
+ * The server does the same at every start; run this to see the changes first or to migrate a directory
+ * without starting the server.
  *
  *   npm run migrate -- [data dir, default .archweave] [--dry-run]
  */

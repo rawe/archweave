@@ -258,7 +258,7 @@ export class ModelView {
     const listed = (map: Map<string, string[]>) => [...map].map(([other, via]) => ({ id: other, name: this.byId.get(other)!.name, via }));
     return pruned({
       state: 'focus',
-      structure: pruned({ ...compact(center), format: center.format, fields: center.fields }),
+      schema: pruned({ ...compact(center), format: center.format, fields: center.fields }),
       references: listed(references),
       referencedBy: listed(referencedBy),
       users: [...users].map(([verb, elements]) => ({ verb, elements })),

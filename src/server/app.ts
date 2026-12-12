@@ -40,7 +40,8 @@ export interface ArchWeave {
 
 export async function createArchWeave(config: Config, tuning: Tuning = {}): Promise<ArchWeave> {
   const repo = new Repo(config.repoDir, config.hostRepoPath);
-  // A data directory from an older version is brought up to date before anything reads it.
+  // TEMPORARY data migration (see `migrate.ts`), removed in a future version: rewrites the data directory
+  // to the current keys before anything reads it.
   const log = tuning.log ?? ((message: string) => console.warn(message));
   for (const line of describeMigration(await migrateDataDir(config.dataDir))) log(line);
   const persistence = new Persistence(config.dataDir, { debounceMs: tuning.debounceMs, defaultName: repo.name, log: tuning.log });

@@ -18,7 +18,7 @@ export interface SchemaGroup {
  */
 export function groupSchemas(index: ModelIndex, filter = ''): SchemaGroup[] {
   const q = filter.trim();
-  const list = index.data.filter((d) => !q || fuzzyScore(q, `${d.name} ${d.fields.map((f) => f.name).join(' ')}`) >= 0);
+  const list = index.schemas.filter((d) => !q || fuzzyScore(q, `${d.name} ${d.fields.map((f) => f.name).join(' ')}`) >= 0);
   const byOwner = new Map<string, Element[]>();
   for (const d of list) {
     const owner = d.parentId && index.byId.get(d.parentId) ? d.parentId : '';

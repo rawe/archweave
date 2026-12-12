@@ -123,7 +123,7 @@ describe('the decisions list', () => {
   });
 });
 
-describe('decision marks on the structure canvas', () => {
+describe('decision marks on the Architecture Map', () => {
   const marks = decisionMarks(model);
 
   it('counts what applies about an element and inside it, each decision once', () => {

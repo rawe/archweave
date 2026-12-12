@@ -40,7 +40,7 @@ export function FieldsEditor({ el, index }: { el: Element; index: ModelIndex }) 
         {fields.map((f, i) => (
           <FieldRow
             key={`${i}-${f.name}`}
-            structureId={el.id}
+            schemaId={el.id}
             field={f}
             index={index}
             dragging={drag?.from === i}
@@ -89,7 +89,7 @@ export function FieldsEditor({ el, index }: { el: Element; index: ModelIndex }) 
 }
 
 function FieldRow({
-  structureId,
+  schemaId,
   field,
   index,
   dragging,
@@ -102,7 +102,7 @@ function FieldRow({
   onChange,
   onRemove,
 }: {
-  structureId: string;
+  schemaId: string;
   field: Field;
   index: ModelIndex;
   dragging: boolean;
@@ -180,7 +180,7 @@ function FieldRow({
         <Picker
           anchor={linkRef}
           placeholder="Link to a schema"
-          items={fieldLinkTargets(index.data, structureId).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
+          items={fieldLinkTargets(index.schemas, schemaId).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
           onClose={() => setPicking(false)}
           onPick={(item) => onChange({ ref: item.id, type: field.type || item.label })}
         />

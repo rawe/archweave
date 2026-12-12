@@ -1,8 +1,11 @@
 /**
- * Brings data written by an older ArchWeave up to date. `migrateDataDir` rewrites the files at every start
- * before they are read, and runs as `npm run migrate -- <data dir> [--dry-run]` to see or apply it by hand.
- * Persistence also upgrades what it reads, so a file from an older version that arrives while the server
- * runs (a `git pull`) loads too. Each step looks for the old form and does nothing when it is gone.
+ * TEMPORARY DATA MIGRATION: to be removed in a future version, together with its call in `app.ts`,
+ * `scripts/migrate-data-dir.ts`, the `migrate` script in `package.json` and `tests/migrate.test.ts`.
+ * This is the only place that knows the former keys; nothing else in the code reads them.
+ *
+ * Rewrites the files of a data directory once, at server start before anything reads them, or by hand with
+ * `npm run migrate -- <data dir> [--dry-run]`. Each step looks for the former form and does nothing when it
+ * is gone.
  *
  * - Elements of kind `data` become kind `schema`; `dataIds` on relations and flow steps become `schemaIds`.
  * - The Architecture Map's layout canvases `structure:<scope>` in `layout.json` become `map:<scope>`.

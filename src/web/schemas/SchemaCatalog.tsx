@@ -47,7 +47,7 @@ export function SchemaCatalog() {
     return () => registerCanvasTarget(null);
   }, []);
 
-  const total = index.data.length;
+  const total = index.schemas.length;
   if (!total)
     return (
       <div className="catalog-empty">

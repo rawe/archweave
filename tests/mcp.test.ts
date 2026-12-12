@@ -161,7 +161,7 @@ describe('get_context', () => {
     });
   });
 
-  it('describes the focused structure with its neighbors by direction and its users by verb', async () => {
+  it('describes the focused schema with its neighbors by direction and its users by verb', async () => {
     const { call, session, store } = await harness();
     store.apply(
       {
@@ -181,7 +181,7 @@ describe('get_context', () => {
     const { ui, selection } = await call('get_context');
     expect(ui.schemaView).toEqual({
       state: 'focus',
-      structure: expect.objectContaining({ id: 'order', name: 'Order', fields: [{ name: 'id', type: 'uuid' }, { name: 'invoice', type: 'Invoice', ref: 'invoice' }] }),
+      schema: expect.objectContaining({ id: 'order', name: 'Order', fields: [{ name: 'id', type: 'uuid' }, { name: 'invoice', type: 'Invoice', ref: 'invoice' }] }),
       references: [{ id: 'invoice', name: 'Invoice', via: ['field invoice', 'relation order-references-invoice'] }],
       referencedBy: [{ id: 'invoice', name: 'Invoice', via: ['relation invoice-references-order'] }],
       users: [

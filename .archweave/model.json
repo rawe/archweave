@@ -1477,8 +1477,8 @@
           "type": "integer"
         },
         {
-          "name": "ui.dataView",
-          "type": "{state: 'catalog', structures, groups: {owner, count}[]} | {state: 'focus', structure, references, referencedBy, users: {verb, elements}[]}",
+          "name": "ui.schemaView",
+          "type": "{state: 'catalog', schemas, groups: {owner, count}[]} | {state: 'focus', schema, references, referencedBy, users: {verb, elements}[]}",
           "optional": true,
           "description": "Schemas view: the catalog, or the first selected schema in focus, as the browser draws it"
         }
@@ -1740,7 +1740,7 @@
           "type": "number"
         }
       ],
-      "example": "{ \"structure:root\": { \"archweave-server\": { \"x\": 240, \"y\": 80 } } }"
+      "example": "{ \"map:root\": { \"archweave-server\": { \"x\": 240, \"y\": 80 } } }"
     },
     {
       "id": "layout-json",
@@ -2248,7 +2248,7 @@
       "kind": "component",
       "name": "REST & event API",
       "summary": "Serves the browser: snapshot, change sets, undo, journal, UI state, code files, stale links and their repair, export and the live event stream.",
-      "description": "Routes under `/api`:\n- `GET /health` (see Health check)\n- `GET /snapshot`, `POST /changes` (actor `human`; 409 when `expectedRevision` is out of date), `POST /undo`, `GET /journal?since=`\n- `GET /session`, `PUT /session/ui` (what the human sees)\n- `GET /events` — SSE: `snapshot`, `agent`, `focus` events, with a keep-alive comment every 25 s; events are queued per connection so they arrive in order\n- `GET /code/file?path=`, `GET /code/files?q=&limit=`, `GET /code/stale`\n- `POST /code/repair` (optional body `{scopeId}`): re-anchors moved refs as the human\n- `GET /export?format=&scope=&views=&code=` (`perspectives=` from older links is read too)\n\n`broadcastStoreChanges` turns every store change into a `snapshot` event carrying the full snapshot (and the journal entry when there is one). `RevisionConflict` maps to 409, `ChangeError`/`PathError` to 400 with `{error, details}`.",
+      "description": "Routes under `/api`:\n- `GET /health` (see Health check)\n- `GET /snapshot`, `POST /changes` (actor `human`; 409 when `expectedRevision` is out of date), `POST /undo`, `GET /journal?since=`\n- `GET /session`, `PUT /session/ui` (what the human sees)\n- `GET /events` — SSE: `snapshot`, `agent`, `focus` events, with a keep-alive comment every 25 s; events are queued per connection so they arrive in order\n- `GET /code/file?path=`, `GET /code/files?q=&limit=`, `GET /code/stale`\n- `POST /code/repair` (optional body `{scopeId}`): re-anchors moved refs as the human\n- `GET /export?format=&scope=&views=&code=`\n\n`broadcastStoreChanges` turns every store change into a `snapshot` event carrying the full snapshot (and the journal entry when there is one). `RevisionConflict` maps to 409, `ChangeError`/`PathError` to 400 with `{error, details}`.",
       "parentId": "archweave-server",
       "technology": "Hono, Server-Sent Events",
       "codeRefs": [
@@ -2710,7 +2710,7 @@
           "type": "Id[]"
         }
       ],
-      "example": "{ \"view\": \"structure\", \"scopeId\": \"archweave-server\", \"selectedElementIds\": [\"model-store\"], \"selectedRelationIds\": [] }"
+      "example": "{ \"view\": \"map\", \"scopeId\": \"archweave-server\", \"selectedElementIds\": [\"model-store\"], \"selectedRelationIds\": [] }"
     },
     {
       "id": "web-ui",

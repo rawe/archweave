@@ -9,7 +9,7 @@ import { Repo } from '../src/server/repo.ts';
 import { Session } from '../src/server/session.ts';
 import { StaleLinks } from '../src/server/stale.ts';
 import { Store } from '../src/server/store.ts';
-import { tempDir, tempRepo, waitFor } from './helpers.ts';
+import { tempDir, tempRepo } from './helpers.ts';
 
 const open: Persistence[] = [];
 const clients: Client[] = [];
@@ -80,26 +80,4 @@ describe('schemas', () => {
     expect(outline.elements.find((e: { id: string }) => e.id === 'api')).toMatchObject({ schemaCount: 1 });
   });
 
-  it('reads a model.json from an older version that arrives while the server runs', async () => {
-    const dir = tempDir();
-    const { store, logs } = await boot(dir);
-    fs.writeFileSync(
-      path.join(dir, 'model.json'),
-      JSON.stringify({
-        version: 1,
-        name: 'Shop',
-        elements: [
-          { id: 'web', kind: 'app', name: 'Web' },
-          { id: 'order', kind: 'data', name: 'Order' },
-        ],
-        relations: [{ id: 'web-reads-order', from: 'web', to: 'order', kind: 'reads', dataIds: ['order'] }],
-      }),
-    );
-
-    await waitFor(() => store.snapshot().model.elements.length === 2);
-    const { elements, relations } = store.snapshot().model;
-    expect(elements.find((e) => e.id === 'order')!.kind).toBe('schema');
-    expect(relations[0]!.schemaIds).toEqual(['order']);
-    expect(logs.join('\n')).toMatch(/model\.json from an older version: 1 element of kind data → schema, 1 list dataIds → schemaIds/);
-  });
 });

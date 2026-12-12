@@ -83,7 +83,7 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
       <Section
         label="Schemas carried"
         action={
-          index.data.length > 0 ? (
+          index.schemas.length > 0 ? (
             <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
               <Plus size={13} strokeWidth={1.8} aria-hidden />
               Add
@@ -113,7 +113,7 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
           <Picker
             anchor={addRef}
             placeholder="Schema carried"
-            items={index.data.filter((d) => !rel.schemaIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
+            items={index.schemas.filter((d) => !rel.schemaIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
             onClose={() => setPicking(false)}
             onPick={(item) => patch({ schemaIds: [...rel.schemaIds, item.id] }, `${name} now carries ${item.label}`)}
           />

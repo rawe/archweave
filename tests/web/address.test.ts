@@ -24,22 +24,9 @@ describe('browser addresses', () => {
     }
   });
 
-  it('still opens addresses saved before the views were renamed, and writes the new one', () => {
-    const legacy: [string, string][] = [
-      ['#/structure', '#/map'],
-      ['#/structure/api', '#/map/api'],
-      ['#/data', '#/schemas'],
-      ['#/data/order', '#/schemas/order'],
-    ];
-    for (const [old, now] of legacy) {
-      expect(parseHash(old)).toEqual(parseHash(now));
-      expect(hashOf(at(old))).toBe(now);
-    }
-  });
-
   it('does not take a view name for a key', () => {
     expect(parseHash('#/architecture-map')).toBeNull();
-    expect(parseHash('#/data-structure')).toBeNull();
+    expect(parseHash('#/schema/order')).toBeNull();
     expect(parseHash('#/constructor')).toBeNull();
     expect(parseHash('#/documents')).toBeNull();
   });

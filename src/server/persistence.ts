@@ -4,7 +4,6 @@ import path from 'node:path';
 import { z } from 'zod';
 import { Actor, Diagram, Document as ModelDocument, Id, type JournalEntry } from '../shared/model.ts';
 import { canonicalDiagram, canonicalDocument, canonicalLayout, canonicalModel, formatJson } from './canonical.ts';
-import { upgradeLayout, upgradeModel, type Upgraded } from './migrate.ts';
 import type { Store } from './store.ts';
 
 const MODEL_FILE = 'model.json';
@@ -14,7 +13,6 @@ const JOURNAL_FILE = path.join('state', 'journal.jsonl');
 const UNREADABLE = '\0';
 
 type Document = 'model' | 'layout' | 'journal';
-const UPGRADE: Record<'model' | 'layout', (raw: unknown) => Upgraded> = { model: upgradeModel, layout: upgradeLayout };
 const FILES: Record<Document, string> = { model: MODEL_FILE, layout: LAYOUT_FILE, journal: JOURNAL_FILE };
 
 const IdLists = z
@@ -295,8 +293,8 @@ export class Persistence implements FileHost {
     await fsp.mkdir(path.join(this.dataDir, 'state'), { recursive: true });
     const ignore = path.join(this.dataDir, '.gitignore');
     if (!fs.existsSync(ignore)) await fsp.writeFile(ignore, 'state/\n');
-    const model = UPGRADE.model(await this.readJson(MODEL_FILE)).value;
-    const layout = UPGRADE.layout(await this.readJson(LAYOUT_FILE)).value;
+    const model = await this.readJson(MODEL_FILE);
+    const layout = await this.readJson(LAYOUT_FILE);
     return {
       model: model ?? (this.options.defaultName ? this.emptyModel() : undefined),
       diagrams: await this.diagrams.load(),
@@ -442,13 +440,7 @@ export class Persistence implements FileHost {
         continue;
       }
       try {
-        if (text === undefined) parsed[doc] = doc === 'model' ? this.emptyModel() : {};
-        else {
-          // A file from an older version (a pull while the server runs) is read in the current form; the next save writes it so.
-          const upgraded = UPGRADE[doc](JSON.parse(text));
-          if (upgraded.changes.length) this.log(`archweave: read ${FILES[doc]} from an older version: ${upgraded.changes.join(', ')}`);
-          parsed[doc] = upgraded.value;
-        }
+        parsed[doc] = text === undefined ? (doc === 'model' ? this.emptyModel() : {}) : JSON.parse(text);
       } catch (error) {
         this.log(`archweave: ignoring unreadable ${FILES[doc]} on disk: ${(error as Error).message}`);
       }

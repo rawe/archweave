@@ -37,22 +37,24 @@ Every visible name is written once, in `src/shared/labels.ts` (`TERMS` and `VIEW
 | Diagrams | Diagramme | Drawings made separately. A diagram is never the Architecture Map. | `diagrams` |
 | Documents | Dokumente | Pages about the architecture with live embeds. | `docs` |
 
-Retired words: "Structure" as a view name, "Data", "Data Structures" and "data structure" for schemas, and "perspective" for a view. Do not bring them back in text, names or comments. "Doc" and "docs" are the accepted short form of document and documents, in text and in code; the tab and heading still read "Documents".
+Use only the terms in this table, in text, names and comments. "Doc" and "docs" are the accepted short form of document and documents, in text and in code; the tab and heading still read "Documents".
 
 ### Internal names and stable keys
 
 - A view key (`VIEW_KEYS` in `src/shared/model.ts`) is the current term in kebab case; Documents is `docs`, since doc is the accepted short form of document. It appears in the browser address (`#/map/<scope>`, `#/schemas/<id>`, `#/docs/<id>`), in `view` of the UI state, of `get_context` and of `focus_ui`, and in the export's `views` parameter. Layout canvases of the Architecture Map are `map:<scope>` (`mapCanvasKey`), and documents live in `docs/` in the data directory.
-- Keys are contracts: renaming one breaks links, stored layouts and agents. Do it only together with the term, and keep the old key readable: `LEGACY_VIEW_KEYS` and `viewKeyOf` map old view keys in addresses and in the export's old `perspectives` parameter, and `src/server/migrate.ts` rewrites old data directories at startup (`npm run migrate -- <dir> --dry-run` shows what it would change). New code reads and writes only the current keys.
-- Schemas carry the term in every contract: the element kind `schema`, `schemaIds` on relations and flow steps, and over MCP `includeSchemas` and `schemaCount` in `get_model`, `schemaView` in `get_context`, and `schemas` wherever ids are resolved to names (`get_element` of an element, a relation or a flow step). The old kind `data` and `dataIds` are only read by `src/server/migrate.ts`.
+- Keys are contracts: renaming one breaks links, stored layouts and agents. Rename one only together with its term, and then everywhere at once.
+- Schemas carry the term in every contract: the element kind `schema`, `schemaIds` on relations and flow steps, and over MCP `includeSchemas` and `schemaCount` in `get_model`, `schemaView` in `get_context`, and `schemas` wherever ids are resolved to names (`get_element` of an element, a relation or a flow step).
 - Not view keys and unchanged: every stored id (also of schemas, so `archweave:element/<id>` links stay), the model collection `documents`, the item type `doc` in `archweave:doc/<id>` links, and the fields `docId` and `docSelection`.
 - Code uses a key only to identify a view (`view === 'map'`) and never shows it. Visible text comes from `VIEWS` and `TERMS`.
 - Everything else is named after the current term: types, components, functions, files, folders and CSS classes, for example `ViewKey`, `ArchitectureMap`, `projectMap`, `SchemasView` in `src/web/schemas/`, `DocsView` in `src/web/docs/`, `src/shared/docs/`, `.view-map`. The store calls the open view `view`.
 - Everything about documents uses the short form: the key `docs`, `src/web/docs/`, `src/shared/docs/`, `DocsView`, `docs.css`, `docId`, `openDoc`, `DocBlock`.
-- Adding or renaming a view: change `VIEWS` and `VIEW_KEYS`, map a renamed key in `LEGACY_VIEW_KEYS` (and in `migrate.ts` if it is stored), and update this glossary, the guides and `docs/DESIGN.md` in the same change.
+- Adding or renaming a view: change `VIEWS` and `VIEW_KEYS`, and update this glossary, the guides and `docs/DESIGN.md` in the same change.
 
 ## Development Conventions
 
 - Prefer simple, maintainable, modular solutions.
+- Only the current names and keys exist in the code. No compatibility code for former names (addresses, parameters, fields, stored keys), and no mentions of what something used to be called, in code, comments, tests or documentation. Stored data is brought forward by a data migration instead.
+- The one exception is `src/server/migrate.ts` (with its call in `src/server/app.ts`, `scripts/migrate-data-dir.ts`, the `migrate` script and `tests/migrate.test.ts`): a temporary data migration that rewrites existing data directories at startup. It is encapsulated there, marked as temporary, and will be removed in a future version.
 - No AI attribution, AI signatures, or `Co-Authored-By` trailers in commits, code, documentation, or pull requests
 
 ## Guidance for the Agents of ArchWeave Users

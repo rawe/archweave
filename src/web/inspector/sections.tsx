@@ -212,7 +212,7 @@ export function TouchedSchema({ el, index }: { el: Element; index: ModelIndex })
     <Section
       label="Schemas"
       action={
-        index.data.length > 0 ? (
+        index.schemas.length > 0 ? (
           <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
             <Plus size={13} strokeWidth={1.8} aria-hidden />
             Add
@@ -269,7 +269,7 @@ export function TouchedSchema({ el, index }: { el: Element; index: ModelIndex })
         <Picker
           anchor={addRef}
           placeholder={`Schema it ${RELATION_VERB[verb]}`}
-          items={index.data.map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
+          items={index.schemas.map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
           onClose={() => setPicking(false)}
           onPick={(item) => add(item.id)}
           header={
