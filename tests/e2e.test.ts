@@ -336,7 +336,7 @@ describe('ArchWeave end to end', () => {
   it('answers without a built UI', async () => {
     const root = await api('GET', '/');
     expect(root.status).toBe(200);
-    expect(root.text).toContain('web UI is not built');
+    expect(root.text).toContain('without a built web UI');
     expect((await api('GET', '/api/nope')).status).toBe(404);
   });
 });

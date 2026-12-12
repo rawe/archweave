@@ -50,6 +50,12 @@ Use only the terms in this table, in text, names and comments. "Doc" and "docs" 
 - Everything about documents uses the short form: the key `docs`, `src/web/docs/`, `src/shared/docs/`, `DocsView`, `docs.css`, `docId`, `openDoc`, `DocBlock`.
 - Adding or renaming a view: change `VIEWS` and `VIEW_KEYS`, and update this glossary, the guides and `docs/DESIGN.md` in the same change.
 
+## Running It
+
+- `npm run dev`: one process on port 4317 for the UI, the API and MCP. The server (`src/server/dev.ts`) restarts on server changes; the UI comes from `src/web` through Vite inside the server and updates in the browser.
+- `npm run build && npm start`: the production build (`src/server/main.ts` bundled into `dist/`), the same as the Docker image runs. `main.ts` never imports Vite.
+- `npm run check` before finishing a change: typecheck, tests and the production build.
+
 ## Development Conventions
 
 - Prefer simple, maintainable, modular solutions.

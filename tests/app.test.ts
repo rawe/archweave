@@ -68,7 +68,7 @@ describe('request guard', () => {
 
 describe('health check', () => {
   it('reports status, version and model revision before the web UI is built', async () => {
-    expect((await request('GET', '/', {})).text).toContain('web UI is not built');
+    expect((await request('GET', '/', {})).text).toContain('without a built web UI');
     const before = await request('GET', '/api/health', {});
     expect(before.status).toBe(200);
     expect(JSON.parse(before.text)).toEqual({ status: 'ok', version: PACKAGE_VERSION, revision: archweave.store.currentRevision });
@@ -105,7 +105,7 @@ describe('version', () => {
 
 describe('web UI', () => {
   it('serves the UI once it is built, without a restart', async () => {
-    expect((await request('GET', '/', {})).text).toContain('web UI is not built');
+    expect((await request('GET', '/', {})).text).toContain('without a built web UI');
     fs.mkdirSync(path.join(webDir, 'assets'));
     fs.writeFileSync(path.join(webDir, 'index.html'), '<!doctype html><title>built</title>');
     fs.writeFileSync(path.join(webDir, 'assets', 'app.js'), 'console.log(1)');

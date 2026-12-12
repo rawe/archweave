@@ -50,7 +50,7 @@ npm run build
 ARCHWEAVE_REPO_DIR=/path/to/your/repo npm start
 ```
 
-During development, `npm run dev` runs the server with reload and the Vite dev server for the UI (open <http://localhost:5173>). The server alone runs with `ARCHWEAVE_REPO_DIR=<dir> PORT=<n> npx tsx src/server/main.ts`.
+During development, `npm run dev` runs one process on <http://localhost:4317>: the server restarts when its code changes, and the UI is served from `src/web` by Vite inside the server and updates in the browser on change. `npm run check` runs the typecheck, the tests and the production build.
 
 ## Connect your coding agent
 
