@@ -944,7 +944,7 @@ button.toast-body:hover .toast-action {
 }
 
 @media (max-width: 1099px) {
-  .segment { padding-inline: 9px; }
+  .segment { padding-inline: clamp(5px, calc(3vw - 22px), 10px); }
   .app:not(.perspective-structure) .crumb-step { display: none; }
   .app:not(.perspective-structure) .crumb-root { max-width: calc(100% - 28px); }
 }
@@ -978,7 +978,7 @@ button.toast-body:hover .toast-action {
 @media (max-width: 520px) {
   .segment {
     font-size: var(--fs-12);
-    padding-inline: clamp(3px, calc(8vw - 24px), 10px);
+    padding-inline: clamp(3px, calc(7vw - 26px), 10px);
   }
   .chrome-left { gap: 4px; }
   .palette-item { flex-wrap: wrap; gap: 3px 8px; }

@@ -2,8 +2,9 @@
  * What the Decisions perspective lists: the filters (status, element, text), the groups the list falls into,
  * and the per-element counts the structure canvas marks. Pure, so it is tested without a browser.
  */
-import { DECISION_STATUS_MEANING, decisionsWithin, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
+import { DECISION_STATUS_MEANING, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
 import type { Decision, DecisionStatus, Model } from '../../shared/model.ts';
+import { filterDecisionRecords } from '../../shared/recordFilter.ts';
 import { indexById } from '../../shared/projection.ts';
 
 /** What the status chips of the filter bar toggle: each status that still applies, and the history as one. */
@@ -57,15 +58,7 @@ type DecisionModel = Pick<Model, 'elements' | 'decisions'>;
 
 /** The decisions the element and text filters keep, before the status filter. */
 function narrowed(model: DecisionModel, filter: Omit<DecisionFilter, 'statuses'>): Decision[] {
-  const { about } = filter;
-  const base = !about ? model.decisions : filter.only ? model.decisions.filter((d) => d.about.includes(about)) : decisionsWithin(model, about);
-  const words = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return base;
-  const byId = indexById(model.elements);
-  return base.filter((d) => {
-    const text = [d.title, d.context, d.outcome, ...d.about.map((id) => byId.get(id)?.name ?? '')].join('\n').toLowerCase();
-    return words.every((w) => text.includes(w));
-  });
+  return filterDecisionRecords(model, { about: filter.about, only: filter.only, query: filter.query });
 }
 
 const shownBy = (statuses: readonly StatusChip[]) => (d: Decision) => statuses.includes(chipOf(d.status));

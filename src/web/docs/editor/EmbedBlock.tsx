@@ -1,15 +1,18 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
-import { Captions } from 'lucide-react';
-import type { DocRef } from '../../../shared/model.ts';
+import { useState } from 'react';
+import { Captions, SlidersHorizontal } from 'lucide-react';
+import type { DocEmbed } from '../../../shared/model.ts';
 import { cx } from '../../lib/dom.ts';
 import { useStore } from '../../state/store.ts';
 import { Embed } from '../embeds/EmbedFrame.tsx';
+import { ListDialog } from './ListDialog.tsx';
 import { ViewSwitch } from '../embeds/ViewSwitch.tsx';
 
 /** An embed block in the editor: the live view, its view switch, an optional caption and the way to the original. */
 export function EmbedBlock({ node, updateAttributes, selected }: ReactNodeViewProps) {
   const model = useStore((s) => s.model);
-  const item = node.attrs.item as DocRef | null;
+  const [configuring, setConfiguring] = useState(false);
+  const item = node.attrs.item as DocEmbed['item'] | null;
   const view = (node.attrs.view as string | null) ?? undefined;
   const caption = node.attrs.caption as string | null;
   if (!item) return <NodeViewWrapper />;
@@ -20,7 +23,14 @@ export function EmbedBlock({ node, updateAttributes, selected }: ReactNodeViewPr
         view={view}
         actions={
           <>
-            <ViewSwitch item={item} view={view} model={model} onChange={(v) => updateAttributes({ view: v })} />
+            {'id' in item ? (
+              <ViewSwitch item={item} view={view} model={model} onChange={(v) => updateAttributes({ view: v })} />
+            ) : (
+              <button type="button" className="embed-open" onClick={() => setConfiguring(true)}>
+                <SlidersHorizontal size={13} strokeWidth={1.8} aria-hidden />
+                Edit list
+              </button>
+            )}
             <button
               type="button"
               className={cx('embed-open', caption !== null && 'is-on')}
@@ -34,6 +44,17 @@ export function EmbedBlock({ node, updateAttributes, selected }: ReactNodeViewPr
           </>
         }
       />
+      {configuring && !('id' in item) && (
+        <ListDialog
+          type={item.type}
+          initial={item}
+          onClose={() => setConfiguring(false)}
+          onSave={(list) => {
+            updateAttributes({ item: list });
+            setConfiguring(false);
+          }}
+        />
+      )}
       {caption !== null && (
         <input
           className="page-embed-caption"

@@ -1,6 +1,7 @@
 import { applyDecisionPatch, withoutRemoved } from '../shared/decisions.ts';
 import { applyDiagramPatch, unlinkLost } from '../shared/diagram/patch.ts';
 import { applyDocumentPatch } from '../shared/docs/pages.ts';
+import { applyRequirementPatch, pruneRequirementLinks } from '../shared/requirements.ts';
 import { descendantsOf } from '../shared/projection.ts';
 import {
   type Actor,
@@ -25,6 +26,8 @@ import {
   type Note,
   Relation,
   type RelationPatch,
+  type Requirement,
+  type RequirementPatch,
   normalizeCodePath,
   slugify,
   uniqueId,
@@ -58,7 +61,7 @@ export interface Applied {
 }
 
 export type Collection = keyof IdLists;
-const COLLECTIONS = ['elements', 'relations', 'flows', 'diagrams', 'documents', 'decisions'] as const satisfies readonly Collection[];
+const COLLECTIONS = ['elements', 'relations', 'flows', 'diagrams', 'documents', 'decisions', 'requirements'] as const satisfies readonly Collection[];
 
 export function parseChangeSet(input: unknown): ChangeSet {
   const parsed = ChangeSet.safeParse(input);
@@ -97,6 +100,7 @@ class Draft {
   private diagrams: Map<string, Diagram>;
   private documents: Map<string, Document>;
   private decisions: Map<string, Decision>;
+  private requirements: Map<string, Requirement>;
   /** The model before this change set, for the names unlinked diagram shapes keep. */
   private base: Model;
   /** Kinds before this change set, to find elements that stopped being data structures. */
@@ -125,6 +129,7 @@ class Draft {
     this.diagrams = new Map(this.model.diagrams.map((d) => [d.id, d]));
     this.documents = new Map(this.model.documents.map((d) => [d.id, d]));
     this.decisions = new Map(this.model.decisions.map((d) => [d.id, d]));
+    this.requirements = new Map(this.model.requirements.map((r) => [r.id, r]));
     this.base = base.model;
     this.baseKinds = new Map(this.model.elements.map((e) => [e.id, e.kind]));
   }
@@ -138,6 +143,7 @@ class Draft {
     changes.diagrams?.forEach((patch, i) => this.upsertDiagram(patch, i));
     changes.documents?.forEach((patch, i) => this.upsertDocument(patch, i));
     changes.decisions?.forEach((patch, i) => this.upsertDecision(patch, i));
+    changes.requirements?.forEach((patch, i) => this.upsertRequirement(patch, i));
     this.failOnErrors();
     this.checkElements();
     this.checkRelations();
@@ -155,6 +161,7 @@ class Draft {
     this.model.diagrams = [...this.diagrams.values()];
     this.model.documents = [...this.documents.values()];
     this.model.decisions = [...this.decisions.values()];
+    this.model.requirements = [...this.requirements.values()];
     // The same check the store runs on load: no change set may persist a model that would not load again.
     const problems = integrityProblems(this.model);
     if (problems.length) throw new ChangeError(`Nothing was applied. The change set would leave the model inconsistent:\n${problems.slice(0, 10).map((p) => `- ${p}`).join('\n')}`, problems);
@@ -165,6 +172,7 @@ class Draft {
       diagrams: [...s.diagrams],
       documents: [...s.documents],
       decisions: [...s.decisions],
+      requirements: [...s.requirements],
     });
     const created = lists(this.created);
     const updated = lists(this.updated);
@@ -207,6 +215,7 @@ class Draft {
     checkUnknown(remove.diagrams, 'diagrams', this.diagrams, 'diagram');
     checkUnknown(remove.documents, 'documents', this.documents, 'document');
     checkUnknown(remove.decisions, 'decisions', titled(this.decisions.values()), 'decision');
+    checkUnknown(remove.requirements, 'requirements', titled(this.requirements.values()), 'requirement');
     this.failOnErrors();
 
     const doomed = new Set<string>();
@@ -253,6 +262,7 @@ class Draft {
       this.removed.documents.add(id);
     }
     this.removeDecisions(new Set(remove.decisions ?? []), doomed);
+    this.removeRequirements(remove.requirements ?? [], changes.requirements ?? []);
     if (!doomed.size) return;
     for (const flow of [...this.flows.values()]) {
       const steps = flow.steps.filter((s) => !doomed.has(s.from) && !doomed.has(s.to));
@@ -565,6 +575,49 @@ class Draft {
     else this.created.documents.add(id);
   }
 
+  private upsertRequirement(patch: RequirementPatch, index: number): void {
+    const existing = patch.id ? this.requirements.get(patch.id) : undefined;
+    if (!existing && !patch.title) {
+      const where = entryLabel('requirements', index, patch.id);
+      this.errors.push(
+        patch.id
+          ? `${where}: there is no requirement \`${patch.id}\`. To create it, give \`title\`.${didYouMean(patch.id, titled(this.requirements.values()).values())}`
+          : `${where}: a new requirement needs \`title\`.`,
+      );
+      return;
+    }
+    const id = patch.id ?? uniqueId(slugify(patch.title!), new Set([...this.requirements.keys(), ...this.removed.requirements]));
+    const { requirement, errors } = applyRequirementPatch(existing, patch, { id, actor: this.actor, now: this.now.toISOString() });
+    if (!requirement) {
+      this.errors.push(...errors);
+      return;
+    }
+    if (existing === requirement) return;
+    this.requirements.set(id, requirement);
+    if (existing) this.markUpdated('requirements', id);
+    else this.created.requirements.add(id);
+  }
+
+  private removeRequirements(ids: string[], patches: RequirementPatch[]): void {
+    for (const id of ids) {
+      this.requirements.delete(id);
+      this.removed.requirements.add(id);
+    }
+    if (!this.removed.elements.size && !this.removed.decisions.size) return;
+    const now = this.now.toISOString();
+    for (const requirement of this.requirements.values()) {
+      const next = pruneRequirementLinks(requirement, this.removed, patches, now);
+      if (next === requirement) continue;
+      if (!next) {
+        this.errors.push(`Requirement \`${requirement.id}\` would lose its last target. Reassign or delete it in the same change set, or set \`about: []\` to make it project-wide.`);
+        continue;
+      }
+      this.requirements.set(next.id, next);
+      this.markUpdated('requirements', next.id);
+      this.warnings.push(`Requirement \`${next.id}\` lost links to removed elements or decisions.`);
+    }
+  }
+
   private upsertDecision(patch: DecisionPatch, index: number): void {
     const where = entryLabel('decisions', index, patch.id, patch.title);
     const existing = patch.id ? this.decisions.get(patch.id) : undefined;
@@ -844,7 +897,7 @@ export function diffModels(before: Model, after: Model): { created: IdLists; upd
 }
 
 export function emptyLists(): IdLists {
-  return { elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
+  return { elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [], requirements: [] };
 }
 
 export function describeChanges(created: IdLists, updated: IdLists, removed: IdLists): string {
@@ -889,18 +942,18 @@ export function describeEdit(collection: Collection, before: object | undefined,
   const label = collection === 'relations' ? `${name(item.from!)} → ${name(item.to!)}` : (item.name ?? item.title ?? item.id);
   const old = (before ?? {}) as Record<string, unknown>;
   const now = after as Record<string, unknown>;
-  const keys = [...new Set([...Object.keys(old), ...Object.keys(now)])].filter((k) => JSON.stringify(old[k]) !== JSON.stringify(now[k]));
+  const keys = [...new Set([...Object.keys(old), ...Object.keys(now)])].filter((k) => k !== 'updatedAt' && JSON.stringify(old[k]) !== JSON.stringify(now[k]));
   const words = [...new Set(keys.map((k) => PROPERTY_WORDS[k] ?? k))];
   return words.length ? `Edited ${label}: ${words.join(', ')}` : `Edited ${label}`;
 }
 
 function sets(): Record<Collection, Set<string>> {
-  return { elements: new Set(), relations: new Set(), flows: new Set(), diagrams: new Set(), documents: new Set(), decisions: new Set() };
+  return { elements: new Set(), relations: new Set(), flows: new Set(), diagrams: new Set(), documents: new Set(), decisions: new Set(), requirements: new Set() };
 }
 
-/** Decisions keyed for did-you-mean hints, which match names: a decision's name is its title. */
-function titled(decisions: Iterable<Decision>): Map<string, { id: string; name: string }> {
-  return new Map([...decisions].map((d) => [d.id, { id: d.id, name: d.title }]));
+/** Adapt titles to the names expected by did-you-mean hints. */
+function titled(items: Iterable<Decision | Requirement>): Map<string, { id: string; name: string }> {
+  return new Map([...items].map((item) => [item.id, { id: item.id, name: item.title }]));
 }
 
 function entryLabel(collection: Collection, index: number, id?: string, name?: string): string {

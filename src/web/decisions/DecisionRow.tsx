@@ -1,41 +1,12 @@
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { Decision } from '../../shared/model.ts';
 import { Tip } from '../chrome/primitives.tsx';
 import { cx } from '../lib/dom.ts';
 import { relativeTime } from '../lib/format.ts';
-import { KindIcon } from '../lib/kinds.tsx';
+import { AboutChips } from '../inspector/ElementScope.tsx';
 import type { ModelIndex } from '../state/selectors.ts';
-import { navigateToElement, openDecision, selectDecision, useStore } from '../state/store.ts';
+import { openDecision, selectDecision, useStore } from '../state/store.ts';
 import { StatusGlyph } from './glyph.tsx';
-
-/**
- * The elements a decision is about, by their live names; a click goes to the element where it lives. `marked` is
- * the element the list is filtered to, whose chip stands out.
- */
-export function AboutChips({ decision, index, onRemove, marked }: { decision: Decision; index: ModelIndex; onRemove?: (id: string) => void; marked?: string }) {
-  if (!decision.about.length) return null;
-  return (
-    <span className="dec-about">
-      {decision.about.map((id) => {
-        const el = index.byId.get(id);
-        if (!el) return null;
-        return (
-          <span key={id} className={cx('chip', onRemove ? 'chip-data' : 'is-small', id === marked && 'is-marked')}>
-            <button type="button" className={onRemove ? 'chip-main' : 'dec-chip-main'} onClick={() => navigateToElement(id)} title="Show where it lives">
-              <KindIcon kind={el.kind} size={11} />
-              <span className="chip-text">{el.name}</span>
-            </button>
-            {onRemove && (
-              <button type="button" className="chip-x" aria-label={`Remove ${el.name}`} onClick={() => onRemove(id)}>
-                <X size={11} strokeWidth={2} />
-              </button>
-            )}
-          </span>
-        );
-      })}
-    </span>
-  );
-}
 
 /** One decision in the list: status, title, what it is about, when, and whether the agent recorded it. */
 export function DecisionRow({ decision, index, marked }: { decision: Decision; index: ModelIndex; marked?: string }) {
@@ -65,7 +36,7 @@ export function DecisionRow({ decision, index, marked }: { decision: Decision; i
             {successor.title}
           </button>
         )}
-        <AboutChips decision={decision} index={index} marked={marked} />
+        <AboutChips about={decision.about} index={index} marked={marked} />
       </div>
       <span className="dec-meta">
         {decision.author === 'agent' && (

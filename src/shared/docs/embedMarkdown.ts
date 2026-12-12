@@ -8,9 +8,11 @@ import { buildScene, renderSvg } from '../diagram/scene.ts';
 import { LIGHT_THEME } from '../diagram/theme.ts';
 import { KIND_LABEL, RELATION_VERB } from '../labels.ts';
 import { cell, codeFence, fieldTable, mermaidFence, oneLine, sequenceDiagram } from '../markdown.ts';
-import type { Diagram, Element, Model } from '../model.ts';
+import { REQUIREMENT_STATUS_LABEL } from '../requirements.ts';
+import { listRows } from './lists.ts';
+import type { Diagram, Element, Model, DocEmbed } from '../model.ts';
 import { resolveView } from './embeds.ts';
-import { type ItemRef, missingText } from './refs.ts';
+import { missingText } from './refs.ts';
 
 export interface EmbedMarkdownOptions {
   /** Where the diagram's file goes, relative to the document. Default `assets/<diagram id>.svg`. */
@@ -25,7 +27,15 @@ export interface EmbedMarkdown {
   assets: Record<string, string>;
 }
 
-export function embedMarkdown(model: Model, ref: ItemRef, view?: string, options: EmbedMarkdownOptions = {}): EmbedMarkdown {
+export function embedMarkdown(model: Model, ref: DocEmbed['item'], view?: string, options: EmbedMarkdownOptions = {}): EmbedMarkdown {
+  if (!('id' in ref)) {
+    const rows = listRows(model, ref);
+    const heading = ref.type === 'requirements' ? '| Requirement | Status | Applies to |' : '| Decision | Status | About |';
+    const markdown = rows.length
+      ? [heading, '| --- | --- | --- |', ...rows.map((r) => `| ${cell(r.title)} | ${r.status} | ${cell(r.about)} |`)].join('\n')
+      : `_No matching ${ref.type}._`;
+    return { markdown, assets: {} };
+  }
   const resolved = resolveView(model, ref, view);
   if (!resolved) return { markdown: `_${missingText(ref)}._`, assets: {} };
   const byId = new Map(model.elements.map((e) => [e.id, e]));
@@ -65,6 +75,11 @@ export function embedMarkdown(model: Model, ref: ItemRef, view?: string, options
         data.length ? `Data: ${data.join(', ')}.` : '',
       ].join('\n\n'),
     );
+  }
+
+  if (ref.type === 'requirement') {
+    const r = model.requirements.find((r) => r.id === ref.id)!;
+    return text([REQUIREMENT_STATUS_LABEL[r.status], r.about.length ? `Applies to ${r.about.map(nameOf).join(', ')}` : 'Whole project', r.description].join('\n\n'));
   }
 
   if (ref.type === 'decision') {

@@ -79,6 +79,7 @@ export function useShortcuts() {
         case '4':
         case '5':
         case '6':
+        case '7':
           if (e.shiftKey) break;
           setPerspective(PERSPECTIVES[Number(e.key) - 1]!);
           return;
@@ -110,7 +111,7 @@ export function useShortcuts() {
           return;
         case 'Backspace':
         case 'Delete':
-          if (s.perspective === 'flows' || s.perspective === 'docs' || s.perspective === 'decisions') return;
+          if (s.perspective === 'flows' || s.perspective === 'docs' || s.perspective === 'decisions' || s.perspective === 'requirements') return;
           e.preventDefault();
           if (s.perspective === 'diagrams') removeShapes(s.selectedShapeIds);
           else void deleteSelection();
@@ -119,7 +120,9 @@ export function useShortcuts() {
           if (s.overlay) return setOverlay(null);
           if (s.code) return closeCode();
           const before = atKeyDown;
-          if (before.selection.elementIds.length || before.selection.relationIds.length || before.selectedShapeIds.length || before.stepIndex !== null || before.decisionId)
+          const selectedRecord = (before.perspective === 'decisions' && before.decisionId)
+            || (before.perspective === 'requirements' && before.requirementId);
+          if (before.selection.elementIds.length || before.selection.relationIds.length || before.selectedShapeIds.length || before.stepIndex !== null || selectedRecord)
             return clearSelection();
           if (s.perspective === 'structure') scopeOut();
           return;

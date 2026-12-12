@@ -6,13 +6,13 @@ import type { Model } from '../shared/model.ts';
  * Graph problems a schema cannot catch: duplicate ids, references to missing
  * elements, data references to non-data elements, containment cycles, and
  * diagrams that are inconsistent in themselves or link to nothing, documents with broken blocks or page trees,
- * decisions about missing elements or superseded by missing decisions or in a cycle.
+ * broken decision or requirement links, and cycles of superseded decisions.
  * Returns one readable line per problem; empty when the model is consistent.
  */
 export function integrityProblems(model: Model): string[] {
   const problems: string[] = [];
   const elements = new Map<string, Model['elements'][number]>();
-  for (const collection of ['elements', 'relations', 'flows', 'diagrams', 'documents', 'decisions'] as const) {
+  for (const collection of ['elements', 'relations', 'flows', 'diagrams', 'documents', 'decisions', 'requirements'] as const) {
     const seen = new Set<string>();
     for (const item of model[collection]) {
       if (seen.has(item.id)) problems.push(`duplicate ${collection.slice(0, -1)} id \`${item.id}\``);
@@ -76,6 +76,11 @@ export function integrityProblems(model: Model): string[] {
   for (const doc of model.documents) problems.push(...documentProblems(doc));
   problems.push(...pageTreeProblems(model.documents));
   problems.push(...decisionProblems(model));
+  const decisionIds = new Set(model.decisions.map((d) => d.id));
+  for (const requirement of model.requirements) {
+    for (const id of requirement.about) if (!elements.has(id)) problems.push(`requirement \`${requirement.id}\`: unknown element \`${id}\` in \`about\``);
+    for (const id of requirement.decisions) if (!decisionIds.has(id)) problems.push(`requirement \`${requirement.id}\`: unknown decision \`${id}\` in \`decisions\``);
+  }
   return problems;
 }
 

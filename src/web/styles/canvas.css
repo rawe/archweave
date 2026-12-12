@@ -755,3 +755,10 @@
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Keep the lower edge free for decisions and the drill-down action. */
+.node .node-requirements {
+  top: -11px;
+  bottom: auto;
+  gap: 4px;
+}

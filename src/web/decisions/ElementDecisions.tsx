@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Plus } from 'lucide-react';
-import { decisionsWithin, HISTORY } from '../../shared/decisions.ts';
+import { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { DECISION_STATUS_LABEL, decisionsWithin, HISTORY } from '../../shared/decisions.ts';
 import type { Element } from '../../shared/model.ts';
-import { Menu } from '../chrome/primitives.tsx';
+import { AddToElement } from '../inspector/ElementScope.tsx';
 import { Section } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
 import { openDecision, openDecisionsAbout, useStore } from '../state/store.ts';
-import { createDecision, type DraftKind } from './actions.ts';
+import { createDecision, patchDecision, type DraftKind } from './actions.ts';
 import { DecisionDraft } from './DecisionDraft.tsx';
 import { STATUS_ICON, StatusGlyph } from './glyph.tsx';
 
@@ -19,8 +19,6 @@ export function ElementDecisions({ el }: { el: Element }) {
   const model = useStore((s) => s.model);
   const unseen = useStore((s) => s.unseen);
   const [draft, setDraft] = useState<DraftKind | null>(null);
-  const [menu, setMenu] = useState(false);
-  const addRef = useRef<HTMLButtonElement>(null);
   const applies = (status: string) => !(HISTORY as readonly string[]).includes(status);
   const own = model.decisions.filter((d) => d.about.includes(el.id) && applies(d.status));
   const inside = decisionsWithin(model, el.id).filter((d) => !d.about.includes(el.id) && applies(d.status)).length;
@@ -29,11 +27,20 @@ export function ElementDecisions({ el }: { el: Element }) {
       label="Decisions"
       className="dec-section"
       action={
-        <button ref={addRef} type="button" className="section-action" aria-haspopup="menu" onClick={() => setMenu(true)}>
-          <Plus size={13} strokeWidth={1.8} aria-hidden />
-          Add
-          <ChevronDown size={12} strokeWidth={1.7} aria-hidden />
-        </button>
+        <AddToElement
+          noun="decision"
+          create={[
+            { label: 'Question', icon: STATUS_ICON.open, onSelect: () => setDraft('question') },
+            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => setDraft('decision') },
+          ]}
+          options={model.decisions.filter((d) => !d.about.includes(el.id) && applies(d.status)).map((d) => ({
+            id: d.id,
+            label: d.title,
+            detail: d.about.length ? DECISION_STATUS_LABEL[d.status] : 'Whole project → here only',
+            icon: <StatusGlyph status={d.status} size={13} />,
+          }))}
+          onAdd={(id) => patchDecision(id, { addAbout: [el.id] })}
+        />
       }
     >
       {own.length > 0 && (
@@ -57,17 +64,6 @@ export function ElementDecisions({ el }: { el: Element }) {
           {own.length ? `${inside} more inside` : `${plural(inside, 'decision')} inside`}
           <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden />
         </button>
-      )}
-      {menu && (
-        <Menu
-          anchor={addRef}
-          align="end"
-          onClose={() => setMenu(false)}
-          items={[
-            { label: 'Question', icon: STATUS_ICON.open, onSelect: () => setDraft('question') },
-            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => setDraft('decision') },
-          ]}
-        />
       )}
     </Section>
   );

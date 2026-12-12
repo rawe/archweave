@@ -5,6 +5,7 @@
  */
 import { marked } from 'marked';
 import { type BlockInput, type DocBlock, type DocEmbed, Document, type DocumentPatch, type DocRef } from '../model.ts';
+import { embedRefs, listUri, parseListUri } from './lists.ts';
 import { formatRef, parseRef, REF_TYPES, type RefType } from './refs.ts';
 
 // ─── Blocks and Markdown ────────────────────────────────────────────────────
@@ -28,7 +29,7 @@ export function parseEmbedLine(md: string): DocEmbed | undefined {
   const match = EMBED_LINE.exec(md.trim());
   if (!match) return undefined;
   const [target, query = ''] = match[2]!.split('?') as [string, string?];
-  const item = parseRef(target);
+  const item = parseRef(target) ?? parseListUri(match[2]!);
   if (!item || item.type === 'doc') return undefined;
   const view = new URLSearchParams(query).get('view') ?? undefined;
   const caption = match[1]!.replace(/\\(.)/g, '$1').trim();
@@ -37,6 +38,7 @@ export function parseEmbedLine(md: string): DocEmbed | undefined {
 
 export function embedLine(embed: DocEmbed): string {
   const caption = (embed.caption ?? '').replace(/[[\]\\]/g, '\\$&');
+  if (!('id' in embed.item)) return `![${caption}](${listUri(embed.item)})`;
   return `![${caption}](${formatRef(embed.item)}${embed.view ? `?view=${encodeURIComponent(embed.view)}` : ''})`;
 }
 
@@ -321,7 +323,7 @@ export interface Mention {
 export function documentMentions(doc: Document): Mention[] {
   const out: Mention[] = [];
   for (const block of doc.blocks) {
-    if (block.embed) out.push({ ref: block.embed.item, blockId: block.id, via: 'embed' });
+    if (block.embed) for (const ref of embedRefs(block.embed.item)) out.push({ ref, blockId: block.id, via: 'embed' });
     for (const ref of linkRefs(block.md ?? '')) out.push({ ref, blockId: block.id, via: 'link' });
     for (const ref of block.sources ?? []) out.push({ ref, blockId: block.id, via: 'source' });
   }

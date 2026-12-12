@@ -251,6 +251,7 @@ function isLayoutOnly(changes: ChangeSet): boolean {
     !changes.diagrams?.length &&
     !changes.documents?.length &&
     !changes.decisions?.length &&
+    !changes.requirements?.length &&
     !changes.remove
   );
 }

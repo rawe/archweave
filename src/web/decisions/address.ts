@@ -11,19 +11,28 @@ export interface DecisionsAddress {
 }
 
 export function decisionsHash({ decisionId, decisionAbout, decisionOnly }: DecisionsAddress): string {
-  const path = decisionId ? `#/decisions/${encodeURIComponent(decisionId)}` : '#/decisions';
-  if (!decisionAbout) return path;
-  return `${path}?about=${encodeURIComponent(decisionAbout)}${decisionOnly ? '&only=1' : ''}`;
+  return recordHash('decisions', decisionId, decisionAbout, decisionOnly);
+}
+
+export function recordHash(view: 'requirements' | 'decisions', id?: string, about?: string, only?: boolean): string {
+  const path = id ? `#/${view}/${encodeURIComponent(id)}` : `#/${view}`;
+  if (!about) return path;
+  return `${path}?about=${encodeURIComponent(about)}${only ? '&only=1' : ''}`;
 }
 
 /** The view an address after `#/decisions` names: `segment` is what follows the slash, `query` what follows `?`. */
 export function parseDecisionsAddress(segment: string | undefined, query: string): DecisionsAddress {
+  const { id, about, only } = parseRecordAddress(segment, query);
+  return { decisionId: id, decisionAbout: about, decisionOnly: only };
+}
+
+export function parseRecordAddress(segment: string | undefined, query: string) {
   const params = new URLSearchParams(query);
   const about = params.get('about') || undefined;
   return {
-    decisionId: segment ? safeDecode(segment) : undefined,
-    decisionAbout: about,
-    decisionOnly: !!about && params.get('only') === '1',
+    id: segment ? safeDecode(segment) : undefined,
+    about,
+    only: !!about && params.get('only') === '1',
   };
 }
 

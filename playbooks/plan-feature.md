@@ -15,7 +15,7 @@ If the change adds no element, no relation between components and no field of a 
 ## Phase 1: Locate
 
 1. `get_context`: what the human selected is usually where the feature goes.
-2. Understand the feature in one to three questions: what it does and for whom, what is out of scope, what must not change. Check `list_decisions` and `search` first; a decided question is not asked again. Record the answers as `decided`.
+2. Understand the feature in one to three questions: what it does and for whom, what is out of scope, what must not change. Check `list_requirements`, `list_decisions` and `search` first. Record new constraints as requirements, `accepted` when agreed and `proposed` when uncertain.
 3. Find what it touches: `search` and `get_element` in the model, `find_by_code` for the code you expect to change, then read that code.
 4. Check the ground you build on: `check_code_links` with `scopeId` of the affected area. If the area is stale or not modeled, bring that area up to date first, and only that area (playbook "document-codebase", phases 3 and 5). A plan drawn on a wrong map is wrong.
 
@@ -28,7 +28,7 @@ Write the change into the model so that what exists and what is planned stay dis
 - Changed: do not rewrite a built element to its future state. Add a note to it that says what will change ("Will validate coupon codes before pricing"). For a data structure, the note names the fields to add or change. A relation has no notes: what changes on it goes into the note of the element it starts from.
 - Removed: status `deprecated`, with a note.
 - The main scenario of the feature as a flow, named after the feature, with "Planned" at the start of its summary.
-- Design questions that come up: a decision each, about the elements concerned; `open` for the human, `assumed` where you went ahead.
+- Link requirements to affected elements and the decisions they motivate. Record unanswered questions as `open`, unconfirmed defaults as `assumed` and settled or delegated choices as `decided`.
 - One diagram for the feature, seeded from the touched elements and the planned ones (`get_guide` topic "diagrams"). Planned elements come out dashed; give the shapes of changed elements one tint, and add a note that says what dashed and the tint mean. Then the picture is the difference at a glance.
 
 Keep the difference as small as the feature allows. A new service, store or queue needs a reason the human would accept; the default is to extend what exists.

@@ -16,6 +16,7 @@ const base: Model = {
   diagrams: [],
   documents: [],
   decisions: [],
+  requirements: [],
 };
 
 describe('applyLocal', () => {

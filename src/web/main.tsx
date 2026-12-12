@@ -15,6 +15,7 @@ import './styles/diagrams.css';
 import './styles/code.css';
 import './styles/docs.css';
 import './styles/decisions.css';
+import './styles/requirements.css';
 import { App } from './App.tsx';
 import { bootstrap } from './state/bootstrap.ts';
 import './lib/theme.ts';

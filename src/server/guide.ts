@@ -74,6 +74,16 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
 - \`dataIds\` and field \`ref\`s must name existing data structures, or the change set is rejected. \`dryRun: true\` checks a large change set without applying it.
 - Do not send \`layout\`. The browser arranges new elements.
 
+## Requirements
+
+A requirement says what must hold. A decision records a choice, and a note tracks a task. Keep them separate. Before designing or implementing, read \`get_element\` for the affected elements. It includes requirements on them, their ancestors and the whole project. Use \`list_requirements\` for the project, or filter by \`about\` (includes descendants unless \`includeInside: false\`), \`query\` or \`status\` (an array). Use \`get_element\` with \`type: "requirement"\` for the full text and links, and \`focus_ui\` with \`requirementId\` to show it.
+
+- Use the Requirements perspective or \`requirements\` in \`apply_changes\`. Record a single testable rule in \`title\` and optional Markdown details in \`description\`. Keep uncertain ideas \`proposed\` (default). Use \`accepted\` for binding requirements, including when asked to accept one directly. Acceptance makes no claim about implementation. Both statuses can be set from either interface.
+- Set \`about\` to one or more element ids, or [] for the whole project. Link related decisions by id in \`decisions\`. Both ends show the link. Edit individual links with \`addAbout\`, \`removeAbout\`, \`addDecisions\`, \`removeDecisions\`.
+- Deleting a decision clears its links. When deleting the last target, reassign the requirement, explicitly set \`about: []\`, or delete it via \`remove.requirements\` in the same change set.
+
+\`{"summary":"Keep orders available offline","requirements":[{"id":"offline-orders","title":"Orders remain readable without a network connection","status":"accepted","about":["orders"],"decisions":["orders-in-sqlite"]}]}\`
+
 ## Decisions and questions
 
 A decision remembers a question that came up and how it was settled, at the elements it concerns (\`about\`; empty for the whole project), so the same question does not come back. Statuses:
@@ -81,9 +91,9 @@ ${STATUS_LIST}
 
 - Before asking the human a design question, look it up: \`get_element\` lists the decisions on an element, its ancestors and the whole project, \`list_decisions\` those about an element and inside it, \`search\` finds them by text. A decided record is binding: do not ask again; follow it.
 - When you need the human to decide, ask, and record the question as \`open\`, with \`about\` and the options in \`context\`.
-- When you must proceed without an answer, record what you assumed as \`assumed\` (the assumption in \`outcome\`) and tell the human; they confirm it (decided) or change it.
+- When proceeding on an unconfirmed assumption, use \`assumed\` and explain the assumption in \`outcome\`.
 - When the human answers or decides in chat, record it right away as \`decided\`, in their sense, and work it into the model where it belongs (descriptions, elements).
-- Never mark your own judgement \`decided\`. To change a decided record, create a new decision and supersede the old one (\`supersededBy\`) instead of rewriting it. A rejected assumption becomes \`dropped\`.
+- If the human delegates the choice to you, record your choice as \`decided\` and explain why. To change a decided record, create a new decision and supersede the old one (\`supersededBy\`) instead of rewriting it. A rejected assumption becomes \`dropped\`.
 - Notes are tasks; decisions are answers worth keeping. Record only what should outlive the session, one decision per question.
 
 \`{"summary": "Record order storage", "decisions": [{"id": "orders-in-sqlite", "title": "Store orders in SQLite", "status": "decided", "about": ["orders-db"], "context": "Postgres or SQLite.", "outcome": "SQLite: one file, no server to run."}]}\`
@@ -105,11 +115,11 @@ const PLAYBOOK_LIST = PLAYBOOKS.map((p) => `"${p.name}" (${p.title.toLowerCase()
  * this text (Claude Code the first 4096 characters, Codex advises a self-contained first 512), so the
  * essentials come first and the playbooks and guides stay behind `get_guide`.
  */
-export const INSTRUCTIONS = `ArchWeave holds the architecture of this repository: elements, relations, data structures and flows linked to code, plus diagrams and documents. A human edits it with you in a browser.${PLAYBOOK_LIST ? ` When the human asks for a whole job, first read its playbook with \`get_guide\`: ${PLAYBOOK_LIST}.` : ''} Read topic "modeling" before changing the model, "diagrams" before drawing or changing a diagram, and "documents" before writing or editing a document. What follows is only a summary.
+export const INSTRUCTIONS = `ArchWeave holds this repository’s architecture. You and the human edit the same model, requirements, decisions, diagrams and documents.${PLAYBOOK_LIST ? ` When the human asks for a whole job, first read its playbook with \`get_guide\`: ${PLAYBOOK_LIST}.` : ''} Read topic "modeling" before changing the model, "diagrams" before drawing or changing a diagram, and "documents" before writing or editing a document. What follows is only a summary.
 
 ## Which tool when
 - The human says "this", "here", "the selected" or refers to what they see: \`get_context\` first. It returns their view, the selection in full, open notes and what they changed since you last looked.
-- Getting oriented: \`get_model\` (outline of elements, flows and diagrams), then \`get_element\` for one element, relation, flow, diagram or decision, and \`search\` to find things by name, field, file or diagram text.
+- Getting oriented: \`get_model\` (outline of elements, flows and diagrams), then \`get_element\` for one element, relation, flow, diagram, requirement or decision, and \`search\` to find things by name, field, file or diagram text.
 - Changing the model or a diagram: \`apply_changes\`, one coherent step per call with a \`summary\` the human reads in the activity feed. \`dryRun: true\` checks without applying.
 - After changing code: \`find_by_code\` with the touched paths, then \`check_code_links\` with \`repair: true\`, then update the affected elements.
 - Diagrams: read one with \`get_element\` (an outline with lints), draw with \`diagrams\` in \`apply_changes\` (leave positions out; the server arranges), look at it with \`render_diagram\` when your client shows images.
@@ -118,7 +128,8 @@ export const INSTRUCTIONS = `ArchWeave holds the architecture of this repository
 - History: \`get_changes\`. Documentation: \`export\`.
 
 ## Always
-- Design questions and their answers are kept as decisions. Before asking the human one, check \`list_decisions\` or \`search\`: a decided one is binding. Record what they decide (\`decided\`), what you had to assume (\`assumed\`) and what they must decide (\`open\`) with \`decisions\` in \`apply_changes\`; never mark your own judgement decided.
+- Design questions and answers live in \`list_decisions\`. Follow settled choices. Use \`open\` for questions, \`assumed\` for unconfirmed choices and \`decided\` for settled or delegated decisions.
+- Check applicable constraints with \`get_element\` and \`list_requirements\`. In \`apply_changes\`, use \`requirements\` for what must hold and \`decisions\` for why. Propose uncertain requirements. When asked to accept or decide, do it directly.
 - Modeling is human-directed: reflect the code, answer notes, carry out requests; do not restructure or rename on your own initiative. Planned elements and open human notes are design intent.
 - Keep the model truthful to the code and readable by a person.
 - Diagrams are drawings: shapes may link to model items, connectors are never relations, and the model stays the source of truth.
@@ -228,13 +239,19 @@ A document is a page of prose about the architecture: an overview, a design note
 ## The block list
 A document's body is a list of blocks, each with a stable \`id\`:
 - a text block: \`md\`, exactly one top-level Markdown block (a paragraph, a heading, a whole list, a quote, a code block, a divider);
-- an embed: \`embed: {item: {type, id}, view?, caption?}\`, a live view of a model item. Types and views: \`diagram\` (\`image\`), \`flow\` (\`sequence\`, \`steps\`), \`relation\` (\`card\`), \`element\` (a data structure: \`fields\`, \`example\`, \`card\`; others: \`card\`, \`children\`, \`relations\`). Leave \`view\` out for the first.
+- an embed: \`embed: {item: {type, id}, view?, caption?}\`, a live view of a model item. Types and views: \`diagram\` (\`image\`), \`flow\` (\`sequence\`, \`steps\`), \`relation\`, \`requirement\` and \`decision\` (\`card\`), \`element\` (a data structure: \`fields\`, \`example\`, \`card\`; others: \`card\`, \`children\`, \`relations\`). Leave \`view\` out for the first.
 Any block may carry \`sources\`: [{type, id}], the model items the text is about. They show as chips beside the block, and the block appears under "Documents" for those items.
 
 Block ids are how patches address text. Get them from \`get_document\` (blocks and the whole body as Markdown) or from \`get_context\` (the open page and the human's selection).
 
+## Requirements and decisions lists
+Insert a list directly with \`/requirements\` or \`/decisions\` in Docs, or send an embed block through \`apply_changes\`. Choose one mode. Both read current titles, status and scope.
+- For specific entries in order use \`{"embed":{"item":{"type":"requirements","ids":["offline-orders","local-search"]}}}\`.
+- To include future matches use \`{"embed":{"item":{"type":"decisions","filter":{"about":"orders","statuses":["decided"]}}}}\`. An empty filter shows all. Optionally add \`only: true\` to exclude descendants or \`query\` for words in the record or element names. Use the statuses for that type. Either mode works for either list.
+- In Markdown use \`![](archweave:requirements?about=orders&statuses=accepted)\` or \`![](archweave:decisions?ids=orders-in-sqlite)\`. Single cards use singular types. Existing element embeds with view \`decisions\` still work.
+
 ## Links
-Link to the model inside text: \`[the order service](archweave:element/order-service)\`. Also \`flow/<id>\`, \`diagram/<id>\`, \`relation/<id>\` and \`doc/<id>\` for another page. Pages that link to a document list under its "Linked from". Never invent ids; \`search\` first.
+Link to the model inside text: \`[the order service](archweave:element/order-service)\`. Also \`flow/<id>\`, \`diagram/<id>\`, \`relation/<id>\`, \`requirement/<id>\`, \`decision/<id>\` and \`doc/<id>\` for another page. Pages that link to a document list under its "Linked from". Never invent ids; \`search\` first.
 
 ## Editing
 Use the smallest patch that does the job; the human may be typing in the same page.

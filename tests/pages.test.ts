@@ -31,7 +31,8 @@ const doc = Document.parse({
 let n = 0;
 const ids = () => `b-n${++n}`;
 const apply = (patch: Omit<DocumentPatch, 'id'>) => applyDocumentPatch(doc, patch, { id: 'guide', newId: ids });
-const texts = (d: Document | undefined) => d?.blocks.map((b) => b.md ?? `[${b.embed?.item.id}]`);
+const embedId = (block: Document['blocks'][number]) => block.embed && 'id' in block.embed.item ? block.embed.item.id : undefined;
+const texts = (d: Document | undefined) => d?.blocks.map((b) => b.md ?? `[${embedId(b)}]`);
 
 describe('splitting Markdown into blocks', () => {
   it('makes one block per top-level node, a whole list being one', () => {
@@ -101,7 +102,7 @@ describe('applyDocumentPatch', () => {
 
   it('splits a block that comes out holding several Markdown blocks; the first part keeps the id', () => {
     const { document } = apply({ setBlocks: [{ id: 'b-head', md: '# One\n\nTwo.\n\n![](archweave:diagram/map)' }] });
-    expect(document!.blocks.slice(0, 3).map((b) => [b.id, b.md ?? b.embed?.item.id])).toEqual([
+    expect(document!.blocks.slice(0, 3).map((b) => [b.id, b.md ?? embedId(b)])).toEqual([
       ['b-head', '# One'],
       [expect.stringMatching(/^b-n/), 'Two.'],
       [expect.stringMatching(/^b-n/), 'map'],

@@ -1,6 +1,7 @@
 import { Maximize, Minus, Plus, Text, Undo2 } from 'lucide-react';
 import { useViewport } from '@xyflow/react';
-import { toggleDecisionMarks, toggleNamesOnly, undo, useStore } from '../state/store.ts';
+import { toggleDecisionMarks, toggleRequirementMarks, toggleNamesOnly, undo, useStore } from '../state/store.ts';
+import { RequirementIcon } from '../requirements/glyph.tsx';
 import { DecisionIcon } from '../decisions/glyph.tsx';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { MOD } from '../lib/format.ts';
@@ -9,6 +10,7 @@ import { IconButton, Tip } from './primitives.tsx';
 export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; viewOptions?: boolean }) {
   const humanChanged = useStore((s) => s.humanChanged);
   const namesOnly = useStore((s) => s.namesOnly);
+  const requirementMarks = useStore((s) => s.requirementMarks);
   const decisionMarks = useStore((s) => s.decisionMarks);
   return (
     <div className="chrome chrome-bottom-left">
@@ -22,6 +24,14 @@ export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; v
             active={namesOnly}
             aria-pressed={namesOnly}
             onClick={toggleNamesOnly}
+          />
+          <IconButton
+            icon={RequirementIcon}
+            label={requirementMarks ? 'Hide requirements' : 'Show requirements'}
+            side="top"
+            active={requirementMarks}
+            aria-pressed={requirementMarks}
+            onClick={toggleRequirementMarks}
           />
           <IconButton
             icon={DecisionIcon}

@@ -103,7 +103,7 @@ describe('Store.apply', () => {
       { elements: [{ id: 'stripe', kind: 'external', name: 'Stripe' }], relations: [{ from: 'billing', to: 'stripe', kind: 'calls' }] },
       'agent',
     );
-    expect(result.created).toEqual({ elements: ['stripe'], relations: ['billing-calls-stripe'], flows: [], diagrams: [], documents: [], decisions: [] });
+    expect(result.created).toEqual({ elements: ['stripe'], relations: ['billing-calls-stripe'], flows: [], diagrams: [], documents: [], decisions: [], requirements: [] });
   });
 
   it('rejects unknown relation endpoints with a suggestion and applies nothing', () => {
@@ -174,7 +174,7 @@ describe('Store.apply', () => {
     expect(model.relations.find((r) => r.id === 'web-calls-checkout')!.dataIds).toEqual([]);
     expect(model.flows[0]!.steps[0]!.dataIds).toEqual([]);
     expect(element(store, 'line')!.fields).toEqual([{ name: 'order', type: '' }]);
-    expect(result.updated).toEqual({ elements: ['line'], relations: ['web-calls-checkout'], flows: ['place-order'], diagrams: [], documents: [], decisions: [] });
+    expect(result.updated).toEqual({ elements: ['line'], relations: ['web-calls-checkout'], flows: ['place-order'], diagrams: [], documents: [], decisions: [], requirements: [] });
     expect(result.warnings.join('\n')).toMatch(/relation `web-calls-checkout`: dropped data id `order`/);
     expect(result.warnings.join('\n')).toMatch(/element `line` field `order`: dropped ref `order`/);
   });
@@ -672,7 +672,7 @@ describe('Store diagrams', () => {
   it('creates diagrams with ids from their names and journals them', () => {
     const store = shop();
     const result = store.apply({ diagrams: [{ name: 'Checkout overview', setShapes: [{ text: 'Start', kind: 'pill' }] }, { name: 'Checkout overview' }] }, 'human');
-    expect(result.created).toEqual({ elements: [], relations: [], flows: [], diagrams: ['checkout-overview', 'checkout-overview-2'], documents: [], decisions: [] });
+    expect(result.created).toEqual({ elements: [], relations: [], flows: [], diagrams: ['checkout-overview', 'checkout-overview-2'], documents: [], decisions: [], requirements: [] });
     expect(store.journal().at(-1)?.summary).toBe('Added 2 diagrams');
     expect(diagram(store).shapes.map((s) => [s.id, s.kind, s.x, s.y])).toEqual([['start', 'pill', 0, 0]]);
     store.apply({ remove: { diagrams: ['checkout-overview-2'] }, diagrams: [{ name: 'Other' }] }, 'human');

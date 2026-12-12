@@ -12,6 +12,7 @@ import { ElementInspector } from './ElementInspector.tsx';
 import { RelationInspector } from './RelationInspector.tsx';
 import { StepInspector } from './StepInspector.tsx';
 import { DiagramInspector } from '../diagrams/DiagramInspector.tsx';
+import { RequirementInspector } from '../requirements/RequirementInspector.tsx';
 import { DecisionInspector } from '../decisions/DecisionInspector.tsx';
 
 export function Inspector() {
@@ -22,12 +23,18 @@ export function Inspector() {
   const flow = useStore((s) => s.model.flows.find((f) => f.id === s.flowId));
   const diagram = useStore((s) => (s.perspective === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
   const shapeIds = useStore((s) => s.selectedShapeIds);
+  const requirement = useStore((s) => (s.perspective === 'requirements' ? s.model.requirements.find((r) => r.id === s.requirementId) : undefined));
   const decision = useStore((s) => (s.perspective === 'decisions' ? s.model.decisions.find((d) => d.id === s.decisionId) : undefined));
   const index = useIndex();
 
   let content: React.ReactNode = null;
   let key = '';
-  if (perspective === 'decisions') {
+  if (perspective === 'requirements') {
+    if (requirement) {
+      content = <RequirementInspector requirement={requirement} />;
+      key = `requirement-${requirement.id}`;
+    }
+  } else if (perspective === 'decisions') {
     if (decision) {
       content = <DecisionInspector decision={decision} index={index} />;
       key = `decision-${decision.id}`;

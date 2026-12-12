@@ -8,7 +8,7 @@ import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { X } from 'lucide-react';
 import { describeRef, formatRef, type ItemRef } from '../../shared/docs/refs.ts';
 import { mentions } from '../../shared/docs/pages.ts';
-import type { Document, DocRef } from '../../shared/model.ts';
+import type { Document, DocRef, DocList } from '../../shared/model.ts';
 import { cx } from '../lib/dom.ts';
 import { docChannel } from '../state/docChannel.ts';
 import { commit, getState, openDoc, setState, useStore } from '../state/store.ts';
@@ -24,6 +24,7 @@ import { selectionReport } from './editor/selection.ts';
 import { pageCommands, type PickRequest } from './editor/slash.ts';
 import { PageSync, type SyncStatus } from './editor/sync.ts';
 import type { Conflict } from './editor/syncPlan.ts';
+import { ListDialog } from './editor/ListDialog.tsx';
 import { PageMenu } from './PageMenu.tsx';
 
 const SELECTION_MS = 250;
@@ -101,7 +102,7 @@ export function PageEditor({ doc }: { doc: Document }) {
   }, [editor, revealToken]);
 
   const pick = useCallback(
-    (ref: ItemRef) => {
+    (ref: ItemRef | DocList) => {
       const request = take();
       if (!editor || !request) return;
       const model = getState().model;
@@ -120,6 +121,7 @@ export function PageEditor({ doc }: { doc: Document }) {
         editor.chain().focus().setTextSelection(after + 1).run();
         return;
       }
+      if (!('id' in ref)) return;
       if (request.mode === 'source') return addSource(editor, request.range?.from ?? editor.state.selection.from, ref);
       const info = describeRef(model, ref, (id) => model.documents.find((d) => d.id === id));
       insertLink(editor, ref, request.range ?? editor.state.selection, info.name);
@@ -147,7 +149,9 @@ export function PageEditor({ doc }: { doc: Document }) {
       {editor && <Bubble editor={editor} ask={(request) => setPicker({ ...request, at: bubbleAnchor(editor) })} />}
       {editor && <TableBar editor={editor} />}
       <SlashMenu />
-      {picker && <PickerAt request={picker} pages={pages} onPick={pick} onClose={closePicker} />}
+      {picker?.list ? (
+        <ListDialog type={picker.list} onSave={pick} onClose={closePicker} />
+      ) : picker && <PickerAt request={picker} pages={pages} onPick={pick} onClose={closePicker} />}
     </article>
   );
 }
