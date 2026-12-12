@@ -1,10 +1,11 @@
-/** TEMPORARY: tests the data migration of `src/server/migrate.ts` and are removed with it. */
+/** TEMPORARY: tests the data migration in `scripts/migrate-data-dir.ts` and are removed with it. */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type ArchWeave, createArchWeave } from '../src/server/app.ts';
 import { configFromEnv } from '../src/server/config.ts';
-import { describeMigration, migrateDataDir, upgradeModel } from '../src/server/migrate.ts';
+import { describeMigration, migrateDataDir, upgradeModel } from '../scripts/migrate-data-dir.ts';
 import { tempDir, tempRepo } from './helpers.ts';
 
 const write = (dir: string, file: string, content: unknown) => {
@@ -116,12 +117,17 @@ describe('migrating a data directory', () => {
     expect(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8')).toBe('{ "structure:root": ');
   });
 
-  it('runs when the server starts, so an older project opens with its schemas and positions', async () => {
+  it('runs once as a command before the new version starts, which then opens the project with its schemas and positions', async () => {
     const repoDir = tempRepo({});
     const dataDir = path.join(repoDir, '.archweave');
     write(dataDir, 'model.json', LEGACY_MODEL);
     write(dataDir, 'docs/guide.json', GUIDE);
     write(dataDir, 'layout.json', { 'structure:root': { api: { x: 1, y: 2 } } });
+
+    const output = execFileSync(path.resolve('node_modules/.bin/tsx'), [path.resolve('scripts/migrate-data-dir.ts'), dataDir], { encoding: 'utf8' });
+    expect(output).toContain('migrated: model.json: 1 element of kind data → schema');
+    expect(output).toContain('migrated: layout.json: 1 canvas key structure:… → map:…');
+
     const logs: string[] = [];
 
     const archweave = await createArchWeave(
@@ -136,6 +142,6 @@ describe('migrating a data directory', () => {
     expect(snapshot.model.elements.find((e) => e.id === 'order')!.kind).toBe('schema');
     expect(snapshot.model.relations[0]!.schemaIds).toEqual(['order']);
     expect(snapshot.model.flows[0]!.steps[0]!.schemaIds).toEqual(['order']);
-    expect(logs).toEqual(expect.arrayContaining(['migrated: model.json: 1 element of kind data → schema', 'migrated: layout.json: 1 canvas key structure:… → map:…']));
+    expect(logs).toEqual([]);
   });
 });

@@ -99,7 +99,20 @@ Requests whose `Host` or `Origin` header names another host (or an opaque `null`
     journal.jsonl activity journal (last 500 entries)
 ```
 
-Commit `model.json`, `layout.json`, `diagrams/` and `docs/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. At startup a temporary data migration brings an existing data directory to the current keys; `npm run migrate -- .archweave --dry-run` shows the changes beforehand. It will be removed in a future version. A model with broken references (unknown ids, containment cycles, schema references to elements that are not schemas) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
+Commit `model.json`, `layout.json`, `diagrams/` and `docs/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A model with broken references (unknown ids, containment cycles, schema references to elements that are not schemas) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
+
+### Breaking change: vocabulary and data format
+
+This version breaks backwards compatibility. Views, element kinds and stored keys follow a new vocabulary, and ArchWeave reads only the current format. It does not convert older data itself: not at startup, and not in the Docker image.
+
+A data directory written by an earlier version must be converted once, before the new version starts, from a checkout of this repository:
+
+```sh
+npm run migrate -- /path/to/.archweave --dry-run   # show what would change
+npm run migrate -- /path/to/.archweave             # convert
+```
+
+The migration script is temporary and will be removed in a future version.
 
 ## Development
 

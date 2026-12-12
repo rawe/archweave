@@ -65,7 +65,7 @@ Everything lives in the data directory (`ARCHWEAVE_DATA_DIR`, default `<repo>/.a
 
 Arrays are written sorted by id and default-valued fields are omitted, so Git diffs are small and meaningful. Writes are atomic (temp file plus rename) and debounced (about 150 ms). The server watches these files (a diagram or document file added, changed or deleted counts too; an item file's name is its id); when they change on disk for a reason other than its own write (git checkout, manual edit), it reloads, bumps the revision and broadcasts. `published/` is not watched.
 
-Before it reads the directory, the server runs a temporary data migration (`server/migrate.ts`, also `npm run migrate -- <data dir> [--dry-run]`) that brings existing data directories to the current keys. It is the only code that knows the former keys, and it will be removed in a future version; nothing else reads them.
+The server reads only the current format and migrates nothing. A data directory from before the vocabulary change (a backwards compatibility break) is converted once, by hand and before the new version starts, with the temporary script `scripts/migrate-data-dir.ts` (`npm run migrate -- <data dir> [--dry-run]`). It is the only code that knows the former keys and will be removed in a future version.
 
 ## 3. Server
 
@@ -477,7 +477,7 @@ src/shared/      model.ts (contract), projection.ts (scope projection, lifting, 
                  playbooks.ts (playbook frontmatter parser, shared by server and browser)
 src/shared/docs/ pages.ts (blocks and Markdown, the document patch, mentions, page tree), refs.ts, embeds.ts (views),
                  embedMarkdown.ts, pageExport.ts; pure, shared by server and browser
-src/server/      main.ts, store, persistence, migrate.ts (older data directories), repo access, stale links, export, REST routes, MCP tools and prompts, guide,
+src/server/      main.ts, store, persistence, repo access, stale links, export, REST routes, MCP tools and prompts, guide,
                  playbooks.ts (loads playbooks/);
                  docViews.ts (documents as the agent reads them), publish.ts (pages to published/)
 src/web/         React app
@@ -489,7 +489,7 @@ src/web/decisions/ Decisions view: DecisionsView, DecisionRow, DecisionDraft, De
                  (element inspector section), glyph (status icons), actions, filter.ts and address.ts (pure, tested)
 src/web/state/   the store; docChannel.ts, the seam between a page's sync and the store
 playbooks/       the agent playbooks, one Markdown file per job (section 4.2)
-scripts/         build helpers; migrate-data-dir.ts (`npm run migrate`)
+scripts/         build helpers; migrate-data-dir.ts (`npm run migrate`, temporary)
 plugins/archweave/ the plugin that installs ArchWeave into a repository
 tests/           vitest: store, projection, export, pages, publish, decisions, REST and MCP end to end, playbooks (drift guards, plugin parity); tests/web: patch parity,
                  page blocks, page sync, block moves, the static page of the HTML export

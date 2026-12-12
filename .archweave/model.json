@@ -13,7 +13,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "AgentPresence",
-          "startLine": 748,
+          "startLine": 736,
           "digest": "ifHPZnDL7Mav"
         }
       ],
@@ -143,6 +143,35 @@
       ]
     },
     {
+      "id": "architecture-map",
+      "kind": "component",
+      "name": "Architecture Map",
+      "summary": "Draws one scope's children and outside neighbors as nodes with relation threads; drill in, select, connect, drag.",
+      "description": "Uses the shared map projection, so relations between descendants are lifted to the visible nodes and merged into threads. Nodes without a stored position are placed around the stored ones with ELK's layered algorithm and committed as a layout-only change set; positions the human set meanwhile win. Stored positions are never replaced automatically; only Tidy re-lays a scope (`layoutAll`).",
+      "parentId": "web-ui",
+      "technology": "React Flow 12, elkjs",
+      "codeRefs": [
+        {
+          "path": "src/web/canvas/useAutoPlace.ts",
+          "symbol": "useAutoPlace",
+          "startLine": 15,
+          "digest": "VxNCMkcYl6E7"
+        },
+        {
+          "path": "src/web/lib/layout.ts",
+          "symbol": "layoutAll",
+          "startLine": 59,
+          "digest": "JwKCUHwzdwcJ"
+        },
+        {
+          "path": "src/web/canvas/ArchitectureMap.tsx",
+          "symbol": "ArchitectureMap",
+          "startLine": 64,
+          "digest": "FEZTyriglewV"
+        }
+      ]
+    },
+    {
       "id": "archweave-server",
       "kind": "service",
       "name": "ArchWeave server",
@@ -157,7 +186,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "createArchWeave",
-          "startLine": 41,
+          "startLine": 40,
           "note": "Wires store, persistence, session, routes and MCP",
           "digest": "zSAPQuGamCVP"
         },
@@ -635,40 +664,8 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 272,
+          "startLine": 270,
           "digest": "gMwFGMX_fa5O"
-        }
-      ]
-    },
-    {
-      "id": "data-perspective",
-      "kind": "component",
-      "name": "Schemas view",
-      "summary": "Catalog of all schemas grouped by owner, and a focus view of one schema with what it references and who uses it.",
-      "parentId": "web-ui",
-      "technology": "React Flow 12",
-      "codeRefs": [
-        {
-          "path": "src/web/schemas/SchemasView.tsx",
-          "symbol": "SchemasView",
-          "startLine": 15,
-          "digest": "O3xBcJU11qY0"
-        },
-        {
-          "path": "src/web/schemas/SchemaCatalog.tsx",
-          "symbol": "SchemaCatalog",
-          "startLine": 14,
-          "digest": "cWV3En9h69RZ"
-        },
-        {
-          "path": "src/web/schemas/SchemaFocus.tsx",
-          "symbol": "SchemaFocus",
-          "startLine": 22,
-          "digest": "5rv3EMBILcI-"
-        },
-        {
-          "path": "src/web/schemas/focusLayout.ts",
-          "note": "Deterministic focus layout: referenced right, referencing left, users around"
         }
       ]
     },
@@ -779,7 +776,7 @@
       ]
     },
     {
-      "id": "decisions-perspective",
+      "id": "decisions-view",
       "kind": "component",
       "name": "Decisions view",
       "summary": "Lists the decisions with status and element filters and edits them in an inspector.",
@@ -995,9 +992,9 @@
         {
           "path": "src/server/routes.ts",
           "startLine": 124,
-          "endLine": 146,
+          "endLine": 144,
           "note": "GET /api/export",
-          "digest": "7TSMBcsgz1Iw"
+          "digest": "xowXjnxaEN41"
         }
       ],
       "format": "query string / MCP arguments",
@@ -1278,7 +1275,7 @@
       ]
     },
     {
-      "id": "flows-perspective",
+      "id": "flows-view",
       "kind": "component",
       "name": "Flows view",
       "summary": "Lists flows and draws the selected one as a sequence diagram whose steps can be stepped through and edited.",
@@ -1308,7 +1305,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FocusRequest",
-          "startLine": 755,
+          "startLine": 743,
           "digest": "cKOJ0ox4aUmy"
         }
       ],
@@ -1689,13 +1686,13 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "JournalLine",
-          "startLine": 31,
+          "startLine": 29,
           "digest": "ML7AZiL5vV6A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "readJournal",
-          "startLine": 495,
+          "startLine": 487,
           "digest": "6q8BbmB9NE57"
         }
       ],
@@ -1758,7 +1755,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "LAYOUT_FILE",
-          "startLine": 11,
+          "startLine": 10,
           "digest": "yGN7KpQDPrwN"
         }
       ],
@@ -1768,6 +1765,28 @@
           "name": "<canvasKey>.<elementId>",
           "type": "{x, y}",
           "ref": "layout"
+        }
+      ]
+    },
+    {
+      "id": "map-projection",
+      "kind": "module",
+      "name": "Map projection",
+      "summary": "Computes what the Architecture Map shows for a scope: children, outside neighbors and relations lifted to them.",
+      "description": "Shared so the canvas, `get_model`/`get_context` and the Mermaid export agree on what is visible and how relations merge into threads.",
+      "parentId": "shared-contract",
+      "codeRefs": [
+        {
+          "path": "src/shared/projection.ts",
+          "symbol": "descendantsOf",
+          "startLine": 50,
+          "digest": "hBXFeKp2VCNn"
+        },
+        {
+          "path": "src/shared/projection.ts",
+          "symbol": "projectMap",
+          "startLine": 71,
+          "digest": "p0PUbHi9r7Ae"
         }
       ]
     },
@@ -1910,7 +1929,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "MODEL_FILE",
-          "startLine": 10,
+          "startLine": 9,
           "digest": "kVyNFK5duZiP"
         }
       ],
@@ -1969,7 +1988,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "slugify",
-          "startLine": 820,
+          "startLine": 808,
           "digest": "Q02Oq3HI094t"
         }
       ]
@@ -2125,19 +2144,19 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writePending",
-          "startLine": 361,
+          "startLine": 359,
           "digest": "qaX4URwP2l-A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "reloadIfChanged",
-          "startLine": 430,
+          "startLine": 428,
           "digest": "bqipVgubQNUy"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 272,
+          "startLine": 270,
           "digest": "gMwFGMX_fa5O"
         }
       ]
@@ -2255,7 +2274,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "broadcastStoreChanges",
-          "startLine": 193,
+          "startLine": 191,
           "digest": "QHc1_pweEM4o"
         },
         {
@@ -2270,6 +2289,38 @@
           "symbol": "apiRoutes",
           "startLine": 28,
           "digest": "QyKRr0053Yau"
+        }
+      ]
+    },
+    {
+      "id": "schemas-view",
+      "kind": "component",
+      "name": "Schemas view",
+      "summary": "Catalog of all schemas grouped by owner, and a focus view of one schema with what it references and who uses it.",
+      "parentId": "web-ui",
+      "technology": "React Flow 12",
+      "codeRefs": [
+        {
+          "path": "src/web/schemas/SchemasView.tsx",
+          "symbol": "SchemasView",
+          "startLine": 15,
+          "digest": "O3xBcJU11qY0"
+        },
+        {
+          "path": "src/web/schemas/SchemaCatalog.tsx",
+          "symbol": "SchemaCatalog",
+          "startLine": 14,
+          "digest": "cWV3En9h69RZ"
+        },
+        {
+          "path": "src/web/schemas/SchemaFocus.tsx",
+          "symbol": "SchemaFocus",
+          "startLine": 22,
+          "digest": "5rv3EMBILcI-"
+        },
+        {
+          "path": "src/web/schemas/focusLayout.ts",
+          "note": "Deterministic focus layout: referenced right, referencing left, users around"
         }
       ]
     },
@@ -2410,25 +2461,25 @@
         {
           "path": "src/server/app.ts",
           "symbol": "createArchWeave",
-          "startLine": 41,
+          "startLine": 40,
           "digest": "zSAPQuGamCVP"
         },
         {
           "path": "src/server/app.ts",
           "symbol": "hostGuard",
-          "startLine": 103,
+          "startLine": 99,
           "digest": "ZF4DngL4edaC"
         },
         {
           "path": "src/server/app.ts",
           "symbol": "jsonBodyGuard",
-          "startLine": 139,
+          "startLine": 135,
           "digest": "SY3NUGVNSI4H"
         },
         {
           "path": "src/server/app.ts",
           "symbol": "serveWeb",
-          "startLine": 161,
+          "startLine": 157,
           "digest": "5GLhtqxMBh61"
         },
         {
@@ -2547,7 +2598,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Snapshot",
-          "startLine": 798,
+          "startLine": 786,
           "digest": "EMfJlbtDbHZw"
         }
       ],
@@ -2580,7 +2631,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "StaleLink",
-          "startLine": 787,
+          "startLine": 775,
           "digest": "NSTVuPXab-Jy"
         }
       ],
@@ -2619,57 +2670,6 @@
       ]
     },
     {
-      "id": "structure-canvas",
-      "kind": "component",
-      "name": "Architecture Map",
-      "summary": "Draws one scope's children and outside neighbors as nodes with relation threads; drill in, select, connect, drag.",
-      "description": "Uses the shared map projection, so relations between descendants are lifted to the visible nodes and merged into threads. Nodes without a stored position are placed around the stored ones with ELK's layered algorithm and committed as a layout-only change set; positions the human set meanwhile win. Stored positions are never replaced automatically; only Tidy re-lays a scope (`layoutAll`).",
-      "parentId": "web-ui",
-      "technology": "React Flow 12, elkjs",
-      "codeRefs": [
-        {
-          "path": "src/web/canvas/useAutoPlace.ts",
-          "symbol": "useAutoPlace",
-          "startLine": 15,
-          "digest": "VxNCMkcYl6E7"
-        },
-        {
-          "path": "src/web/lib/layout.ts",
-          "symbol": "layoutAll",
-          "startLine": 59,
-          "digest": "JwKCUHwzdwcJ"
-        },
-        {
-          "path": "src/web/canvas/ArchitectureMap.tsx",
-          "symbol": "ArchitectureMap",
-          "startLine": 64,
-          "digest": "FEZTyriglewV"
-        }
-      ]
-    },
-    {
-      "id": "structure-projection",
-      "kind": "module",
-      "name": "Map projection",
-      "summary": "Computes what the Architecture Map shows for a scope: children, outside neighbors and relations lifted to them.",
-      "description": "Shared so the canvas, `get_model`/`get_context` and the Mermaid export agree on what is visible and how relations merge into threads.",
-      "parentId": "shared-contract",
-      "codeRefs": [
-        {
-          "path": "src/shared/projection.ts",
-          "symbol": "descendantsOf",
-          "startLine": 50,
-          "digest": "hBXFeKp2VCNn"
-        },
-        {
-          "path": "src/shared/projection.ts",
-          "symbol": "projectMap",
-          "startLine": 71,
-          "digest": "p0PUbHi9r7Ae"
-        }
-      ]
-    },
-    {
       "id": "ui-state",
       "kind": "schema",
       "name": "UiState",
@@ -2680,7 +2680,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "UiState",
-          "startLine": 712,
+          "startLine": 700,
           "digest": "xHsDT-MVTSCw"
         }
       ],
@@ -2764,6 +2764,32 @@
       "from": "app-chrome",
       "to": "client-state",
       "label": "reads activity, toasts and presence; runs commands"
+    },
+    {
+      "id": "architecture-map-uses-client-state",
+      "from": "architecture-map",
+      "to": "client-state",
+      "label": "reads the model, commits edits and positions"
+    },
+    {
+      "id": "architecture-map-uses-decisions-view",
+      "from": "architecture-map",
+      "to": "decisions-view",
+      "label": "draws decision pills, opens the filtered list"
+    },
+    {
+      "id": "architecture-map-uses-map-projection",
+      "from": "architecture-map",
+      "to": "map-projection",
+      "label": "projects the open scope",
+      "codeRefs": [
+        {
+          "path": "src/web/canvas/ArchitectureMap.tsx",
+          "symbol": "projectMap",
+          "startLine": 84,
+          "digest": "0jRJmIT-QyoK"
+        }
+      ]
     },
     {
       "id": "change-engine-calls-integrity-check",
@@ -2923,20 +2949,14 @@
       "label": "reads and changes code"
     },
     {
-      "id": "data-perspective-uses-client-state",
-      "from": "data-perspective",
-      "to": "client-state",
-      "label": "reads schemas, selects focus"
-    },
-    {
-      "id": "decisions-perspective-uses-client-state",
-      "from": "decisions-perspective",
+      "id": "decisions-view-uses-client-state",
+      "from": "decisions-view",
       "to": "client-state",
       "label": "reads decisions, commits patches"
     },
     {
-      "id": "decisions-perspective-uses-decision-rules",
-      "from": "decisions-perspective",
+      "id": "decisions-view-uses-decision-rules",
+      "from": "decisions-view",
       "to": "decision-rules",
       "label": "status words and lookups"
     },
@@ -2992,9 +3012,9 @@
       "label": "writes the decision log"
     },
     {
-      "id": "exporter-uses-structure-projection",
+      "id": "exporter-uses-map-projection",
       "from": "exporter",
-      "to": "structure-projection",
+      "to": "map-projection",
       "label": "draws one flowchart per scope",
       "codeRefs": [
         {
@@ -3006,8 +3026,8 @@
       ]
     },
     {
-      "id": "flows-perspective-uses-client-state",
-      "from": "flows-perspective",
+      "id": "flows-view-uses-client-state",
+      "from": "flows-view",
       "to": "client-state",
       "label": "reads flows, edits steps"
     },
@@ -3142,6 +3162,20 @@
       "label": "answers get_context"
     },
     {
+      "id": "mcp-endpoint-uses-map-projection",
+      "from": "mcp-endpoint",
+      "to": "map-projection",
+      "label": "computes what the human's scope shows",
+      "codeRefs": [
+        {
+          "path": "src/server/mcp.ts",
+          "symbol": "projectMap",
+          "startLine": 715,
+          "digest": "v9buodCwVf3k"
+        }
+      ]
+    },
+    {
       "id": "mcp-endpoint-uses-session",
       "from": "mcp-endpoint",
       "to": "session",
@@ -3163,20 +3197,6 @@
           "symbol": "publish",
           "startLine": 584,
           "digest": "QnX7ev4upoLi"
-        }
-      ]
-    },
-    {
-      "id": "mcp-endpoint-uses-structure-projection",
-      "from": "mcp-endpoint",
-      "to": "structure-projection",
-      "label": "computes what the human's scope shows",
-      "codeRefs": [
-        {
-          "path": "src/server/mcp.ts",
-          "symbol": "projectMap",
-          "startLine": 715,
-          "digest": "v9buodCwVf3k"
         }
       ]
     },
@@ -3287,7 +3307,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "replace",
-          "startLine": 461,
+          "startLine": 453,
           "digest": "U-3iNvKCYJcK"
         }
       ]
@@ -3308,7 +3328,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "load",
-          "startLine": 294,
+          "startLine": 292,
           "digest": "viZDPYbvU-p-"
         }
       ]
@@ -3323,7 +3343,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "attach",
-          "startLine": 310,
+          "startLine": 308,
           "digest": "VIg-U6PILZIv"
         }
       ]
@@ -3350,7 +3370,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writeFile",
-          "startLine": 400,
+          "startLine": 398,
           "digest": "o-3dX7h42Am2"
         }
       ]
@@ -3420,8 +3440,8 @@
           "path": "src/server/routes.ts",
           "symbol": "exportModel",
           "startLine": 124,
-          "endLine": 146,
-          "digest": "7TSMBcsgz1Iw"
+          "endLine": 144,
+          "digest": "xowXjnxaEN41"
         }
       ]
     },
@@ -3479,7 +3499,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "broadcastStoreChanges",
-          "startLine": 193,
+          "startLine": 191,
           "digest": "QHc1_pweEM4o"
         }
       ]
@@ -3511,6 +3531,12 @@
       ]
     },
     {
+      "id": "schemas-view-uses-client-state",
+      "from": "schemas-view",
+      "to": "client-state",
+      "label": "reads schemas, selects focus"
+    },
+    {
       "id": "server-host-calls-persistence",
       "from": "server-host",
       "to": "persistence",
@@ -3520,7 +3546,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "load",
-          "startLine": 47,
+          "startLine": 43,
           "note": "Persistence.load, then new Store(loaded)",
           "digest": "wcVdYPYShH2X"
         }
@@ -3542,7 +3568,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "handleMcpRequest",
-          "startLine": 64,
+          "startLine": 60,
           "digest": "khAp4kLPE-G6"
         }
       ]
@@ -3556,8 +3582,8 @@
         {
           "path": "src/server/app.ts",
           "symbol": "apiRoutes",
-          "startLine": 61,
-          "endLine": 63,
+          "startLine": 57,
+          "endLine": 59,
           "digest": "PlfRxf-21OCr"
         }
       ]
@@ -3572,7 +3598,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "serveWeb",
-          "startLine": 161,
+          "startLine": 157,
           "digest": "5GLhtqxMBh61"
         }
       ]
@@ -3613,7 +3639,7 @@
         {
           "path": "src/web/state/bootstrap.ts",
           "symbol": "uiStateOf",
-          "startLine": 212,
+          "startLine": 211,
           "digest": "-xvi_hULXzCg"
         }
       ]
@@ -3650,32 +3676,6 @@
       "to": "ui-state",
       "kind": "reads",
       "label": "keeps the last reported view"
-    },
-    {
-      "id": "structure-canvas-uses-client-state",
-      "from": "structure-canvas",
-      "to": "client-state",
-      "label": "reads the model, commits edits and positions"
-    },
-    {
-      "id": "structure-canvas-uses-decisions-perspective",
-      "from": "structure-canvas",
-      "to": "decisions-perspective",
-      "label": "draws decision pills, opens the filtered list"
-    },
-    {
-      "id": "structure-canvas-uses-structure-projection",
-      "from": "structure-canvas",
-      "to": "structure-projection",
-      "label": "projects the open scope",
-      "codeRefs": [
-        {
-          "path": "src/web/canvas/ArchitectureMap.tsx",
-          "symbol": "projectMap",
-          "startLine": 84,
-          "digest": "0jRJmIT-QyoK"
-        }
-      ]
     }
   ],
   "flows": [
@@ -3752,7 +3752,7 @@
             {
               "path": "src/server/routes.ts",
               "symbol": "broadcastStoreChanges",
-              "startLine": 193,
+              "startLine": 191,
               "digest": "QHc1_pweEM4o"
             }
           ]
@@ -3799,7 +3799,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "attach",
-              "startLine": 310,
+              "startLine": 308,
               "digest": "VIg-U6PILZIv"
             }
           ]
@@ -3834,7 +3834,7 @@
         },
         {
           "from": "client-state",
-          "to": "structure-canvas",
+          "to": "architecture-map",
           "label": "re-render; place new nodes with ELK and commit positions",
           "description": "New elements have no position; useAutoPlace lays them out and saves them as a layout-only change set (not journaled).",
           "codeRefs": [
@@ -3858,7 +3858,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "writePending",
-              "startLine": 361,
+              "startLine": 359,
               "digest": "qaX4URwP2l-A"
             }
           ]
@@ -3917,7 +3917,7 @@
         },
         {
           "from": "client-state",
-          "to": "structure-canvas",
+          "to": "architecture-map",
           "label": "reveal the elements"
         },
         {
@@ -4020,7 +4020,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "scheduleReload",
-              "startLine": 414,
+              "startLine": 412,
               "digest": "9NY34aNzz4q8"
             }
           ]
@@ -4038,7 +4038,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "reloadIfChanged",
-              "startLine": 430,
+              "startLine": 428,
               "digest": "bqipVgubQNUy"
             }
           ]
@@ -4184,7 +4184,7 @@
         },
         {
           "from": "exporter",
-          "to": "structure-projection",
+          "to": "map-projection",
           "label": "project each scope for its Mermaid flowchart",
           "codeRefs": [
             {
@@ -4204,8 +4204,8 @@
               "path": "src/server/routes.ts",
               "symbol": "exportModel",
               "startLine": 124,
-              "endLine": 146,
-              "digest": "7TSMBcsgz1Iw"
+              "endLine": 144,
+              "digest": "xowXjnxaEN41"
             }
           ]
         }
@@ -4325,7 +4325,7 @@
       "steps": [
         {
           "from": "developer",
-          "to": "structure-canvas",
+          "to": "architecture-map",
           "label": "clicks an element",
           "codeRefs": [
             {
@@ -4337,7 +4337,7 @@
           ]
         },
         {
-          "from": "structure-canvas",
+          "from": "architecture-map",
           "to": "client-state",
           "label": "selection updated"
         },

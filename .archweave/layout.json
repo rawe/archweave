@@ -182,13 +182,13 @@
       "x": 208,
       "y": 354
     },
+    "map-projection": {
+      "x": 208,
+      "y": 197
+    },
     "model-schema": {
       "x": 208,
       "y": 40
-    },
-    "structure-projection": {
-      "x": 208,
-      "y": 197
     },
     "web-ui": {
       "x": 99,
@@ -199,6 +199,10 @@
     "app-chrome": {
       "x": 276,
       "y": 40
+    },
+    "architecture-map": {
+      "x": 40,
+      "y": 615
     },
     "archweave-server": {
       "x": 976,
@@ -212,21 +216,21 @@
       "x": 512,
       "y": 153
     },
-    "data-perspective": {
-      "x": 40,
-      "y": 277
-    },
-    "decisions-perspective": {
+    "decisions-view": {
       "x": 276,
       "y": 686
     },
-    "flows-perspective": {
+    "flows-view": {
       "x": 40,
       "y": 454
     },
     "inspector": {
       "x": 276,
       "y": 217
+    },
+    "schemas-view": {
+      "x": 40,
+      "y": 277
     },
     "server-sync": {
       "x": 748,
@@ -235,10 +239,6 @@
     "shared-contract": {
       "x": 976,
       "y": 534
-    },
-    "structure-canvas": {
-      "x": 40,
-      "y": 615
     }
   }
 }

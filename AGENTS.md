@@ -53,8 +53,8 @@ Use only the terms in this table, in text, names and comments. "Doc" and "docs" 
 ## Development Conventions
 
 - Prefer simple, maintainable, modular solutions.
-- Only the current names and keys exist in the code. No compatibility code for former names (addresses, parameters, fields, stored keys), and no mentions of what something used to be called, in code, comments, tests or documentation. Stored data is brought forward by a data migration instead.
-- The one exception is `src/server/migrate.ts` (with its call in `src/server/app.ts`, `scripts/migrate-data-dir.ts`, the `migrate` script and `tests/migrate.test.ts`): a temporary data migration that rewrites existing data directories at startup. It is encapsulated there, marked as temporary, and will be removed in a future version.
+- Only the current names and keys exist in the code. No compatibility code for former names (addresses, parameters, fields, stored keys), and no mentions of what something used to be called, in code, comments, tests or documentation. This version is a deliberate backwards compatibility break.
+- The one exception is `scripts/migrate-data-dir.ts` (with the `migrate` script in `package.json` and `tests/migrate.test.ts`): a temporary migration that converts an old data directory once, run by hand before the new version starts. The server never calls it. It is technical debt and will be removed in a future version; do not extend it or call it from product code.
 - No AI attribution, AI signatures, or `Co-Authored-By` trailers in commits, code, documentation, or pull requests
 
 ## Guidance for the Agents of ArchWeave Users
