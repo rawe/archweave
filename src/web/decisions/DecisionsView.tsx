@@ -29,7 +29,6 @@ import {
   type FilteredDecisions,
 } from './filter.ts';
 import { STATUS_ICON, StatusIcon } from './glyph.tsx';
-import { ViewHeading } from '../chrome/ViewHeading.tsx';
 
 export function DecisionsView() {
   const model = useStore((s) => s.model);
@@ -80,7 +79,6 @@ export function DecisionsView() {
   return (
     <div className={cx('decisions-view', selected && 'has-inspector')}>
       <div className="decisions-scroll">
-        <ViewHeading view="decisions" className="column-heading" />
         <div className="decisions-column">
           {!model.decisions.length && !draft ? (
             <div className="docs-empty decisions-empty">

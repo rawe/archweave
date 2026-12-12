@@ -6,7 +6,7 @@ import { TERMS, VIEW_LIST } from '../../shared/labels.ts';
 import { IconButton, Keys } from './primitives.tsx';
 import { useModalKeys } from './useModalKeys.ts';
 
-const SHORTCUTS: { group: string; items: [string, string][] }[] = [
+export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   {
     group: 'Anywhere',
     items: [

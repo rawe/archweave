@@ -17,7 +17,7 @@ export const TERMS = {
 export interface ViewInfo {
   /** The full name: tab, heading, help, exports and agent guidance all use it. */
   name: string;
-  /** One sentence on what the view holds, shown under its heading and in the help. */
+  /** One sentence on what the view holds, shown as the tab's tooltip, in the view's help and in the help sheet. */
   summary: string;
 }
 

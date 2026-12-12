@@ -7,11 +7,10 @@ import { cx } from '../lib/dom.ts';
  * and the help. Placed by the view: at the top of its list rail, above its reading column, or floating on its canvas.
  */
 export function ViewHeading({ view, className }: { view: ViewKey; className?: string }) {
-  const { name, summary } = VIEWS[view];
+  const { name } = VIEWS[view];
   return (
     <header className={cx('view-heading', className)}>
       <h1 className="view-heading-name">{name}</h1>
-      <p className="view-heading-summary">{summary}</p>
     </header>
   );
 }
