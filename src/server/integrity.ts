@@ -1,5 +1,5 @@
 import { diagramProblems } from '../shared/diagram/patch.ts';
-import { documentProblems, pageTreeProblems } from '../shared/docs/pages.ts';
+import { documentProblems, pageTreeProblems } from '../shared/documents/pages.ts';
 import type { Model } from '../shared/model.ts';
 
 /**

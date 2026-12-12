@@ -1,12 +1,12 @@
-/** Decision edits shared by the Decisions perspective, the inspectors, the canvas composer and the palette. */
+/** Decision edits shared by the Decisions view, the inspectors, the canvas composer and the palette. */
 import { decisionsMarkdown } from '../../shared/decisions.ts';
-import { formatRef } from '../../shared/docs/refs.ts';
+import { formatRef } from '../../shared/documents/refs.ts';
 import { oneLine } from '../../shared/markdown.ts';
 import { slugify, uniqueId, type Decision, type DecisionPatch, type DecisionStatus } from '../../shared/model.ts';
-import { downloadMarkdown } from '../docs/exportHtml.ts';
+import { downloadMarkdown } from '../documents/exportHtml.ts';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { copyText } from '../lib/dom.ts';
-import { commit, getState, openDecision, selectDecision, setPerspective, toast } from '../state/store.ts';
+import { commit, getState, openDecision, selectDecision, setView, toast } from '../state/store.ts';
 
 /** What a new decision starts as: a question waits for an answer, a decision is settled right away. */
 export type DraftKind = 'question' | 'decision';
@@ -25,7 +25,7 @@ export function createDecision({ title, kind, about }: { title: string; kind: Dr
 
 /**
  * The canvas way: records the decision and stays on the canvas, with a toast whose Show opens it in the Decisions
- * perspective.
+ * view.
  */
 export function createDecisionFromCanvas(title: string, kind: DraftKind, about?: string) {
   const id = createDecision({ title, kind, about });
@@ -56,10 +56,10 @@ export function exportDecisions(decisions: readonly Decision[], title?: string) 
 }
 
 /**
- * "New question" and "New decision" from anywhere: on the structure canvas the composer opens with that kind,
- * elsewhere the Decisions perspective opens with a new row to type into.
+ * "New question" and "New decision" from anywhere: on the Architecture Map the composer opens with that kind,
+ * elsewhere the Decisions view opens with a new row to type into.
  */
 export function startNewDecision(kind: DraftKind) {
-  if (getState().perspective !== 'structure') setPerspective('decisions');
+  if (getState().view !== 'structure') setView('decisions');
   setTimeout(() => sendCanvasCommand(kind === 'question' ? 'new-question' : 'new-decision'), 30);
 }

@@ -24,7 +24,7 @@ import {
 } from '../../shared/model.ts';
 import { applyDecisionPatch, withoutRemoved } from '../../shared/decisions.ts';
 import { applyDiagramPatch, unlinkLost } from '../../shared/diagram/patch.ts';
-import { applyDocumentPatch } from '../../shared/docs/pages.ts';
+import { applyDocumentPatch } from '../../shared/documents/pages.ts';
 import { applyRequirementPatch, pruneRequirementLinks } from '../../shared/requirements.ts';
 import { descendantsOf } from '../../shared/projection.ts';
 

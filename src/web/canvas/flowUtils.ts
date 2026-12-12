@@ -49,7 +49,7 @@ export async function captureFlow<N extends Node, E extends Edge>(rf: ReactFlowI
   };
 }
 
-/** Keep Structure clear of the floating chrome, inspector and code drawer. */
+/** Keep the canvas clear of the floating chrome, inspector and code drawer. */
 export function fitOptions(opts: { duration: number }): FitViewOptions {
   const s = getState();
   const wide = window.innerWidth >= 900;
@@ -57,9 +57,11 @@ export function fitOptions(opts: { duration: number }): FitViewOptions {
   const app = document.querySelector<HTMLElement>('.app');
   const drawer = app ? parseFloat(getComputedStyle(app).getPropertyValue('--drawer-h')) || 0 : 0;
   const bar = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 52;
+  // A floating view heading sits below the bar on the left: keep what is fitted below it.
+  const heading = document.querySelector('.view-heading-float')?.getBoundingClientRect().bottom ?? 0;
   return {
     padding: {
-      top: `${bar + 32}px` as const,
+      top: `${Math.max(bar, heading - 8) + 32}px` as const,
       bottom: `${72 + drawer}px` as const,
       left: '56px',
       right: `${inspector ? 404 : 56}px` as const,
@@ -83,6 +85,8 @@ export function freeArea(wrapper: HTMLElement | null, withInspector: boolean, ma
   let right = box.width - 16;
   let bottom = box.height - 16 - drawer;
   const bar = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 52;
+  // A floating view heading sits below the bar on the left: keep what is fitted below it.
+  const heading = document.querySelector('.view-heading-float')?.getBoundingClientRect().bottom ?? 0;
   const top = bar + 20;
   if (withInspector) {
     const panel = document.querySelector<HTMLElement>('.inspector:not(.is-closing)');

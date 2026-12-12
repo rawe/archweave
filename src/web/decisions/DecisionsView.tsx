@@ -1,5 +1,5 @@
 /**
- * The Decisions perspective: what has been asked, assumed and decided about the architecture, in one calm reading
+ * The Decisions view: what has been asked, assumed and decided about the architecture, in one calm reading
  * column. Filters on top (status chips, then the element and the text), then the list grouped by the same words
  * as the chips: needs attention (open, assumed), decided, history.
  */
@@ -29,6 +29,7 @@ import {
   type FilteredDecisions,
 } from './filter.ts';
 import { STATUS_ICON, StatusIcon } from './glyph.tsx';
+import { ViewHeading } from '../chrome/ViewHeading.tsx';
 
 export function DecisionsView() {
   const model = useStore((s) => s.model);
@@ -79,9 +80,10 @@ export function DecisionsView() {
   return (
     <div className={cx('decisions-view', selected && 'has-inspector')}>
       <div className="decisions-scroll">
+        <ViewHeading view="decisions" className="column-heading" />
         <div className="decisions-column">
           {!model.decisions.length && !draft ? (
-            <div className="docs-empty decisions-empty">
+            <div className="view-empty decisions-empty">
               <p>
                 Decisions keep the questions that came up about the architecture and how they were settled, at the elements they concern, so
                 nobody has to ask twice. Open questions and assumptions stay visible until they are settled.

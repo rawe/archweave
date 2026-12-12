@@ -19,7 +19,7 @@ export interface SeedResult {
  *   yet; its kind and outline follow the element (see `seededLook`), without a position;
  * - an element seeded together with one of its ancestors goes inside it, and that ancestor becomes a `group`;
  *   an element whose ancestor is drawn already as a group goes into that group;
- * - a connector for each relation, lifted as the structure perspective lifts it: an end that has no shape is
+ * - a connector for each relation, lifted as the Architecture Map lifts it: an end that has no shape is
  *   drawn from its nearest ancestor that has one. Relations that lift to one shape, to a shape and its own
  *   group, or to a pair already connected in that direction are left out. Relations lifting to the same pair
  *   and direction share one connector, labelled when they all say the same thing; one relation keeps its own

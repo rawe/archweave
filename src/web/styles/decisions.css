@@ -1,4 +1,4 @@
-/* ─── Decisions perspective ─────────────────────────────────────────────── */
+/* ─── Decisions view ────────────────────────────────────────────────────── */
 
 .decisions-view {
   position: absolute;
@@ -549,7 +549,7 @@
   padding-left: 8px;
 }
 
-/* The decision mark of a structure node: a pill on its bottom edge, left, opposite "n inside". What still needs
+/* The decision mark of a map node: a pill on its bottom edge, left, opposite "n inside". What still needs
    a decision reads in full ink, what is decided quieter. */
 .node-decisions {
   position: absolute;

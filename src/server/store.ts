@@ -1,5 +1,5 @@
 import { repairDiagram } from '../shared/diagram/patch.ts';
-import { repairDocument } from '../shared/docs/pages.ts';
+import { repairDocument } from '../shared/documents/pages.ts';
 import { linkName } from '../shared/diagram/links.ts';
 import { type Actor, type ChangeResult, type ChangeSet, Diagram, Document, type JournalEntry, Layout, Model, type Snapshot } from '../shared/model.ts';
 import { applyChangeSet, type Collection, describeChanges, describeEdit, diffModels, onlyUpdated, parseChangeSet } from './changes.ts';

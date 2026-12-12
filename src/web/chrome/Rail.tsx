@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { PanelLeftClose, PanelLeft } from 'lucide-react';
+import type { ViewKey } from '../../shared/model.ts';
 import { useNarrow } from '../lib/useMedia.ts';
 import { IconButton } from './primitives.tsx';
+import { ViewHeading } from './ViewHeading.tsx';
 
-/** Shared list rail. On narrow screens the list floats over the workspace until a choice is made. */
+/** Shared list rail, headed by the view's name. On narrow screens the list floats over the workspace until a choice is made. */
 export function Rail({
+  view,
   open,
   onToggle,
   label,
@@ -14,6 +17,7 @@ export function Rail({
   children,
   footer,
 }: {
+  view: ViewKey;
   open: boolean;
   onToggle: () => void;
   label: string;
@@ -32,6 +36,7 @@ export function Rail({
     );
   return (
     <nav className="rail" aria-label={label}>
+      <ViewHeading view={view} className="rail-heading" />
       <div className="rail-top">
         <input
           className="rail-filter"

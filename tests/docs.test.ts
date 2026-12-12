@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { embedMarkdown, relationRows } from '../src/shared/docs/embedMarkdown.ts';
-import { embedViews, resolveView } from '../src/shared/docs/embeds.ts';
-import { pageMarkdown, resolveLinks } from '../src/shared/docs/pageExport.ts';
-import { describeRef, formatLink, formatRef, missingText, parseLink, parseRef } from '../src/shared/docs/refs.ts';
+import { embedMarkdown, relationRows } from '../src/shared/documents/embedMarkdown.ts';
+import { embedViews, resolveView } from '../src/shared/documents/embeds.ts';
+import { pageMarkdown, resolveLinks } from '../src/shared/documents/pageExport.ts';
+import { describeRef, formatLink, formatRef, missingText, parseLink, parseRef } from '../src/shared/documents/refs.ts';
 import { Model } from '../src/shared/model.ts';
 
 const model = Model.parse({

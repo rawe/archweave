@@ -1,5 +1,7 @@
 # Documents: three concepts
 
+> Historical notes from before the vocabulary in `AGENTS.md`: the "Docs perspective" here is the **Documents** view (key `docs`), "perspective" means view, and "structure elements" are elements on the **Architecture Map**.
+
 ArchWeave gets a fifth perspective, **Docs**: documents a developer writes like in Notion, that show the model's other content (diagrams, flows, data structures, structure elements) as live references, link text back to the model for traceability, link to each other, and export to Markdown, HTML and PDF. A connected agent must read, create and edit them as easily as the human.
 
 These notes describe three ways to build that. Each is a coherent whole (what a document *is* decides how it is stored, edited, embedded into, managed, changed by an agent and exported), and each has a prototype on its own branch.

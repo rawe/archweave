@@ -17,34 +17,34 @@ import { DecisionInspector } from '../decisions/DecisionInspector.tsx';
 
 export function Inspector() {
   const selection = useStore((s) => s.selection);
-  const perspective = useStore((s) => s.perspective);
+  const view = useStore((s) => s.view);
   const flowId = useStore((s) => s.flowId);
   const stepIndex = useStore((s) => s.stepIndex);
   const flow = useStore((s) => s.model.flows.find((f) => f.id === s.flowId));
-  const diagram = useStore((s) => (s.perspective === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
+  const diagram = useStore((s) => (s.view === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
   const shapeIds = useStore((s) => s.selectedShapeIds);
-  const requirement = useStore((s) => (s.perspective === 'requirements' ? s.model.requirements.find((r) => r.id === s.requirementId) : undefined));
-  const decision = useStore((s) => (s.perspective === 'decisions' ? s.model.decisions.find((d) => d.id === s.decisionId) : undefined));
+  const requirement = useStore((s) => (s.view === 'requirements' ? s.model.requirements.find((r) => r.id === s.requirementId) : undefined));
+  const decision = useStore((s) => (s.view === 'decisions' ? s.model.decisions.find((d) => d.id === s.decisionId) : undefined));
   const index = useIndex();
 
   let content: React.ReactNode = null;
   let key = '';
-  if (perspective === 'requirements') {
+  if (view === 'requirements') {
     if (requirement) {
       content = <RequirementInspector requirement={requirement} />;
       key = `requirement-${requirement.id}`;
     }
-  } else if (perspective === 'decisions') {
+  } else if (view === 'decisions') {
     if (decision) {
       content = <DecisionInspector decision={decision} index={index} />;
       key = `decision-${decision.id}`;
     }
-  } else if (perspective === 'diagrams') {
+  } else if (view === 'diagrams') {
     if (diagram && [...diagram.shapes, ...diagram.connectors].some((s) => shapeIds.includes(s.id))) {
       content = <DiagramInspector diagram={diagram} ids={shapeIds} />;
       key = `diagram-${diagram.id}-${shapeIds.length === 1 ? shapeIds[0] : 'many'}`;
     }
-  } else if (perspective === 'flows' && flow && stepIndex !== null && flow.steps[stepIndex]) {
+  } else if (view === 'flows' && flow && stepIndex !== null && flow.steps[stepIndex]) {
     content = <StepInspector flow={flow} stepIndex={stepIndex} index={index} />;
     key = `step-${flowId}-${stepIndex}`;
   } else if (selection.elementIds.length === 1) {

@@ -41,7 +41,7 @@ function Drawer({ height, setHeight }: { height: number; setHeight: (h: number) 
   const model = useStore((s) => s.model);
   const hostPath = useStore((s) => s.repo.hostPath);
   const selection = useStore((s) => s.selection);
-  const perspective = useStore((s) => s.perspective);
+  const view = useStore((s) => s.view);
   const stepIndex = useStore((s) => s.stepIndex);
   const flowId = useStore((s) => s.flowId);
   // The followed link, while it still needs attention.
@@ -108,7 +108,7 @@ function Drawer({ height, setHeight }: { height: number; setHeight: (h: number) 
 
   // Where "Link lines" would attach the range.
   const target = (() => {
-    if (perspective === 'flows' && flowId && stepIndex !== null) {
+    if (view === 'flows' && flowId && stepIndex !== null) {
       const flow = model.flows.find((f) => f.id === flowId);
       if (flow?.steps[stepIndex]) return { type: 'step' as const, name: `step ${stepIndex + 1}`, flow };
     }

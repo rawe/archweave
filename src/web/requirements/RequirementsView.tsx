@@ -13,6 +13,7 @@ import { exportRequirements } from './actions.ts';
 import { requirementList } from './filter.ts';
 import { RequirementStatusIcon } from './glyph.tsx';
 import { RequirementDraft } from './RequirementDraft.tsx';
+import { ViewHeading } from '../chrome/ViewHeading.tsx';
 
 export function RequirementsView() {
   const model = useStore((s) => s.model);
@@ -50,9 +51,10 @@ export function RequirementsView() {
   return (
     <div className={cx('decisions-view', selected && 'has-inspector')}>
       <div className="decisions-scroll">
+        <ViewHeading view="requirements" className="column-heading" />
         <div className="decisions-column">
           {!model.requirements.length && !draft ? (
-            <div className="docs-empty decisions-empty">
+            <div className="view-empty decisions-empty">
               <p>Requirements describe what must be true. Apply one to the whole project or to specific elements, then link the decisions that explain how to meet it.</p>
               {create}
             </div>

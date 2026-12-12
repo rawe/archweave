@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DocEmbed, type DocList, Document, Model } from '../src/shared/model.ts';
-import { listRows } from '../src/shared/docs/lists.ts';
-import { pageMarkdown } from '../src/shared/docs/pageExport.ts';
-import { blocksFromMarkdown, documentBody, documentMentions, embedLine, parseEmbedLine } from '../src/shared/docs/pages.ts';
+import { listRows } from '../src/shared/documents/lists.ts';
+import { pageMarkdown } from '../src/shared/documents/pageExport.ts';
+import { blocksFromMarkdown, documentBody, documentMentions, embedLine, parseEmbedLine } from '../src/shared/documents/pages.ts';
 import { canonicalDocument } from '../src/server/canonical.ts';
 import { documentDetail } from '../src/server/docViews.ts';
 

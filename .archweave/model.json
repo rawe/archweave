@@ -13,7 +13,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "AgentPresence",
-          "startLine": 676,
+          "startLine": 727,
           "digest": "ifHPZnDL7Mav"
         }
       ],
@@ -80,13 +80,13 @@
         {
           "path": "src/web/chrome/TopBar.tsx",
           "symbol": "TopBar",
-          "startLine": 31,
+          "startLine": 22,
           "digest": "YVJ_gtbFdwKI"
         },
         {
           "path": "src/web/chrome/ExportDialog.tsx",
           "symbol": "ExportDialog",
-          "startLine": 24,
+          "startLine": 26,
           "digest": "1JD9A_xDruyV"
         },
         {
@@ -98,7 +98,7 @@
         {
           "path": "src/web/chrome/Palette.tsx",
           "symbol": "Palette",
-          "startLine": 47,
+          "startLine": 52,
           "digest": "EH7Ce535dGvf"
         }
       ]
@@ -113,7 +113,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 338,
+          "startLine": 401,
           "note": "apply_changes registration and handler",
           "digest": "PxpdZXM7tjkJ"
         }
@@ -187,7 +187,7 @@
         {
           "path": "src/server/canonical.ts",
           "symbol": "canonicalLayout",
-          "startLine": 50,
+          "startLine": 52,
           "digest": "AMDMpyBnjM4M"
         }
       ]
@@ -203,19 +203,19 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "applyChangeSet",
-          "startLine": 75,
+          "startLine": 78,
           "digest": "AwaMT2XHGO_J"
         },
         {
           "path": "src/server/changes.ts",
           "symbol": "Draft",
-          "startLine": 91,
+          "startLine": 94,
           "digest": "wZxtEuJ3gt81"
         },
         {
           "path": "src/server/changes.ts",
           "symbol": "parseChangeSet",
-          "startLine": 63,
+          "startLine": 66,
           "digest": "oAUcWTc5OCB5"
         }
       ]
@@ -230,7 +230,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "ChangeResult",
-          "startLine": 613,
+          "startLine": 656,
           "digest": "1rnHiItVZXov"
         }
       ],
@@ -271,7 +271,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "ChangeSet",
-          "startLine": 566,
+          "startLine": 606,
           "digest": "JcIaEwQ2DYYM"
         }
       ],
@@ -343,7 +343,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 395,
+          "startLine": 463,
           "note": "check_code_links registration and handler",
           "digest": "rtp0pogyFGuq"
         }
@@ -390,26 +390,26 @@
       "kind": "component",
       "name": "Client state",
       "summary": "The browser's copy of the model plus view state, with optimistic edits reconciled against server snapshots.",
-      "description": "The displayed model is always *server snapshot + pending change sets applied locally*. `commit` applies a change set immediately, posts it, and marks it acknowledged with the returned revision; `receiveSnapshot` drops pending entries the server has caught up with. Agent journal entries mark touched ids as fresh/unseen and raise a toast with a *Show* action. Also holds perspective, scope, flow, selection, overlays and toasts.",
+      "description": "The displayed model is always *server snapshot + pending change sets applied locally*. `commit` applies a change set immediately, posts it, and marks it acknowledged with the returned revision; `receiveSnapshot` drops pending entries the server has caught up with. Agent journal entries mark touched ids as fresh/unseen and raise a toast with a *Show* action. Also holds the open view, scope, flow, selection, overlays and toasts.",
       "parentId": "web-ui",
       "technology": "Zustand 5",
       "codeRefs": [
         {
           "path": "src/web/state/store.ts",
           "symbol": "useStore",
-          "startLine": 171,
+          "startLine": 192,
           "digest": "5_bZUIV9K9a2"
         },
         {
           "path": "src/web/state/store.ts",
           "symbol": "commit",
-          "startLine": 278,
+          "startLine": 303,
           "digest": "-6v_dBjRDR1B"
         },
         {
           "path": "src/web/state/store.ts",
           "symbol": "receiveSnapshot",
-          "startLine": 241,
+          "startLine": 266,
           "digest": "14-9CklBWYld"
         }
       ]
@@ -618,7 +618,7 @@
         {
           "path": "src/server/guide.ts",
           "symbol": "GUIDE",
-          "startLine": 7,
+          "startLine": 12,
           "note": "Modeling guide every agent receives as MCP instructions",
           "digest": "pe8qtvInlkzn"
         }
@@ -635,7 +635,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 269,
+          "startLine": 270,
           "digest": "gMwFGMX_fa5O"
         }
       ]
@@ -643,31 +643,31 @@
     {
       "id": "data-perspective",
       "kind": "component",
-      "name": "Data perspective",
+      "name": "Data Structures view",
       "summary": "Catalog of all data structures grouped by owner, and a focus view of one structure with what it references and who uses it.",
       "parentId": "web-ui",
       "technology": "React Flow 12",
       "codeRefs": [
         {
-          "path": "src/web/data/DataView.tsx",
-          "symbol": "DataView",
+          "path": "src/web/dataStructures/DataStructuresView.tsx",
+          "symbol": "DataStructuresView",
           "startLine": 15,
-          "digest": "pZAztg3avdxF"
+          "digest": "ZOJaotEb5Isr"
         },
         {
-          "path": "src/web/data/DataCatalog.tsx",
-          "symbol": "DataCatalog",
-          "startLine": 15,
-          "digest": "gYQ4ZEznPQte"
+          "path": "src/web/dataStructures/DataStructureCatalog.tsx",
+          "symbol": "DataStructureCatalog",
+          "startLine": 14,
+          "digest": "XPuQm1ogPmLd"
         },
         {
-          "path": "src/web/data/DataFocus.tsx",
-          "symbol": "DataFocus",
+          "path": "src/web/dataStructures/DataStructureFocus.tsx",
+          "symbol": "DataStructureFocus",
           "startLine": 22,
-          "digest": "Qal14Zx3YkNV"
+          "digest": "-Cazak8DrpK3"
         },
         {
-          "path": "src/web/data/focusLayout.ts",
+          "path": "src/web/dataStructures/focusLayout.ts",
           "note": "Deterministic focus layout: referenced right, referencing left, users around"
         }
       ]
@@ -749,7 +749,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "DecisionPatch",
-          "startLine": 556,
+          "startLine": 585,
           "digest": "Ah1d7iTBUeSc"
         }
       ],
@@ -781,7 +781,7 @@
     {
       "id": "decisions-perspective",
       "kind": "component",
-      "name": "Decisions perspective",
+      "name": "Decisions view",
       "summary": "Lists the decisions with status and element filters and edits them in an inspector.",
       "description": "The second tab. Status chips in the same words as the rows (Open and Assumed framed as Needs attention, Decided, History), an element filter with \"This element | Including inside\", a text filter and a Markdown export of the list. The filters live in the address, so links from the node pill, the inspector, the palette, activity and documents land on the right list. The same folder holds the node pill counts and the element inspector's Decisions section.",
       "parentId": "web-ui",
@@ -790,13 +790,13 @@
         {
           "path": "src/web/decisions/DecisionsView.tsx",
           "symbol": "DecisionsView",
-          "startLine": 35,
+          "startLine": 34,
           "digest": "9gnqM9e0k9di"
         },
         {
           "path": "src/web/decisions/filter.ts",
           "symbol": "filterDecisions",
-          "startLine": 82,
+          "startLine": 75,
           "digest": "DIxbPwdByTys"
         }
       ]
@@ -914,19 +914,19 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "ElementPatch",
-          "startLine": 412,
+          "startLine": 441,
           "digest": "Uu9OcuzbA-0f"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "patchShape",
-          "startLine": 371,
+          "startLine": 400,
           "digest": "HDuWtQHdTfbY"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "RelationPatch",
-          "startLine": 424,
+          "startLine": 453,
           "digest": "7a6GGLu1ZKgy"
         }
       ],
@@ -988,7 +988,7 @@
       "id": "export-request",
       "kind": "data",
       "name": "Export request",
-      "summary": "What to export: format, optional scope, perspectives and whether to include code refs.",
+      "summary": "What to export: format, optional scope, views (by key) and whether to include code refs.",
       "description": "REST: `GET /api/export?format=markdown|mermaid|json&scope=&perspectives=structure,data,flows&code=true|false` returns a download with a filename. MCP `export` takes only `format` and `scope` and returns the text.",
       "parentId": "exporter",
       "codeRefs": [
@@ -997,7 +997,7 @@
           "startLine": 124,
           "endLine": 144,
           "note": "GET /api/export",
-          "digest": "xZM0deML25NB"
+          "digest": "Ow6qTfQYaiRt"
         }
       ],
       "format": "query string / MCP arguments",
@@ -1030,20 +1030,20 @@
       "kind": "component",
       "name": "Exporter",
       "summary": "Renders the model as a Markdown architecture document, Mermaid diagrams only, or explicit JSON.",
-      "description": "Markdown: overview, one Mermaid flowchart per scope (using the same structure projection as the canvas) with element entries, data structures with field tables and an ER-style diagram, flows as sequence diagrams. Can be limited to a scope subtree and to some perspectives, with or without code refs.",
+      "description": "Markdown: overview, one Mermaid flowchart per scope (using the same map projection as the Architecture Map) with element entries, data structures with field tables and an ER-style diagram, flows as sequence diagrams. Can be limited to a scope subtree and to some views, with or without code refs.",
       "parentId": "archweave-server",
       "technology": "Markdown, Mermaid",
       "codeRefs": [
         {
           "path": "src/server/export.ts",
           "symbol": "exportModel",
-          "startLine": 25,
+          "startLine": 28,
           "digest": "ToE8xiDjHLwT"
         },
         {
           "path": "src/server/export.ts",
           "symbol": "DocumentWriter",
-          "startLine": 50,
+          "startLine": 53,
           "digest": "7dmt57QFadqj"
         }
       ]
@@ -1103,12 +1103,12 @@
         {
           "path": "src/server/views.ts",
           "symbol": "findByCode",
-          "startLine": 453,
+          "startLine": 490,
           "digest": "djF_8eUIyAkU"
         },
         {
           "path": "src/server/mcp.ts",
-          "startLine": 286,
+          "startLine": 349,
           "note": "find_by_code registration",
           "digest": "bcbAYXr__jqI"
         }
@@ -1189,7 +1189,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FlowPatch",
-          "startLine": 430,
+          "startLine": 459,
           "digest": "gNClVRQ_kKIO"
         }
       ],
@@ -1280,7 +1280,7 @@
     {
       "id": "flows-perspective",
       "kind": "component",
-      "name": "Flows perspective",
+      "name": "Flows view",
       "summary": "Lists flows and draws the selected one as a sequence diagram whose steps can be stepped through and edited.",
       "parentId": "web-ui",
       "codeRefs": [
@@ -1293,8 +1293,8 @@
         {
           "path": "src/web/flows/SequenceDiagram.tsx",
           "symbol": "SequenceDiagram",
-          "startLine": 73,
-          "digest": "P7TnzIMjUxet"
+          "startLine": 74,
+          "digest": "caRBz9qb83zl"
         }
       ]
     },
@@ -1308,7 +1308,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FocusRequest",
-          "startLine": 683,
+          "startLine": 734,
           "digest": "cKOJ0ox4aUmy"
         }
       ],
@@ -1350,7 +1350,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 461,
+          "startLine": 529,
           "note": "focus_ui registration and handler",
           "digest": "oQ69S8pNibt8"
         }
@@ -1393,12 +1393,12 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "visibleIn",
-          "startLine": 615,
+          "startLine": 691,
           "digest": "bWoykl9flrlN"
         },
         {
           "path": "src/server/mcp.ts",
-          "startLine": 122,
+          "startLine": 148,
           "note": "get_context registration and handler",
           "digest": "Qgm7Wi0T3olV"
         }
@@ -1493,7 +1493,7 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "startLine": 181,
+          "startLine": 208,
           "note": "get_model registration",
           "digest": "48eQ629pozuy"
         }
@@ -1586,13 +1586,13 @@
         {
           "path": "src/web/inspector/Inspector.tsx",
           "symbol": "Inspector",
-          "startLine": 17,
+          "startLine": 18,
           "digest": "6DLBf_tzay6T"
         },
         {
           "path": "src/web/inspector/ElementInspector.tsx",
           "symbol": "ElementInspector",
-          "startLine": 26,
+          "startLine": 27,
           "digest": "Jj-o9GGFdCHC"
         },
         {
@@ -1604,7 +1604,7 @@
         {
           "path": "src/web/inspector/sections.tsx",
           "symbol": "Notes",
-          "startLine": 18,
+          "startLine": 19,
           "digest": "_WVIcEVjgmZD"
         }
       ]
@@ -1626,7 +1626,7 @@
         {
           "path": "src/server/store.ts",
           "symbol": "parseModel",
-          "startLine": 274,
+          "startLine": 275,
           "digest": "qgVBVCJYwpTz"
         }
       ]
@@ -1641,7 +1641,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "JournalEntry",
-          "startLine": 622,
+          "startLine": 665,
           "digest": "Bzh5TPuDgDlA"
         }
       ],
@@ -1689,13 +1689,13 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "JournalLine",
-          "startLine": 28,
+          "startLine": 29,
           "digest": "ML7AZiL5vV6A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "readJournal",
-          "startLine": 486,
+          "startLine": 487,
           "digest": "6q8BbmB9NE57"
         }
       ],
@@ -1720,8 +1720,8 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Layout",
-          "startLine": 361,
-          "endLine": 364,
+          "startLine": 390,
+          "endLine": 393,
           "digest": "r4MX1G-HYPt2"
         }
       ],
@@ -1752,7 +1752,7 @@
         {
           "path": "src/server/canonical.ts",
           "symbol": "canonicalLayout",
-          "startLine": 50,
+          "startLine": 52,
           "digest": "AMDMpyBnjM4M"
         },
         {
@@ -1783,19 +1783,19 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "handleMcpRequest",
-          "startLine": 56,
+          "startLine": 63,
           "digest": "7MdXoWCQ28zH"
         },
         {
           "path": "src/server/mcp.ts",
           "symbol": "createMcpServer",
-          "startLine": 104,
+          "startLine": 111,
           "digest": "iqXgpBwW9ATT"
         },
         {
           "path": "src/server/mcp.ts",
-          "startLine": 243,
-          "endLine": 243,
+          "startLine": 308,
+          "endLine": 308,
           "note": "list_decisions: the decisions about an element and inside it, by status and text",
           "digest": "KKYaMXf6Wa8R"
         }
@@ -1818,14 +1818,14 @@
       "id": "model",
       "kind": "data",
       "name": "Model",
-      "summary": "The whole architecture: one graph of elements and relations plus flows; perspectives are lenses onto it.",
+      "summary": "The whole architecture: one graph of elements and relations plus flows; the views are lenses onto it.",
       "description": "Independent of diagram rendering — positions live in Layout so model diffs stay semantic.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
           "path": "src/shared/model.ts",
           "symbol": "Model",
-          "startLine": 342,
+          "startLine": 370,
           "digest": "v4yDShwxdXM8"
         }
       ],
@@ -1957,19 +1957,19 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Model",
-          "startLine": 342,
+          "startLine": 370,
           "digest": "v4yDShwxdXM8"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "ChangeSet",
-          "startLine": 566,
+          "startLine": 606,
           "digest": "JcIaEwQ2DYYM"
         },
         {
           "path": "src/shared/model.ts",
           "symbol": "slugify",
-          "startLine": 747,
+          "startLine": 799,
           "digest": "Q02Oq3HI094t"
         }
       ]
@@ -2007,14 +2007,14 @@
       "id": "model-views",
       "kind": "module",
       "name": "Model views",
-      "summary": "Read-side projections the MCP tools return: outline, expanded element, search, find-by-code and the data perspective.",
-      "description": "`ModelView` indexes one model snapshot and builds the agent-facing shapes: compact elements, outlines with lifted relation threads, fully expanded elements/relations, data users and field refs, ranked search results and code-path lookups. `dataCatalog` and `dataFocus` describe the data perspective for `get_context` the way the browser draws it.",
+      "summary": "Read-side projections the MCP tools return: outline, expanded element, search, find-by-code and the Data Structures view.",
+      "description": "`ModelView` indexes one model snapshot and builds the agent-facing shapes: compact elements, outlines with lifted relation threads, fully expanded elements/relations, data users and field refs, ranked search results and code-path lookups. `dataCatalog` and `dataFocus` describe the Data Structures view for `get_context` the way the browser draws it.",
       "parentId": "mcp-endpoint",
       "codeRefs": [
         {
           "path": "src/server/views.ts",
           "symbol": "ModelView",
-          "startLine": 55,
+          "startLine": 60,
           "digest": "-MYHNBSK4O9E"
         },
         {
@@ -2053,7 +2053,7 @@
         {
           "path": "src/server/guide.ts",
           "symbol": "GUIDE",
-          "startLine": 7,
+          "startLine": 12,
           "digest": "pe8qtvInlkzn"
         }
       ]
@@ -2108,7 +2108,7 @@
         {
           "path": "src/web/state/apply.ts",
           "symbol": "applyLocal",
-          "startLine": 51,
+          "startLine": 52,
           "digest": "50BCosypWCMX"
         }
       ]
@@ -2125,19 +2125,19 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writePending",
-          "startLine": 358,
+          "startLine": 359,
           "digest": "qaX4URwP2l-A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "reloadIfChanged",
-          "startLine": 427,
+          "startLine": 428,
           "digest": "bqipVgubQNUy"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 269,
+          "startLine": 270,
           "digest": "gMwFGMX_fa5O"
         }
       ]
@@ -2444,7 +2444,7 @@
       "kind": "component",
       "name": "Server sync",
       "summary": "Everything the browser asks of the server: REST calls, the SSE subscription and reporting what the human sees.",
-      "description": "`api.ts` is the only module that talks HTTP. `bootstrap()` (called once from `main.tsx`) loads snapshot, session and journal, subscribes to `/api/events`, re-fetches stale links after changes (debounced 600 ms), PUTs the UI state 150 ms after it changes, and mirrors perspective/scope/flow in the URL hash so Back drills out.",
+      "description": "`api.ts` is the only module that talks HTTP. `bootstrap()` (called once from `main.tsx`) loads snapshot, session and journal, subscribes to `/api/events`, re-fetches stale links after changes (debounced 600 ms), PUTs the UI state 150 ms after it changes, and mirrors view/scope/flow in the URL hash so Back drills out.",
       "parentId": "web-ui",
       "technology": "fetch, EventSource",
       "codeRefs": [
@@ -2527,8 +2527,8 @@
       "id": "shared-contract",
       "kind": "module",
       "name": "Shared contract",
-      "summary": "The data contract and structure projection used by server, web UI and MCP tools alike.",
-      "description": "`src/shared/model.ts` is the single schema (Zod) for the model, change sets, journal entries and session state; `src/shared/projection.ts` computes what a structure canvas shows. Both sides import the same code, so validation and lifting of relations behave identically in browser and server.",
+      "summary": "The data contract and map projection used by server, web UI and MCP tools alike.",
+      "description": "`src/shared/model.ts` is the single schema (Zod) for the model, change sets, journal entries and session state; `src/shared/projection.ts` computes what the Architecture Map shows. Both sides import the same code, so validation and lifting of relations behave identically in browser and server.",
       "technology": "TypeScript, Zod 4",
       "codeRefs": [
         {
@@ -2547,7 +2547,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Snapshot",
-          "startLine": 725,
+          "startLine": 777,
           "digest": "EMfJlbtDbHZw"
         }
       ],
@@ -2580,7 +2580,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "StaleLink",
-          "startLine": 714,
+          "startLine": 766,
           "digest": "NSTVuPXab-Jy"
         }
       ],
@@ -2621,18 +2621,12 @@
     {
       "id": "structure-canvas",
       "kind": "component",
-      "name": "Structure canvas",
+      "name": "Architecture Map",
       "summary": "Draws one scope's children and outside neighbors as nodes with relation threads; drill in, select, connect, drag.",
-      "description": "Uses the shared structure projection, so relations between descendants are lifted to the visible nodes and merged into threads. Nodes without a stored position are placed around the stored ones with ELK's layered algorithm and committed as a layout-only change set; positions the human set meanwhile win. Stored positions are never replaced automatically; only Tidy re-lays a scope (`layoutAll`).",
+      "description": "Uses the shared map projection, so relations between descendants are lifted to the visible nodes and merged into threads. Nodes without a stored position are placed around the stored ones with ELK's layered algorithm and committed as a layout-only change set; positions the human set meanwhile win. Stored positions are never replaced automatically; only Tidy re-lays a scope (`layoutAll`).",
       "parentId": "web-ui",
       "technology": "React Flow 12, elkjs",
       "codeRefs": [
-        {
-          "path": "src/web/canvas/StructureCanvas.tsx",
-          "symbol": "StructureCanvas",
-          "startLine": 64,
-          "digest": "8jvOuG2w8yJ0"
-        },
         {
           "path": "src/web/canvas/useAutoPlace.ts",
           "symbol": "useAutoPlace",
@@ -2644,28 +2638,34 @@
           "symbol": "layoutAll",
           "startLine": 59,
           "digest": "JwKCUHwzdwcJ"
+        },
+        {
+          "path": "src/web/canvas/ArchitectureMap.tsx",
+          "symbol": "ArchitectureMap",
+          "startLine": 64,
+          "digest": "FEZTyriglewV"
         }
       ]
     },
     {
       "id": "structure-projection",
       "kind": "module",
-      "name": "Structure projection",
-      "summary": "Computes what a structure canvas shows for a scope: children, outside neighbors and relations lifted to them.",
+      "name": "Map projection",
+      "summary": "Computes what the Architecture Map shows for a scope: children, outside neighbors and relations lifted to them.",
       "description": "Shared so the canvas, `get_model`/`get_context` and the Mermaid export agree on what is visible and how relations merge into threads.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
           "path": "src/shared/projection.ts",
-          "symbol": "projectStructure",
-          "startLine": 71,
-          "digest": "o-alV8tYPFJo"
-        },
-        {
-          "path": "src/shared/projection.ts",
           "symbol": "descendantsOf",
           "startLine": 50,
           "digest": "hBXFeKp2VCNn"
+        },
+        {
+          "path": "src/shared/projection.ts",
+          "symbol": "projectMap",
+          "startLine": 71,
+          "digest": "p0PUbHi9r7Ae"
         }
       ]
     },
@@ -2673,14 +2673,14 @@
       "id": "ui-state",
       "kind": "data",
       "name": "UiState",
-      "summary": "What the human is looking at right now: perspective, scope, flow and selection.",
+      "summary": "What the human is looking at right now: the view (`perspective`), scope, flow and selection.",
       "description": "Pushed by the browser (`PUT /api/session/ui`, debounced 150 ms), held in memory by the Session and read by the agent through `get_context`.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
           "path": "src/shared/model.ts",
           "symbol": "UiState",
-          "startLine": 642,
+          "startLine": 691,
           "digest": "xHsDT-MVTSCw"
         }
       ],
@@ -2716,7 +2716,7 @@
       "id": "web-ui",
       "kind": "app",
       "name": "Web UI",
-      "summary": "Single-page app where the developer views and edits the model in three perspectives: structure, data and flows.",
+      "summary": "Single-page app where the developer views and edits the model in seven views: Architecture Map, Requirements, Decisions, Data Structures, Flows, Diagrams and Documents.",
       "description": "Built by Vite into `dist/web` and served by the server. Holds a local copy of the model (server snapshot + optimistic pending changes) in a Zustand store, kept live through the `/api/events` SSE stream. Reports the human's view and selection back to the server so the agent can read it.",
       "technology": "React 19, Zustand 5, React Flow 12, ELK, Vite",
       "codeRefs": [
@@ -2727,7 +2727,7 @@
         {
           "path": "src/web/App.tsx",
           "symbol": "App",
-          "startLine": 22,
+          "startLine": 25,
           "digest": "Bj0PAP6gJREd"
         },
         {
@@ -2754,8 +2754,8 @@
         {
           "path": "src/web/chrome/ExportDialog.tsx",
           "symbol": "exportUrl",
-          "startLine": 79,
-          "digest": "8QGCl7mSDnT4"
+          "startLine": 81,
+          "digest": "cO1B2hsD-gwM"
         }
       ]
     },
@@ -2775,7 +2775,7 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "integrityProblems",
-          "startLine": 159,
+          "startLine": 166,
           "digest": "dpBEB2Zwrh56"
         }
       ]
@@ -2803,7 +2803,7 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "sealed",
-          "startLine": 397,
+          "startLine": 407,
           "digest": "Rt_bZ62grvS6"
         }
       ]
@@ -2834,7 +2834,7 @@
         {
           "path": "src/web/state/store.ts",
           "symbol": "applyChanges",
-          "startLine": 282,
+          "startLine": 307,
           "digest": "AtersBpa9ffe"
         }
       ]
@@ -3000,8 +3000,8 @@
         {
           "path": "src/server/export.ts",
           "symbol": "flowchart",
-          "startLine": 230,
-          "digest": "cyh2Hjf6wAMC"
+          "startLine": 241,
+          "digest": "YHeC2ZlePbTi"
         }
       ]
     },
@@ -3088,7 +3088,7 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "repairCodeLinks",
-          "startLine": 424,
+          "startLine": 492,
           "digest": "ESF3bXJvnEKD"
         }
       ]
@@ -3115,7 +3115,7 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "apply",
-          "startLine": 386,
+          "startLine": 454,
           "digest": "EF9ohR_kdrBl"
         }
       ]
@@ -3155,13 +3155,13 @@
         {
           "path": "src/server/mcp.ts",
           "symbol": "touchAgent",
-          "startLine": 72,
+          "startLine": 79,
           "digest": "slBs_4rbGy0-"
         },
         {
           "path": "src/server/mcp.ts",
           "symbol": "publish",
-          "startLine": 508,
+          "startLine": 584,
           "digest": "QnX7ev4upoLi"
         }
       ]
@@ -3174,9 +3174,9 @@
       "codeRefs": [
         {
           "path": "src/server/mcp.ts",
-          "symbol": "projectStructure",
-          "startLine": 633,
-          "digest": "NUzjJMkZG5VY"
+          "symbol": "projectMap",
+          "startLine": 715,
+          "digest": "v9buodCwVf3k"
         }
       ]
     },
@@ -3287,7 +3287,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "replace",
-          "startLine": 452,
+          "startLine": 453,
           "digest": "U-3iNvKCYJcK"
         }
       ]
@@ -3308,7 +3308,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "load",
-          "startLine": 291,
+          "startLine": 292,
           "digest": "viZDPYbvU-p-"
         }
       ]
@@ -3323,7 +3323,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "attach",
-          "startLine": 307,
+          "startLine": 308,
           "digest": "VIg-U6PILZIv"
         }
       ]
@@ -3350,7 +3350,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writeFile",
-          "startLine": 397,
+          "startLine": 398,
           "digest": "o-3dX7h42Am2"
         }
       ]
@@ -3421,7 +3421,7 @@
           "symbol": "exportModel",
           "startLine": 124,
           "endLine": 144,
-          "digest": "xZM0deML25NB"
+          "digest": "Ow6qTfQYaiRt"
         }
       ]
     },
@@ -3608,12 +3608,12 @@
       "from": "server-sync",
       "to": "ui-state",
       "kind": "produces",
-      "label": "reports perspective, scope and selection",
+      "label": "reports view, scope and selection",
       "codeRefs": [
         {
           "path": "src/web/state/bootstrap.ts",
           "symbol": "uiStateOf",
-          "startLine": 204,
+          "startLine": 211,
           "digest": "-xvi_hULXzCg"
         }
       ]
@@ -3670,10 +3670,10 @@
       "label": "projects the open scope",
       "codeRefs": [
         {
-          "path": "src/web/canvas/StructureCanvas.tsx",
-          "symbol": "projectStructure",
-          "startLine": 83,
-          "digest": "pd5OIoUFLnq_"
+          "path": "src/web/canvas/ArchitectureMap.tsx",
+          "symbol": "projectMap",
+          "startLine": 84,
+          "digest": "0jRJmIT-QyoK"
         }
       ]
     }
@@ -3695,7 +3695,7 @@
             {
               "path": "src/server/mcp.ts",
               "symbol": "apply",
-              "startLine": 386,
+              "startLine": 454,
               "note": "apply_changes handler",
               "digest": "EF9ohR_kdrBl"
             }
@@ -3726,7 +3726,7 @@
             {
               "path": "src/server/changes.ts",
               "symbol": "run",
-              "startLine": 132,
+              "startLine": 137,
               "digest": "MxIIj4sYL4U7"
             }
           ]
@@ -3799,7 +3799,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "attach",
-              "startLine": 307,
+              "startLine": 308,
               "digest": "VIg-U6PILZIv"
             }
           ]
@@ -3821,13 +3821,13 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "receiveSnapshot",
-              "startLine": 241,
+              "startLine": 266,
               "digest": "14-9CklBWYld"
             },
             {
               "path": "src/web/state/store.ts",
               "symbol": "onAgentEntry",
-              "startLine": 340,
+              "startLine": 365,
               "digest": "JVWxKN3edT4o"
             }
           ]
@@ -3858,7 +3858,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "writePending",
-              "startLine": 358,
+              "startLine": 359,
               "digest": "qaX4URwP2l-A"
             }
           ]
@@ -3880,9 +3880,9 @@
           "codeRefs": [
             {
               "path": "src/server/mcp.ts",
-              "startLine": 480,
+              "startLine": 549,
               "note": "focus_ui handler: validates ids, publishes",
-              "digest": "8Yn9JlWTT12B"
+              "digest": "6KKGcgyaIgbf"
             }
           ]
         },
@@ -3910,7 +3910,7 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "handleFocusRequest",
-              "startLine": 639,
+              "startLine": 723,
               "digest": "i522OO9nSfUz"
             }
           ]
@@ -4020,7 +4020,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "scheduleReload",
-              "startLine": 411,
+              "startLine": 412,
               "digest": "9NY34aNzz4q8"
             }
           ]
@@ -4038,7 +4038,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "reloadIfChanged",
-              "startLine": 427,
+              "startLine": 428,
               "digest": "bqipVgubQNUy"
             }
           ]
@@ -4069,7 +4069,7 @@
             {
               "path": "src/server/store.ts",
               "symbol": "parseModel",
-              "startLine": 274,
+              "startLine": 275,
               "digest": "qgVBVCJYwpTz"
             }
           ]
@@ -4115,8 +4115,8 @@
             {
               "path": "src/web/state/bootstrap.ts",
               "symbol": "refreshStale",
-              "startLine": 112,
-              "endLine": 117,
+              "startLine": 115,
+              "endLine": 120,
               "digest": "ffQ9KT6fmNVa"
             }
           ]
@@ -4131,13 +4131,13 @@
         {
           "from": "developer",
           "to": "app-chrome",
-          "label": "opens Export; picks format, scope, perspectives, code refs",
+          "label": "opens Export; picks format, scope, views, code refs",
           "description": "PNG/SVG image export is handled in the browser instead: the active canvas is captured with html-to-image.",
           "codeRefs": [
             {
               "path": "src/web/chrome/ExportDialog.tsx",
               "symbol": "ExportDialog",
-              "startLine": 24,
+              "startLine": 26,
               "digest": "1JD9A_xDruyV"
             }
           ]
@@ -4177,7 +4177,7 @@
             {
               "path": "src/server/export.ts",
               "symbol": "exportModel",
-              "startLine": 25,
+              "startLine": 28,
               "digest": "ToE8xiDjHLwT"
             }
           ]
@@ -4190,8 +4190,8 @@
             {
               "path": "src/server/export.ts",
               "symbol": "flowchart",
-              "startLine": 230,
-              "digest": "cyh2Hjf6wAMC"
+              "startLine": 241,
+              "digest": "YHeC2ZlePbTi"
             }
           ]
         },
@@ -4205,7 +4205,7 @@
               "symbol": "exportModel",
               "startLine": 124,
               "endLine": 144,
-              "digest": "xZM0deML25NB"
+              "digest": "Ow6qTfQYaiRt"
             }
           ]
         }
@@ -4232,7 +4232,7 @@
             {
               "path": "src/web/inspector/ElementInspector.tsx",
               "symbol": "commit",
-              "startLine": 28,
+              "startLine": 29,
               "digest": "5SPnc0AMSGO-"
             }
           ]
@@ -4245,7 +4245,7 @@
             {
               "path": "src/web/state/apply.ts",
               "symbol": "applyLocal",
-              "startLine": 51,
+              "startLine": 52,
               "digest": "50BCosypWCMX"
             }
           ]
@@ -4258,7 +4258,7 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "commit",
-              "startLine": 278,
+              "startLine": 303,
               "digest": "-6v_dBjRDR1B"
             }
           ]
@@ -4311,7 +4311,7 @@
             {
               "path": "src/web/state/store.ts",
               "symbol": "prune",
-              "startLine": 232,
+              "startLine": 257,
               "digest": "QJNt6miLmaUV"
             }
           ]
@@ -4329,9 +4329,9 @@
           "label": "clicks an element",
           "codeRefs": [
             {
-              "path": "src/web/canvas/StructureCanvas.tsx",
+              "path": "src/web/canvas/ArchitectureMap.tsx",
               "symbol": "onSelectNodes",
-              "startLine": 253,
+              "startLine": 271,
               "digest": "7ri5bhIR5EUe"
             }
           ]
@@ -4399,7 +4399,7 @@
           "codeRefs": [
             {
               "path": "src/server/mcp.ts",
-              "startLine": 122,
+              "startLine": 148,
               "note": "get_context registration and handler",
               "digest": "Qgm7Wi0T3olV"
             }

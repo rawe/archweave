@@ -1,10 +1,10 @@
 /** Connects the store to the server and to the address bar. Called once from main. */
-import { type Perspective, PERSPECTIVES, type UiState } from '../../shared/model.ts';
+import { type ViewKey, VIEW_KEYS, type UiState } from '../../shared/model.ts';
 import { api, subscribe } from '../api.ts';
 import { decisionsHash, parseDecisionsAddress, recordHash, parseRecordAddress } from '../decisions/address.ts';
 import { refreshStale } from './codeLinks.ts';
 import { NavHistory, restorable, type NavSelection } from './navHistory.ts';
-import { dataFocusId, getState, handleFocusRequest, receiveSnapshot, setAgent, setState, useStore, type State } from './store.ts';
+import { focusedDataStructureId, getState, handleFocusRequest, receiveSnapshot, setAgent, setState, useStore, type State } from './store.ts';
 
 export function bootstrap(): () => void {
   const fromHash = parseHash(location.hash);
@@ -66,7 +66,7 @@ export function bootstrap(): () => void {
       if (!fromHash && session.ui) {
         const ui = session.ui;
         setState({
-          perspective: ui.perspective ?? 'structure',
+          view: ui.perspective ?? 'structure',
           scopeId: ui.scopeId,
           flowId: ui.flowId,
           diagramId: ui.diagramId,
@@ -210,23 +210,23 @@ export function bootstrap(): () => void {
 
 function uiStateOf(s: State): UiState {
   return {
-    perspective: s.perspective,
-    scopeId: s.perspective === 'structure' ? s.scopeId : undefined,
-    flowId: s.perspective === 'flows' ? s.flowId : undefined,
-    diagramId: s.perspective === 'diagrams' ? s.diagramId : undefined,
-    docId: s.perspective === 'docs' ? s.docId : undefined,
-    requirementId: s.perspective === 'requirements' ? s.requirementId : undefined,
-    requirementAbout: s.perspective === 'requirements' ? s.requirementAbout : undefined,
-    decisionId: s.perspective === 'decisions' ? s.decisionId : undefined,
-    decisionAbout: s.perspective === 'decisions' ? s.decisionAbout : undefined,
+    perspective: s.view,
+    scopeId: s.view === 'structure' ? s.scopeId : undefined,
+    flowId: s.view === 'flows' ? s.flowId : undefined,
+    diagramId: s.view === 'diagrams' ? s.diagramId : undefined,
+    docId: s.view === 'docs' ? s.docId : undefined,
+    requirementId: s.view === 'requirements' ? s.requirementId : undefined,
+    requirementAbout: s.view === 'requirements' ? s.requirementAbout : undefined,
+    decisionId: s.view === 'decisions' ? s.decisionId : undefined,
+    decisionAbout: s.view === 'decisions' ? s.decisionAbout : undefined,
     selectedElementIds: s.selection.elementIds,
     selectedRelationIds: s.selection.relationIds,
-    selectedShapeIds: s.perspective === 'diagrams' ? s.selectedShapeIds : [],
-    docSelection: s.perspective === 'docs' && s.docId ? s.docSelection : undefined,
+    selectedShapeIds: s.view === 'diagrams' ? s.selectedShapeIds : [],
+    docSelection: s.view === 'docs' && s.docId ? s.docSelection : undefined,
   };
 }
 
-/** `to` is `from`, an empty Flows, Diagrams or Docs view, with the item that view opens on its own. */
+/** `to` is `from`, an empty Flows, Diagrams or Documents view, with the item that view opens on its own. */
 function opensFirst(from: string, to: string): boolean {
   return /^#\/(flows|diagrams|docs)$/.test(from) && to.startsWith(`${from}/`);
 }
@@ -241,30 +241,32 @@ function navSelection(s: State): NavSelection {
   };
 }
 
-function hashOf(s: State): string {
-  if (s.perspective === 'structure') return s.scopeId ? `#/structure/${s.scopeId}` : '#/structure';
-  if (s.perspective === 'flows') return s.flowId ? `#/flows/${s.flowId}` : '#/flows';
-  if (s.perspective === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
+/** The address of the view the store shows. Uses the stable view keys, so addresses saved before stay valid. */
+export function hashOf(s: State): string {
+  if (s.view === 'structure') return s.scopeId ? `#/structure/${s.scopeId}` : '#/structure';
+  if (s.view === 'flows') return s.flowId ? `#/flows/${s.flowId}` : '#/flows';
+  if (s.view === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
   // A document id may be a path with slashes; encoded, it stays one segment of the address.
-  if (s.perspective === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
-  if (s.perspective === 'requirements') return recordHash('requirements', s.requirementId, s.requirementAbout, s.requirementOnly);
-  if (s.perspective === 'decisions') return decisionsHash(s);
+  if (s.view === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
+  if (s.view === 'requirements') return recordHash('requirements', s.requirementId, s.requirementAbout, s.requirementOnly);
+  if (s.view === 'decisions') return decisionsHash(s);
   // The focused structure is part of the address, so Back returns to the previous focus.
-  const focus = dataFocusId(s);
+  const focus = focusedDataStructureId(s);
   return focus ? `#/data/${focus}` : '#/data';
 }
 
-function parseHash(hash: string): Partial<State> | null {
+/** The view an address names, or null for an address that names none. */
+export function parseHash(hash: string): Partial<State> | null {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
-  const [perspective, id] = path.split('/') as [string, string | undefined];
-  if (!(PERSPECTIVES as readonly string[]).includes(perspective)) return null;
-  const p = perspective as Perspective;
+  const [view, id] = path.split('/') as [string, string | undefined];
+  if (!(VIEW_KEYS as readonly string[]).includes(view)) return null;
+  const p = view as ViewKey;
   if (p === 'requirements') {
     const record = parseRecordAddress(id, query);
-    return { perspective: p, requirementId: record.id, requirementAbout: record.about, requirementOnly: record.only, scopeId: undefined, flowId: undefined };
+    return { view: p, requirementId: record.id, requirementAbout: record.about, requirementOnly: record.only, scopeId: undefined, flowId: undefined };
   }
   return {
-    perspective: p,
+    view: p,
     scopeId: p === 'structure' && id ? decodeURIComponent(id) : undefined,
     flowId: p === 'flows' && id ? decodeURIComponent(id) : undefined,
     ...(p === 'diagrams' ? { diagramId: id ? decodeURIComponent(id) : undefined } : {}),

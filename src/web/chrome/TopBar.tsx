@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, Download, Moon, Search, Sun } from 'lucide-react';
-import { PERSPECTIVES, type Perspective } from '../../shared/model.ts';
+import { TERMS, VIEW_LIST } from '../../shared/labels.ts';
 import { ancestorsOf, indexById } from '../../shared/projection.ts';
 import { renameModel } from '../state/actions.ts';
-import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, selectDecision, selectRequirement, setOverlay, setPerspective, useStore } from '../state/store.ts';
+import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, selectDecision, selectRequirement, setOverlay, setView, useStore } from '../state/store.ts';
 import { cx } from '../lib/dom.ts';
 import { ALT, MOD } from '../lib/format.ts';
 import { toggleTheme, useTheme } from '../lib/theme.ts';
@@ -19,16 +19,6 @@ export function Mark() {
   );
 }
 
-const LABELS: Record<Perspective, string> = {
-  structure: 'Structure',
-  requirements: 'Requirements',
-  decisions: 'Decisions',
-  data: 'Data',
-  flows: 'Flows',
-  diagrams: 'Diagrams',
-  docs: 'Docs',
-};
-
 export function TopBar() {
   const theme = useTheme();
   const overlay = useStore((s) => s.overlay);
@@ -41,7 +31,7 @@ export function TopBar() {
           <Breadcrumb />
         </div>
         <div className="chrome chrome-center">
-          <PerspectiveSwitch />
+          <ViewTabs />
         </div>
         <div className="chrome chrome-right">
           <IconButton icon={Search} label="Search and commands" keys={`${MOD} K`} onClick={() => setOverlay('palette')} />
@@ -73,25 +63,26 @@ function BackForward() {
   );
 }
 
-function PerspectiveSwitch() {
-  const perspective = useStore((s) => s.perspective);
+/** The tabs: one per view, named from `VIEWS`, with what the view holds as the tooltip. */
+function ViewTabs() {
+  const view = useStore((s) => s.view);
   const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = tabs.current;
     if (bar && bar.scrollWidth > bar.clientWidth) bar.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-  }, [perspective]);
+  }, [view]);
   return (
-    <div ref={tabs} className="segmented" role="tablist" aria-label="Perspective">
-      {PERSPECTIVES.map((id, i) => (
-        <Tip key={id} label={`${LABELS[id]} perspective`} keys={String(i + 1)}>
+    <div ref={tabs} className="segmented" role="tablist" aria-label={TERMS.views}>
+      {VIEW_LIST.map(({ key, name, summary }, i) => (
+        <Tip key={key} label={summary} keys={String(i + 1)}>
           <button
             type="button"
             role="tab"
-            aria-selected={perspective === id}
-            className={cx('segment', perspective === id && 'is-active')}
-            onClick={() => setPerspective(id)}
+            aria-selected={view === key}
+            className={cx('segment', view === key && 'is-active')}
+            onClick={() => setView(key)}
           >
-            {LABELS[id]}
+            {name}
           </button>
         </Tip>
       ))}
@@ -101,20 +92,20 @@ function PerspectiveSwitch() {
 
 function Breadcrumb() {
   const model = useStore((s) => s.model);
-  const perspective = useStore((s) => s.perspective);
+  const view = useStore((s) => s.view);
   const scopeId = useStore((s) => s.scopeId);
   const flowId = useStore((s) => s.flowId);
   const diagramId = useStore((s) => s.diagramId);
-  const docTitle = useStore((s) => (s.perspective === 'docs' && s.docId ? (s.docTitle ?? s.docId) : undefined));
+  const docTitle = useStore((s) => (s.view === 'docs' && s.docId ? (s.docTitle ?? s.docId) : undefined));
   const repo = useStore((s) => s.repo);
   const [editing, setEditing] = useState(false);
   const byId = indexById(model.elements);
   const scope = scopeId ? byId.get(scopeId) : undefined;
-  const crumbs = perspective === 'structure' && scope ? [...ancestorsOf(scope.id, byId), scope] : [];
-  const flow = perspective === 'flows' ? model.flows.find((f) => f.id === flowId) : undefined;
-  const diagram = perspective === 'diagrams' ? model.diagrams.find((d) => d.id === diagramId) : undefined;
+  const crumbs = view === 'structure' && scope ? [...ancestorsOf(scope.id, byId), scope] : [];
+  const flow = view === 'flows' ? model.flows.find((f) => f.id === flowId) : undefined;
+  const diagram = view === 'diagrams' ? model.diagrams.find((d) => d.id === diagramId) : undefined;
   const rootName = model.name && model.name !== 'Architecture' ? model.name : repo.name || model.name;
-  const atRoot = perspective === 'structure' ? !scopeId : perspective === 'flows' ? !flow : perspective === 'diagrams' ? !diagram : perspective === 'docs' ? !docTitle : true;
+  const atRoot = view === 'structure' ? !scopeId : view === 'flows' ? !flow : view === 'diagrams' ? !diagram : view === 'docs' ? !docTitle : true;
 
   return (
     <nav className="breadcrumb" aria-label="Scope">
@@ -140,15 +131,15 @@ function Breadcrumb() {
           type="button"
           className={cx('crumb', 'crumb-root', atRoot && 'is-current')}
           onClick={() =>
-            perspective === 'flows'
+            view === 'flows'
               ? openFlow(undefined)
-              : perspective === 'diagrams'
+              : view === 'diagrams'
                 ? openDiagram(diagramId)
-                : perspective === 'docs'
+                : view === 'docs'
                   ? openDoc(undefined)
-                  : perspective === 'decisions'
+                  : view === 'decisions'
                     ? selectDecision(undefined)
-                    : perspective === 'requirements'
+                    : view === 'requirements'
                       ? selectRequirement(undefined)
                       : enterScope(undefined)
           }

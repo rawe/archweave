@@ -8,8 +8,8 @@
  */
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { pageMarkdown } from '../shared/docs/pageExport.ts';
-import { childPages } from '../shared/docs/pages.ts';
+import { pageMarkdown } from '../shared/documents/pageExport.ts';
+import { childPages } from '../shared/documents/pages.ts';
 import { oneLine } from '../shared/markdown.ts';
 import type { Document, Model } from '../shared/model.ts';
 import { renderDiagramSvg } from './render.ts';

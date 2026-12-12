@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { toPng, toSvg } from 'html-to-image';
 import { inlineSvgPaint } from '../lib/exportPaint.ts';
-import { slugify, type Perspective } from '../../shared/model.ts';
+import { slugify, type ViewKey } from '../../shared/model.ts';
+import { TERMS, VIEWS } from '../../shared/labels.ts';
 import { api } from '../api.ts';
 import { getCanvasTarget } from '../lib/canvasTarget.ts';
 import { cx } from '../lib/dom.ts';
@@ -19,19 +20,20 @@ const FORMATS: { id: Format; label: string; detail: string }[] = [
   { id: 'svg', label: 'SVG', detail: 'Vector image of the canvas' },
 ];
 
-const PERSPECTIVE_LABEL: Record<Perspective, string> = { structure: 'Structure', requirements: 'Requirements', decisions: 'Decisions', data: 'Data', flows: 'Flows', diagrams: 'Diagrams', docs: 'Docs' };
+/** The views the document export can hold, in tab order. */
+const EXPORT_VIEWS: ViewKey[] = ['structure', 'requirements', 'decisions', 'data', 'flows'];
 
 export function ExportDialog() {
   const scopeId = useStore((s) => s.scopeId);
-  const perspective = useStore((s) => s.perspective);
+  const view = useStore((s) => s.view);
   const scope = useStore((s) => s.model.elements.find((e) => e.id === s.scopeId));
-  const diagram = useStore((s) => (s.perspective === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
+  const diagram = useStore((s) => (s.view === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
   const revision = useStore((s) => s.revision);
   const [format, setFormat] = useState<Format>(diagram ? 'png' : 'markdown');
   // Exports mostly go into documents, so a diagram picture is light unless asked otherwise.
   const [picture, setPicture] = useState<ImageOptions>({ theme: 'light', background: 'canvas', scale: 2 });
   const [what, setWhat] = useState<'scope' | 'all'>(scopeId ? 'scope' : 'all');
-  const [perspectives, setPerspectives] = useState<Perspective[]>(['structure', 'requirements', 'decisions', 'data', 'flows']);
+  const [views, setViews] = useState<ViewKey[]>(EXPORT_VIEWS);
   const [code, setCode] = useState(true);
   const [busy, setBusy] = useState(false);
   const close = () => setOverlay(null);
@@ -65,7 +67,7 @@ export function ExportDialog() {
           filter: (node: HTMLElement) => !node.classList?.contains('react-flow__handle'),
         };
         const url = format === 'png' ? await toPng(captured.node, options) : await toSvg(captured.node, options);
-        download(url, `${baseName()}-${perspective}.${format}`);
+        download(url, `${baseName()}-${slugify(VIEWS[view].name)}.${format}`);
         close();
       } catch (e) {
         toast({ tone: 'error', text: `Image export failed: ${e instanceof Error ? e.message : String(e)}` });
@@ -76,7 +78,7 @@ export function ExportDialog() {
       }
       return;
     }
-    const url = api.exportUrl({ format, scope: what === 'scope' ? scopeId : undefined, perspectives, code });
+    const url = api.exportUrl({ format, scope: what === 'scope' ? scopeId : undefined, perspectives: views, code });
     download(url, '');
     close();
   };
@@ -90,8 +92,8 @@ export function ExportDialog() {
         <fieldset className="field-group">
           <legend>Format</legend>
           <div className="format-grid">
-            {/* Docs have no canvas to capture; a document exports from its own view. */}
-            {FORMATS.filter((f) => perspective !== 'docs' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
+            {/* Documents have no canvas to capture; a document exports from its own page menu. */}
+            {FORMATS.filter((f) => view !== 'docs' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
               <label key={f.id} className={cx('format', format === f.id && 'is-active')}>
                 <input type="radio" name="format" value={f.id} checked={format === f.id} onChange={() => setFormat(f.id)} />
                 <span className="format-label">{f.label}</span>
@@ -116,16 +118,16 @@ export function ExportDialog() {
               </div>
             </fieldset>
             <fieldset className="field-group">
-              <legend>Perspectives</legend>
+              <legend>{TERMS.views}</legend>
               <div className="radio-row">
-                {(['structure', 'requirements', 'decisions', 'data', 'flows'] as Perspective[]).map((p) => (
-                  <label key={p} className={cx('pill', perspectives.includes(p) && 'is-active')}>
+                {EXPORT_VIEWS.map((p) => (
+                  <label key={p} className={cx('pill', views.includes(p) && 'is-active')}>
                     <input
                       type="checkbox"
-                      checked={perspectives.includes(p)}
-                      onChange={(e) => setPerspectives((list) => (e.target.checked ? [...list, p] : list.filter((x) => x !== p)))}
+                      checked={views.includes(p)}
+                      onChange={(e) => setViews((list) => (e.target.checked ? [...list, p] : list.filter((x) => x !== p)))}
                     />
-                    {PERSPECTIVE_LABEL[p]}
+                    {VIEWS[p].name}
                   </label>
                 ))}
               </div>
@@ -137,7 +139,7 @@ export function ExportDialog() {
           </>
         )}
         {image && diagram && <DiagramImageOptions diagramId={diagram.id} format={format as 'png' | 'svg'} value={picture} onChange={setPicture} version={revision} />}
-        {image && !diagram && <p className="dialog-body muted">The {PERSPECTIVE_LABEL[perspective]} canvas as you see it now, framed to fit everything on it.</p>}
+        {image && !diagram && <p className="dialog-body muted">The {VIEWS[view].name} canvas as you see it now, framed to fit everything on it.</p>}
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={close}>
             Cancel
@@ -147,7 +149,7 @@ export function ExportDialog() {
               Copy image
             </button>
           )}
-          <button type="button" className="btn btn-primary" disabled={busy || (!image && !perspectives.length)} onClick={() => void run()}>
+          <button type="button" className="btn btn-primary" disabled={busy || (!image && !views.length)} onClick={() => void run()}>
             {busy ? 'Exporting…' : 'Export'}
           </button>
         </div>

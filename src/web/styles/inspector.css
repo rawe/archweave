@@ -1008,7 +1008,7 @@
 
 /* Leave the bottom controls accessible alongside the sheet. */
 @media (max-width: 899px) {
-  .perspective-diagrams .inspector {
+  .view-diagrams .inspector {
     bottom: calc(var(--drawer-h) + var(--gutter) + 100px);
     max-height: min(46vh, calc(100% - var(--top-h) - var(--drawer-h) - 116px));
   }

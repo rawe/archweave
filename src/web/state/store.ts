@@ -8,7 +8,7 @@ import {
   type JournalEntry,
   type Layout,
   type Model,
-  type Perspective,
+  type ViewKey,
   type RequirementStatus,
   type Snapshot,
   type StaleLink,
@@ -52,7 +52,7 @@ export type Overlay = 'palette' | 'export' | 'help' | 'activity' | null;
 export interface Selection {
   elementIds: string[];
   relationIds: string[];
-  /** Structure perspective: the projected thread key ("a->b") the relations came from. */
+  /** Architecture Map: the projected thread key ("a->b") the relations came from. */
   edgeKey?: string;
 }
 
@@ -81,7 +81,7 @@ export function toggleRequirementMarks() {
   }
 }
 
-/** Hides summaries on structure nodes, remembered per browser. Positions are laid out for full nodes, so toggling never makes nodes overlap. */
+/** Hides summaries on map nodes, remembered per browser. Positions are laid out for full nodes, so toggling never makes nodes overlap. */
 export function toggleNamesOnly() {
   const namesOnly = !useStore.getState().namesOnly;
   useStore.setState({ namesOnly });
@@ -92,7 +92,7 @@ export function toggleNamesOnly() {
   }
 }
 
-/** Shows the decision mark on structure nodes (on unless turned off), remembered per browser. */
+/** Shows the decision mark on map nodes (on unless turned off), remembered per browser. */
 export function toggleDecisionMarks() {
   const decisionMarks = !useStore.getState().decisionMarks;
   useStore.setState({ decisionMarks });
@@ -126,32 +126,32 @@ export interface State {
   repo: { name: string; hostPath?: string };
   stale: StaleLink[];
 
-  perspective: Perspective;
+  view: ViewKey;
   scopeId?: string;
   flowId?: string;
   stepIndex: number | null;
   selection: Selection;
-  /** The diagram open in the Diagrams perspective. */
+  /** The diagram open in the Diagrams view. */
   diagramId?: string;
-  /** Diagrams perspective: selected shapes and connectors of the open diagram (one id namespace). */
+  /** Diagrams view: selected shapes and connectors of the open diagram (one id namespace). */
   selectedShapeIds: string[];
-  /** The document open in the Docs perspective. Its meaning belongs to the document concept: an id or a file path. */
+  /** The document open in the Documents view. Its meaning belongs to the document concept: an id or a file path. */
   docId?: string;
-  /** The open document's name for the breadcrumb, set by the docs view, which is the only one that knows it. */
+  /** The open document's name for the breadcrumb, set by the Documents view, which is the only one that knows it. */
   docTitle?: string;
   /** The selection in the open document (or the block with the caret), reported to the agent. */
   docSelection?: UiState['docSelection'];
   /** A block of the open document to scroll to once (a followed link, the agent's focus_ui); bumped with `revealToken`. */
   docBlockId?: string;
-  /** Decisions perspective: the selected decision. */
+  /** Decisions view: the selected decision. */
   decisionId?: string;
-  /** Decisions perspective: the element filter; the list shows decisions about it and everything inside it. */
+  /** Decisions view: the element filter; the list shows decisions about it and everything inside it. */
   decisionAbout?: string;
-  /** Decisions perspective: with `decisionAbout`, only the decisions about the element itself, not inside it. */
+  /** Decisions view: with `decisionAbout`, only the decisions about the element itself, not inside it. */
   decisionOnly: boolean;
-  /** Decisions perspective: the status chips that are on. */
+  /** Decisions view: the status chips that are on. */
   decisionStatuses: readonly StatusChip[];
-  /** Decisions perspective: the text filter. */
+  /** Decisions view: the text filter. */
   decisionQuery: string;
   requirementId?: string;
   requirementAbout?: string;
@@ -183,9 +183,9 @@ export interface State {
   dataRailOpen: boolean;
   /** The data rail's filter; it also narrows the catalog. */
   dataFilter: string;
-  /** View option: structure nodes show names without summaries. */
+  /** View option: map nodes show names without summaries. */
   namesOnly: boolean;
-  /** View option: structure nodes mark the decisions about them and inside them. */
+  /** View option: map nodes mark the decisions about them and inside them. */
   decisionMarks: boolean;
 }
 
@@ -202,7 +202,7 @@ export const useStore = create<State>(() => ({
   agentEverSeen: false,
   repo: { name: '' },
   stale: [],
-  perspective: 'structure',
+  view: 'structure',
   stepIndex: null,
   selection: EMPTY_SELECTION,
   selectedShapeIds: [],
@@ -377,15 +377,15 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
     nextUnseen[id] = true;
   }
   for (const id of redrawn) nextFresh[id] = now;
-  for (const id of diagrams) if (get().perspective !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
-  for (const id of documents) if (get().perspective !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
+  for (const id of diagrams) if (get().view !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
+  for (const id of documents) if (get().view !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
   for (const id of requirements) {
     nextFresh[`requirement:${id}`] = now;
-    if (get().perspective !== 'requirements' || get().requirementId !== id) nextUnseen[`requirement:${id}`] = true;
+    if (get().view !== 'requirements' || get().requirementId !== id) nextUnseen[`requirement:${id}`] = true;
   }
   for (const id of decisions) {
     nextFresh[`decision:${id}`] = now;
-    if (get().perspective !== 'decisions' || get().decisionId !== id) nextUnseen[`decision:${id}`] = true;
+    if (get().view !== 'decisions' || get().decisionId !== id) nextUnseen[`decision:${id}`] = true;
   }
   const nextLeaving = { ...leaving };
   for (const id of [...entry.removed.elements, ...entry.removed.relations]) nextLeaving[id] = now;
@@ -461,9 +461,9 @@ export function select(selection: Partial<Selection>, opts: { reveal?: boolean }
 }
 
 export function clearSelection() {
-  const { perspective, selection, stepIndex, selectedShapeIds } = get();
-  if (perspective === 'requirements') return selectRequirement(undefined);
-  if (perspective === 'decisions') return selectDecision(undefined);
+  const { view, selection, stepIndex, selectedShapeIds } = get();
+  if (view === 'requirements') return selectRequirement(undefined);
+  if (view === 'decisions') return selectDecision(undefined);
   if (selection.elementIds.length || selection.relationIds.length || stepIndex !== null || selectedShapeIds.length)
     set({ selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [] });
 }
@@ -473,10 +473,10 @@ export function selectShapes(ids: string[], opts: { reveal?: boolean } = {}) {
   set((s) => ({ selectedShapeIds: ids, revealToken: opts.reveal ? s.revealToken + 1 : s.revealToken }));
 }
 
-/** Opens a diagram in the Diagrams perspective, optionally with shapes selected and brought into view. */
+/** Opens a diagram in the Diagrams view, optionally with shapes selected and brought into view. */
 export function openDiagram(diagramId: string | undefined, selectIds: string[] = []) {
   set((s) => ({
-    perspective: 'diagrams',
+    view: 'diagrams',
     diagramId,
     selectedShapeIds: selectIds,
     selection: EMPTY_SELECTION,
@@ -487,23 +487,23 @@ export function openDiagram(diagramId: string | undefined, selectIds: string[] =
   if (diagramId) markSeen([`diagram:${diagramId}`]);
 }
 
-export function setPerspective(perspective: Perspective) {
+export function setView(view: ViewKey) {
   const s = get();
-  if (s.perspective === perspective) return;
+  if (s.view === view) return;
   const keep = s.selection.elementIds.filter((id) => {
     const el = s.model.elements.find((e) => e.id === id);
     if (!el) return false;
-    return perspective === 'data' ? el.kind === 'data' : perspective === 'structure' ? el.kind !== 'data' : false;
+    return view === 'data' ? el.kind === 'data' : view === 'structure' ? el.kind !== 'data' : false;
   });
-  set({ perspective, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
-  if (perspective === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
-  if (perspective === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
-  if (perspective === 'requirements' && s.requirementId) markSeen([`requirement:${s.requirementId}`]);
-  if (perspective === 'decisions' && s.decisionId) markSeen([`decision:${s.decisionId}`]);
+  set({ view, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
+  if (view === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
+  if (view === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
+  if (view === 'requirements' && s.requirementId) markSeen([`requirement:${s.requirementId}`]);
+  if (view === 'decisions' && s.decisionId) markSeen([`decision:${s.decisionId}`]);
 }
 
 /**
- * Opens the Decisions perspective with a decision selected, widening the filters just enough that its row is
+ * Opens the Decisions view with a decision selected, widening the filters just enough that its row is
  * listed. A deliberate jump with its own Back entry.
  */
 export function openDecision(decisionId: string) {
@@ -512,7 +512,7 @@ export function openDecision(decisionId: string) {
   if (!decision) return;
   const filter = revealIn(decisionFilterOf(s), decision, s.model);
   set((x) => ({
-    perspective: 'decisions',
+    view: 'decisions',
     decisionId,
     ...decisionFilterState(filter),
     selection: EMPTY_SELECTION,
@@ -524,23 +524,23 @@ export function openDecision(decisionId: string) {
   markSeen([`decision:${decisionId}`]);
 }
 
-/** The filters of the Decisions perspective. */
+/** The filters of the Decisions view. */
 export function decisionFilterOf(s: Pick<State, 'decisionStatuses' | 'decisionAbout' | 'decisionOnly' | 'decisionQuery'>): DecisionFilter {
   return { statuses: s.decisionStatuses, about: s.decisionAbout, only: s.decisionOnly, query: s.decisionQuery };
 }
 
-/** The store fields that hold a filter of the Decisions perspective. */
+/** The store fields that hold a filter of the Decisions view. */
 export function decisionFilterState(filter: DecisionFilter): Pick<State, 'decisionStatuses' | 'decisionAbout' | 'decisionOnly' | 'decisionQuery'> {
   return { decisionStatuses: filter.statuses, decisionAbout: filter.about, decisionOnly: !!filter.about && !!filter.only, decisionQuery: filter.query };
 }
 
 /**
- * Opens the Decisions perspective listing what still applies about an element and everything inside it: the set
+ * Opens the Decisions view listing what still applies about an element and everything inside it: the set
  * the element's decision mark counts.
  */
 export function openDecisionsAbout(elementId: string | undefined) {
   set((s) => ({
-    perspective: 'decisions',
+    view: 'decisions',
     decisionId: undefined,
     ...decisionFilterState({ statuses: DEFAULT_STATUS_CHIPS, about: elementId, query: '' }),
     selection: EMPTY_SELECTION,
@@ -573,7 +573,7 @@ export function openRequirement(requirementId: string) {
   const requirement = get().model.requirements.find((r) => r.id === requirementId);
   if (!requirement) return;
   set((s) => ({
-    perspective: 'requirements',
+    view: 'requirements',
     requirementId,
     ...requirementRevealState(s, requirement),
     selection: EMPTY_SELECTION,
@@ -592,7 +592,7 @@ export function selectRequirement(requirementId: string | undefined) {
 
 export function openRequirementsAbout(requirementAbout?: string) {
   set((s) => ({
-    perspective: 'requirements',
+    view: 'requirements',
     requirementId: undefined,
     requirementAbout,
     requirementOnly: false,
@@ -605,10 +605,10 @@ export function openRequirementsAbout(requirementAbout?: string) {
   }));
 }
 
-/** Opens a document in the Docs perspective, or the Docs perspective without one. */
+/** Opens a document in the Documents view, or the Documents view without one. */
 export function openDoc(docId: string | undefined, blockId?: string) {
   set((s) => ({
-    perspective: 'docs',
+    view: 'docs',
     docId,
     docBlockId: blockId,
     docSelection: s.docId === docId ? s.docSelection : undefined,
@@ -622,7 +622,7 @@ export function openDoc(docId: string | undefined, blockId?: string) {
 
 export function enterScope(scopeId: string | undefined, selectAfter?: string[]) {
   set((s) => ({
-    perspective: 'structure',
+    view: 'structure',
     scopeId,
     selection: { elementIds: selectAfter ?? [], relationIds: [] },
     stepIndex: null,
@@ -638,20 +638,20 @@ export function scopeOut() {
 }
 
 export function openFlow(flowId: string | undefined, stepIndex: number | null = null) {
-  set({ perspective: 'flows', flowId, stepIndex, selection: EMPTY_SELECTION });
+  set({ view: 'flows', flowId, stepIndex, selection: EMPTY_SELECTION });
 }
 
-/** Shows an element where it lives: Structure at its parent's scope, or Data for structures. */
+/** Shows an element where it lives: the Architecture Map at its parent's scope, or Data Structures for data structures. */
 export function navigateToElement(id: string, extra: string[] = []) {
   const { model } = get();
   const el = model.elements.find((e) => e.id === id);
   if (!el) return;
   if (el.kind === 'data') {
-    set((s) => ({ perspective: 'data', selection: { elementIds: [id, ...extra], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
+    set((s) => ({ view: 'data', selection: { elementIds: [id, ...extra], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
   } else {
     const parent = el.parentId && model.elements.some((e) => e.id === el.parentId) ? el.parentId : undefined;
     set((s) => ({
-      perspective: 'structure',
+      view: 'structure',
       scopeId: parent,
       selection: { elementIds: [id, ...extra], relationIds: [] },
       revealToken: s.revealToken + 1,
@@ -669,15 +669,15 @@ export function navigateToRelation(id: string) {
   const from = model.elements.find((e) => e.id === rel.from);
   const to = model.elements.find((e) => e.id === rel.to);
   if (from?.kind === 'data' && to?.kind === 'data') {
-    // The data perspective shows a relation between structures by focusing its source.
-    set((s) => ({ perspective: 'data', selection: { elementIds: [rel.from], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
+    // The Data Structures view shows a relation between structures by focusing its source.
+    set((s) => ({ view: 'data', selection: { elementIds: [rel.from], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
     markSeen([id]);
     return;
   }
   // Show it at the scope of the source's parent; the projection lifts it if needed.
   const anchor = from?.kind === 'data' ? to : from;
   set((s) => ({
-    perspective: 'structure',
+    view: 'structure',
     scopeId: anchor?.parentId,
     selection: { elementIds: [], relationIds: [id] },
     revealToken: s.revealToken + 1,
@@ -729,7 +729,7 @@ export function handleFocusRequest(req: FocusRequest) {
     const shapeIds = (req.shapeIds ?? []).filter((id) => known.has(id));
     // Always a reveal: the canvas fits the highlighted shapes, or the whole diagram. One deliberate jump, one Back entry.
     set((s) => ({
-      perspective: 'diagrams',
+      view: 'diagrams',
       diagramId: diagram.id,
       selectedShapeIds: shapeIds,
       selection: EMPTY_SELECTION,
@@ -769,10 +769,10 @@ export function handleFocusRequest(req: FocusRequest) {
     openFlow(req.flowId ?? get().flowId);
     set((s) => ({ navToken: s.navToken + 1 }));
   } else if (req.perspective || req.scopeId !== undefined) {
-    const perspective = req.perspective ?? 'structure';
+    const view = req.perspective ?? 'structure';
     set((s) => ({
-      perspective,
-      scopeId: perspective === 'structure' ? (req.scopeId ?? undefined) : s.scopeId,
+      view,
+      scopeId: view === 'structure' ? (req.scopeId ?? undefined) : s.scopeId,
       selection: { elementIds: ids, relationIds: [] },
       revealToken: s.revealToken + 1,
       navToken: s.navToken + 1,
@@ -819,8 +819,8 @@ function sanitizeView(before: Model) {
   if (Object.keys(patch).length) set(patch);
 }
 
-/** The structure the data perspective is focused on: the first selected data element, if any. */
-export function dataFocusId(s: Pick<State, 'selection' | 'model'>): string | undefined {
+/** The structure the Data Structures view is focused on: the first selected data element, if any. */
+export function focusedDataStructureId(s: Pick<State, 'selection' | 'model'>): string | undefined {
   return s.selection.elementIds.find((id) => s.model.elements.some((e) => e.id === id && e.kind === 'data'));
 }
 

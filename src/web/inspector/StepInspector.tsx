@@ -58,7 +58,7 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
         <MarkdownField value={step.description ?? ''} onCommit={(description) => update({ description })} placeholder="Add a description" label="Step description" />
       </div>
       <Section
-        label="Data"
+        label="Data structures"
         action={
           index.data.length > 0 ? (
             <button ref={dataRef} type="button" className="section-action" onClick={() => setPicking('data')}>
@@ -123,7 +123,7 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
       {picking === 'data' && (
         <Picker
           anchor={dataRef}
-          placeholder="Structure carried"
+          placeholder="Data structure carried"
           items={index.data.filter((d) => !step.dataIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
           onClose={() => setPicking(null)}
           onPick={(item) => update({ dataIds: [...step.dataIds, item.id] })}

@@ -3,12 +3,12 @@ import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { CellSelection } from '@tiptap/pm/tables';
 import { MarkdownManager } from '@tiptap/markdown';
 import { describe, expect, it } from 'vitest';
-import { blockToNodes, loadedForm, nodeToBlock, type Block } from '../../src/web/docs/editor/blocks.ts';
-import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
-import { inHeaderRow } from '../../src/web/docs/editor/menus.tsx';
-import { filterSlash } from '../../src/web/docs/editor/slash.ts';
-import { selectionReport } from '../../src/web/docs/editor/selection.ts';
-import { diffBlocks, planMerge } from '../../src/web/docs/editor/syncPlan.ts';
+import { blockToNodes, loadedForm, nodeToBlock, type Block } from '../../src/web/documents/editor/blocks.ts';
+import { schemaExtensions } from '../../src/web/documents/editor/extensions.ts';
+import { inHeaderRow } from '../../src/web/documents/editor/menus.tsx';
+import { filterSlash } from '../../src/web/documents/editor/slash.ts';
+import { selectionReport } from '../../src/web/documents/editor/selection.ts';
+import { diffBlocks, planMerge } from '../../src/web/documents/editor/syncPlan.ts';
 
 const extensions = schemaExtensions({});
 const schema = getSchema(extensions);

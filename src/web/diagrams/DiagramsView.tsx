@@ -13,7 +13,7 @@ import { DiagramCanvas } from './DiagramCanvas.tsx';
 import { setEditor, useEditor } from './editor.ts';
 import { SeedPicker } from './SeedPicker.tsx';
 
-/** The Diagrams perspective: a list of drawings on the left, the open one on the canvas. */
+/** The Diagrams view: a list of drawings on the left, the open one on the canvas. */
 export function DiagramsView() {
   const diagrams = useStore((s) => s.model.diagrams);
   const diagramId = useStore((s) => s.diagramId);
@@ -114,6 +114,7 @@ function DiagramRail() {
   };
   return (
     <Rail
+      view="diagrams"
       open={open}
       onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
       label="Diagrams"

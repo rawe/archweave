@@ -107,6 +107,7 @@ function FlowRail() {
   };
   return (
     <Rail
+      view="flows"
       open={open}
       onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
       label="Flows"

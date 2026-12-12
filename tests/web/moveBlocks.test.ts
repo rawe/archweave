@@ -2,10 +2,10 @@ import { Editor } from '@tiptap/core';
 import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { describe, expect, it, vi } from 'vitest';
-import { editorBlocks } from '../../src/web/docs/editor/blocks.ts';
-import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
-import { blockStart, dragBlock, moveBlock, moveBlockBy, MoveBlocks } from '../../src/web/docs/editor/moveBlocks.ts';
-import { diffBlocks } from '../../src/web/docs/editor/syncPlan.ts';
+import { editorBlocks } from '../../src/web/documents/editor/blocks.ts';
+import { schemaExtensions } from '../../src/web/documents/editor/extensions.ts';
+import { blockStart, dragBlock, moveBlock, moveBlockBy, MoveBlocks } from '../../src/web/documents/editor/moveBlocks.ts';
+import { diffBlocks } from '../../src/web/documents/editor/syncPlan.ts';
 
 const para = (id: string, text?: string) => ({ type: 'paragraph', attrs: { id }, content: text ? [{ type: 'text', text }] : [] });
 const embed = (id: string) => ({ type: 'embed', attrs: { id, item: { type: 'flow', id: 'checkout' } } });

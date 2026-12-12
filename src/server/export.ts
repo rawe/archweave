@@ -1,8 +1,9 @@
 import { decisionsMarkdown } from '../shared/decisions.ts';
 import { cell, codeFence, fieldTable, mermaidFence as fence, mermaidText as text, oneLine, sequenceDiagram } from '../shared/markdown.ts';
-import { type CodeRef, type Element, type Layout, type Model, type Perspective, PERSPECTIVES, slugify } from '../shared/model.ts';
-import { descendantsOf, indexById, projectStructure } from '../shared/projection.ts';
+import { type CodeRef, type Element, type Layout, type Model, type ViewKey, VIEW_KEYS, slugify } from '../shared/model.ts';
+import { descendantsOf, indexById, projectMap } from '../shared/projection.ts';
 import { requirementsMarkdown } from '../shared/requirements.ts';
+import { VIEWS } from '../shared/labels.ts';
 import { canonicalLayout, explicitModel, formatJson } from './canonical.ts';
 
 export const EXPORT_FORMATS = ['markdown', 'mermaid', 'json'] as const;
@@ -11,7 +12,8 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export interface ExportOptions {
   format: ExportFormat;
   scopeId?: string;
-  perspectives?: Perspective[];
+  /** The views to include, by stable key (the `perspectives` query parameter). All when empty. */
+  perspectives?: ViewKey[];
   code?: boolean;
 }
 
@@ -32,7 +34,7 @@ export function exportModel(model: Model, layout: Layout, options: ExportOptions
     return { content: formatJson({ model: explicitModel(model), layout: canonicalLayout(layout) }), filename: `${base}.archweave.json`, contentType: 'application/json' };
   }
   const doc = new DocumentWriter(model, scope, {
-    perspectives: new Set(options.perspectives?.length ? options.perspectives : PERSPECTIVES),
+    perspectives: new Set(options.perspectives?.length ? options.perspectives : VIEW_KEYS),
     code: options.code ?? true,
     diagramsOnly: options.format === 'mermaid',
   });
@@ -43,7 +45,7 @@ export function exportModel(model: Model, layout: Layout, options: ExportOptions
 }
 
 interface WriterOptions {
-  perspectives: Set<Perspective>;
+  perspectives: Set<ViewKey>;
   code: boolean;
   diagramsOnly: boolean;
 }
@@ -70,8 +72,8 @@ class DocumentWriter {
       const description = scope ? [scope.summary, scope.description] : [model.description];
       for (const text of description) if (text.trim()) this.line(text.trim());
     }
-    if (options.perspectives.has('structure')) this.structure();
-    if (options.perspectives.has('data')) this.data();
+    if (options.perspectives.has('structure')) this.architectureMap();
+    if (options.perspectives.has('data')) this.dataStructures();
     if (options.perspectives.has('flows')) this.flows();
     if (options.perspectives.has('diagrams') && !scope && !options.diagramsOnly) this.diagrams();
     if (options.perspectives.has('requirements') && !options.diagramsOnly) this.requirements();
@@ -83,12 +85,12 @@ class DocumentWriter {
     this.out.push(text);
   }
 
-  private structure(): void {
-    const scopes = this.structureScopes();
+  private architectureMap(): void {
+    const scopes = this.mapScopes();
     if (!scopes.length) return;
-    this.line('## Structure');
+    this.line(`## ${VIEWS.structure.name}`);
     for (const scopeId of scopes) {
-      const projection = projectStructure(this.model, scopeId);
+      const projection = projectMap(this.model, scopeId);
       if (!projection.nodes.length) continue;
       const title = scopeId ? projection.breadcrumb.map((e) => e.name).join(' › ') : 'Overview';
       this.line(`### ${title}`);
@@ -103,7 +105,7 @@ class DocumentWriter {
   }
 
   /** Scopes that get a section: the starting scope, then every element with non-data children, depth first. */
-  private structureScopes(): (string | undefined)[] {
+  private mapScopes(): (string | undefined)[] {
     const children = (id: string | undefined) =>
       this.model.elements.filter((e) => e.kind !== 'data' && (id ? e.parentId === id : !e.parentId || !this.byId.has(e.parentId)));
     const out: (string | undefined)[] = [];
@@ -151,10 +153,10 @@ class DocumentWriter {
     return data.filter((d) => this.inRange.has(d.id) || touched.has(d.id));
   }
 
-  private data(): void {
+  private dataStructures(): void {
     const data = this.dataElements();
     if (!data.length) return;
-    this.line('## Data');
+    this.line(`## ${VIEWS.data.name}`);
     this.line(fence(dataDiagram(data, this.model)));
     if (this.options.diagramsOnly) return;
     for (const d of data) {
@@ -191,7 +193,7 @@ class DocumentWriter {
   private flows(): void {
     const flows = this.model.flows.filter((f) => !this.scope || f.steps.some((s) => this.inRange.has(s.from) || this.inRange.has(s.to)));
     if (!flows.length) return;
-    this.line('## Flows');
+    this.line(`## ${VIEWS.flows.name}`);
     for (const flow of flows) {
       this.line(`### ${flow.name}`);
       if (!this.options.diagramsOnly && flow.summary) this.line(flow.summary);
@@ -212,7 +214,7 @@ class DocumentWriter {
   /** The drawn diagrams by name and summary; their pictures are exported from the browser or the image route. */
   private diagrams(): void {
     if (!this.model.diagrams.length) return;
-    this.line('## Diagrams');
+    this.line(`## ${VIEWS.diagrams.name}`);
     this.line(this.model.diagrams.map((d) => `- **${d.name}**${d.summary ? `: ${oneLine(d.summary)}` : ''}`).join('\n'));
   }
 
@@ -220,7 +222,7 @@ class DocumentWriter {
     const requirements = this.model.requirements
       .filter((r) => !this.scope || r.about.some((id) => this.inRange.has(id)))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
-    if (requirements.length) this.line(requirementsMarkdown(this.model, requirements, { level: 2 }));
+    if (requirements.length) this.line(requirementsMarkdown(this.model, requirements, { level: 2, title: VIEWS.requirements.name }));
   }
 
   /** The decision log, oldest first: with a scope, the decisions about something in it; without, all of them. */
@@ -228,7 +230,7 @@ class DocumentWriter {
     const decisions = this.model.decisions
       .filter((d) => !this.scope || d.about.some((id) => this.inRange.has(id)))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
-    if (decisions.length) this.line(decisionsMarkdown(this.model, decisions, { level: 2 }));
+    if (decisions.length) this.line(decisionsMarkdown(this.model, decisions, { level: 2, title: VIEWS.decisions.name }));
   }
 
   private nameOf(id: string): string {
@@ -236,7 +238,7 @@ class DocumentWriter {
   }
 }
 
-function flowchart(projection: ReturnType<typeof projectStructure>): string {
+function flowchart(projection: ReturnType<typeof projectMap>): string {
   const ids = new Map(projection.nodes.map((n, i) => [n.element.id, `n${i}`]));
   const lines = ['flowchart LR'];
   for (const node of projection.nodes) lines.push(`  ${ids.get(node.element.id)}${shape(node.element)}`);

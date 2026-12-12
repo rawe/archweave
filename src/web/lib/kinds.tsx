@@ -30,7 +30,7 @@ export const KIND_ICON: Record<ElementKind, LucideIcon> = {
   data: Braces,
 };
 
-/** Kinds offered when creating on the structure canvas, in Tab order. */
+/** Kinds offered when creating on the Architecture Map, in Tab order. */
 export const STRUCTURE_KINDS: ElementKind[] = ['service', 'app', 'component', 'module', 'store', 'queue', 'external', 'actor', 'agent', 'system'];
 
 export function KindIcon({ kind, size = 14, className }: { kind: ElementKind; size?: number; className?: string }) {

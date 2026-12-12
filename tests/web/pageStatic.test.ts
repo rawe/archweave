@@ -2,8 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
-import { StaticRender } from '../../src/web/docs/embeds/EmbedView.tsx';
-import { PageStatic } from '../../src/web/docs/PageStatic.tsx';
+import { StaticRender } from '../../src/web/documents/embeds/EmbedView.tsx';
+import { PageStatic } from '../../src/web/documents/PageStatic.tsx';
 import { useStore } from '../../src/web/state/store.ts';
 
 vi.mock('../../src/web/api.ts', () => ({ ApiError: class extends Error {}, api: {} }));

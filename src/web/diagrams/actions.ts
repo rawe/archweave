@@ -279,7 +279,7 @@ export function flushNudge() {
 }
 
 useStore.subscribe((s, prev) => {
-  if (pendingNudge && (s.diagramId !== prev.diagramId || s.perspective !== prev.perspective)) flushNudge();
+  if (pendingNudge && (s.diagramId !== prev.diagramId || s.view !== prev.view)) flushNudge();
 });
 
 export function copySelection(): Clip | undefined {

@@ -3,9 +3,9 @@ import { MarkdownManager } from '@tiptap/markdown';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Store } from '../../src/server/store.ts';
 import type { DocBlock, DocumentPatch } from '../../src/shared/model.ts';
-import { documentContent, editorBlocks } from '../../src/web/docs/editor/blocks.ts';
-import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
-import { FLUSH_MS, PageSync } from '../../src/web/docs/editor/sync.ts';
+import { documentContent, editorBlocks } from '../../src/web/documents/editor/blocks.ts';
+import { schemaExtensions } from '../../src/web/documents/editor/extensions.ts';
+import { FLUSH_MS, PageSync } from '../../src/web/documents/editor/sync.ts';
 import type { DocChannel } from '../../src/web/state/docChannel.ts';
 
 vi.mock('../../src/web/api.ts', () => ({
@@ -345,7 +345,7 @@ describe('the global undo', () => {
 
   it('publishes what the server has while page edits are not saved, and says they are not included', async () => {
     const { getState, holdUnsaved } = await import('../../src/web/state/store.ts');
-    const { publishPages } = await import('../../src/web/docs/pageActions.ts');
+    const { publishPages } = await import('../../src/web/documents/pageActions.ts');
     const { api } = await import('../../src/web/api.ts');
     const release = holdUnsaved(async () => false);
     await publishPages();

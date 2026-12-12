@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { PERSPECTIVES } from '../../shared/model.ts';
+import { VIEW_KEYS } from '../../shared/model.ts';
 import { deleteSelection } from '../state/actions.ts';
 import {
   clearSelection,
@@ -9,7 +9,7 @@ import {
   goForward,
   scopeOut,
   setOverlay,
-  setPerspective,
+  setView,
   setState,
   undo,
 } from '../state/store.ts';
@@ -81,7 +81,7 @@ export function useShortcuts() {
         case '6':
         case '7':
           if (e.shiftKey) break;
-          setPerspective(PERSPECTIVES[Number(e.key) - 1]!);
+          setView(VIEW_KEYS[Number(e.key) - 1]!);
           return;
         case '+':
         case '=':
@@ -98,12 +98,12 @@ export function useShortcuts() {
           return;
         case 'n':
         case 'N':
-          if (s.perspective === 'flows' || s.perspective === 'docs') return;
+          if (s.view === 'flows' || s.view === 'docs') return;
           e.preventDefault();
           sendCanvasCommand('compose');
           return;
         case 'Enter':
-          const single = s.perspective === 'diagrams' ? s.selectedShapeIds.length === 1 : s.perspective === 'structure' && s.selection.elementIds.length === 1;
+          const single = s.view === 'diagrams' ? s.selectedShapeIds.length === 1 : s.view === 'structure' && s.selection.elementIds.length === 1;
           if (single && isCanvasFocus(e.target)) {
             e.preventDefault();
             sendCanvasCommand('open-selected');
@@ -111,20 +111,20 @@ export function useShortcuts() {
           return;
         case 'Backspace':
         case 'Delete':
-          if (s.perspective === 'flows' || s.perspective === 'docs' || s.perspective === 'decisions' || s.perspective === 'requirements') return;
+          if (s.view === 'flows' || s.view === 'docs' || s.view === 'decisions' || s.view === 'requirements') return;
           e.preventDefault();
-          if (s.perspective === 'diagrams') removeShapes(s.selectedShapeIds);
+          if (s.view === 'diagrams') removeShapes(s.selectedShapeIds);
           else void deleteSelection();
           return;
         case 'Escape': {
           if (s.overlay) return setOverlay(null);
           if (s.code) return closeCode();
           const before = atKeyDown;
-          const selectedRecord = (before.perspective === 'decisions' && before.decisionId)
-            || (before.perspective === 'requirements' && before.requirementId);
+          const selectedRecord = (before.view === 'decisions' && before.decisionId)
+            || (before.view === 'requirements' && before.requirementId);
           if (before.selection.elementIds.length || before.selection.relationIds.length || before.selectedShapeIds.length || before.stepIndex !== null || selectedRecord)
             return clearSelection();
-          if (s.perspective === 'structure') scopeOut();
+          if (s.view === 'structure') scopeOut();
           return;
         }
         case 'ArrowRight':
@@ -133,7 +133,7 @@ export function useShortcuts() {
         case 'k':
         case 'J':
         case 'K': {
-          if (s.perspective !== 'flows' || !s.flowId) return;
+          if (s.view !== 'flows' || !s.flowId) return;
           const flow = s.model.flows.find((f) => f.id === s.flowId);
           if (!flow?.steps.length) return;
           e.preventDefault();

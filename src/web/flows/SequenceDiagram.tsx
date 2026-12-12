@@ -10,6 +10,7 @@ import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { cx, prefersReducedMotion } from '../lib/dom.ts';
 import { KindIcon } from '../lib/kinds.tsx';
 import { canvasMeasure, lineCount, SANS, useFontsReady } from '../lib/text.ts';
+import { VIEWS } from '../../shared/labels.ts';
 
 const COL_W = 168;
 const TOP = 16;
@@ -68,7 +69,7 @@ function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, da
 
 /**
  * `readOnly` draws the flow for a document: nothing to select, step through, reorder or add, and the canvas
- * export target stays with the Flows perspective. `maxWidth` scales a read-only diagram down to fit a column.
+ * export target stays with the Flows view. `maxWidth` scales a read-only diagram down to fit a column.
  */
 export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: { flow: Flow; readOnly?: boolean; maxWidth?: number; fitWidth?: boolean }) {
   const index = useIndex();
@@ -200,8 +201,8 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: 
                   <span className="seq-part-name">{el?.name ?? id}</span>
                   {unseen[id] && <span className="dot-agent" />}
                 </button>
-                <Tip label="Show in Structure" side="top">
-                  <button type="button" className="seq-part-go" aria-label={`Show ${el?.name ?? id} in Structure`} onClick={() => navigateToElement(id)}>
+                <Tip label={`Show in ${VIEWS.structure.name}`} side="top">
+                  <button type="button" className="seq-part-go" aria-label={`Show ${el?.name ?? id} in ${VIEWS.structure.name}`} onClick={() => navigateToElement(id)}>
                     <ArrowUpRight size={13} strokeWidth={1.8} />
                   </button>
                 </Tip>

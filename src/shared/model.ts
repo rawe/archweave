@@ -1,7 +1,7 @@
 /**
  * The ArchWeave architecture model: the single contract shared by the server,
  * the web UI and the MCP tools. Everything is one graph of elements and
- * relations; the structure, data and flows perspectives are lenses onto that graph.
+ * relations; the Architecture Map, Data Structures and Flows views are lenses onto that graph.
  * Diagrams are authored drawings beside it: they may point at the graph, they never add to it.
  */
 import { z } from 'zod';
@@ -677,31 +677,37 @@ export interface JournalEntry {
 
 // ─── Session ────────────────────────────────────────────────────────────────
 
-export const PERSPECTIVES = ['structure', 'requirements', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
-export const Perspective = z.enum(PERSPECTIVES);
-export type Perspective = z.infer<typeof Perspective>;
+/**
+ * The stable keys of the views (the tabs), in tab order. They are a contract: the `perspective` field of the UI
+ * state and of `focus_ui`, the browser address (`#/structure`, `#/data`, `#/docs`) and the export's
+ * `perspectives` parameter all use them, so they never change. What a view is called lives in `VIEWS`
+ * (`shared/labels.ts`); a key is never shown as text.
+ */
+export const VIEW_KEYS = ['structure', 'requirements', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
+export const ViewKey = z.enum(VIEW_KEYS);
+export type ViewKey = z.infer<typeof ViewKey>;
 
 /** What the human is looking at right now. Pushed by the UI, read by the agent. */
 export const UiState = z.object({
-  perspective: Perspective.default('structure'),
-  /** Structure perspective: the element whose inside is shown; absent at the top level. */
+  perspective: ViewKey.default('structure'),
+  /** Architecture Map: the element whose inside is shown; absent at the top level. */
   scopeId: Id.optional(),
   flowId: Id.optional(),
-  /** Diagrams perspective: the diagram that is open. */
+  /** Diagrams view: the diagram that is open. */
   diagramId: Id.optional(),
-  /** Docs perspective: the document that is open. Not an `Id`: a document may be addressed by a file path. */
+  /** Documents view: the document that is open. Not an `Id`: a document may be addressed by a file path. */
   docId: z.string().min(1).max(200).optional(),
-  /** Decisions perspective: the selected decision. */
+  /** Decisions view: the selected decision. */
   decisionId: Id.optional(),
-  /** Decisions perspective: the element filter; the list shows decisions about it and its descendants. */
+  /** Decisions view: the element filter; the list shows decisions about it and its descendants. */
   decisionAbout: Id.optional(),
   requirementId: Id.optional(),
   requirementAbout: Id.optional(),
   selectedElementIds: z.array(Id).default([]),
   selectedRelationIds: z.array(Id).default([]),
-  /** Diagrams perspective: selected shapes and connectors of the open diagram. */
+  /** Diagrams view: selected shapes and connectors of the open diagram. */
   selectedShapeIds: z.array(Id).default([]),
-  /** Docs perspective: the selection in the open document, or the block the caret is in. */
+  /** Documents view: the selection in the open document, or the block the caret is in. */
   docSelection: z
     .object({
       blockId: z.string().max(40),
@@ -726,16 +732,16 @@ export interface AgentPresence {
 
 /** Sent by the agent to steer the human's view. */
 export interface FocusRequest {
-  perspective?: Perspective;
+  perspective?: ViewKey;
   scopeId?: string | null;
   flowId?: string;
   diagramId?: string;
   /** Shapes and connectors of `diagramId` to highlight. */
   shapeIds?: string[];
-  /** A document to open in the Docs perspective, and a block of it to scroll to. */
+  /** A document to open in the Documents view, and a block of it to scroll to. */
   docId?: string;
   blockId?: string;
-  /** A decision to select in the Decisions perspective. */
+  /** A decision to select in the Decisions view. */
   decisionId?: string;
   requirementId?: string;
   elementIds: string[];

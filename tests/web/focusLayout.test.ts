@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
-import { CENTER_W, ROW, headHeight, layoutFocus, rowHeight } from '../../src/web/data/focusLayout.ts';
+import { CENTER_W, ROW, headHeight, layoutFocus, rowHeight } from '../../src/web/dataStructures/focusLayout.ts';
 import { estimateMeasure } from '../../src/web/lib/text.ts';
-import { groupStructures } from '../../src/web/data/groups.ts';
+import { groupDataStructures } from '../../src/web/dataStructures/groups.ts';
 import { buildIndex } from '../../src/web/state/selectors.ts';
 
 const model = Model.parse({
@@ -102,10 +102,10 @@ describe('data focus layout', () => {
 
 describe('structure groups', () => {
   it('puts unowned structures first, then owners by name, and filters by name or field', () => {
-    const groups = groupStructures(buildIndex(model));
+    const groups = groupDataStructures(buildIndex(model));
     expect(groups.map((g) => g.name)).toEqual(['Shared', 'API', 'Database']);
     expect(groups[1]!.items.map((d) => d.name)).toEqual(['Line', 'Order']);
-    expect(groupStructures(buildIndex(model), 'total').flatMap((g) => g.items.map((d) => d.id))).toEqual(['invoice']);
+    expect(groupDataStructures(buildIndex(model), 'total').flatMap((g) => g.items.map((d) => d.id))).toEqual(['invoice']);
   });
 
   it('keeps a header compact when the format is a long sentence', () => {

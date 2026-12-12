@@ -1,9 +1,9 @@
 import { ReactFlowProvider } from '@xyflow/react';
-import { StructureCanvas } from './canvas/StructureCanvas.tsx';
-import { DataView } from './data/DataView.tsx';
+import { ArchitectureMap } from './canvas/ArchitectureMap.tsx';
+import { DataStructuresView } from './dataStructures/DataStructuresView.tsx';
 import { FlowsView } from './flows/FlowsView.tsx';
 import { DiagramsView } from './diagrams/DiagramsView.tsx';
-import { DocsView } from './docs/DocsView.tsx';
+import { DocumentsView } from './documents/DocumentsView.tsx';
 import { RequirementsView } from './requirements/RequirementsView.tsx';
 import { DecisionsView } from './decisions/DecisionsView.tsx';
 import { Inspector } from './inspector/Inspector.tsx';
@@ -17,37 +17,40 @@ import { ExportDialog } from './chrome/ExportDialog.tsx';
 import { HelpSheet } from './chrome/HelpSheet.tsx';
 import { ConfirmHost } from './chrome/Confirm.tsx';
 import { useShortcuts } from './chrome/useShortcuts.ts';
-import { dataFocusId, useStore } from './state/store.ts';
+import { ViewHeading } from './chrome/ViewHeading.tsx';
+import { VIEWS } from '../shared/labels.ts';
+import { focusedDataStructureId, useStore } from './state/store.ts';
 import { cx } from './lib/dom.ts';
 
 export function App() {
   useShortcuts();
-  const perspective = useStore((s) => s.perspective);
+  const view = useStore((s) => s.view);
   const loaded = useStore((s) => s.loaded);
   const connection = useStore((s) => s.connection);
   const empty = useStore((s) => s.loaded && s.model.elements.length === 0 && s.model.flows.length === 0);
   const overlay = useStore((s) => s.overlay);
   const codeOpen = useStore((s) => !!s.code);
   const namesOnly = useStore((s) => s.namesOnly);
-  const dataFocus = useStore((s) => (s.perspective === 'data' ? dataFocusId(s) : undefined));
-  const diagramOpen = useStore((s) => s.perspective === 'diagrams' && s.model.diagrams.some((d) => d.id === s.diagramId));
+  const dataFocus = useStore((s) => (s.view === 'data' ? focusedDataStructureId(s) : undefined));
+  const diagramOpen = useStore((s) => s.view === 'diagrams' && s.model.diagrams.some((d) => d.id === s.diagramId));
 
   return (
     <ReactFlowProvider>
-      <div className={cx('app', `perspective-${perspective}`, codeOpen && 'has-code', namesOnly && 'names-only')}>
-        <main className="stage" aria-label={`${perspective} perspective`}>
-          {loaded && perspective === 'structure' && <StructureCanvas key="structure" />}
-          {loaded && perspective === 'requirements' && <RequirementsView />}
-          {loaded && perspective === 'decisions' && <DecisionsView />}
-          {loaded && perspective === 'data' && <DataView />}
-          {loaded && perspective === 'flows' && <FlowsView />}
-          {loaded && perspective === 'diagrams' && <DiagramsView />}
-          {loaded && perspective === 'docs' && <DocsView />}
+      <div className={cx('app', `view-${view}`, codeOpen && 'has-code', namesOnly && 'names-only')}>
+        <main className="stage" aria-label={VIEWS[view].name}>
+          {loaded && view === 'structure' && <ArchitectureMap key="structure" />}
+          {loaded && view === 'structure' && <ViewHeading view="structure" className="view-heading-float" />}
+          {loaded && view === 'requirements' && <RequirementsView />}
+          {loaded && view === 'decisions' && <DecisionsView />}
+          {loaded && view === 'data' && <DataStructuresView />}
+          {loaded && view === 'flows' && <FlowsView />}
+          {loaded && view === 'diagrams' && <DiagramsView />}
+          {loaded && view === 'docs' && <DocumentsView />}
           {!loaded && <div className="loading">{connection === 'offline' ? 'Waiting for the ArchWeave server…' : ''}</div>}
-          {empty && perspective === 'structure' && <EmptyState />}
+          {empty && view === 'structure' && <EmptyState />}
         </main>
         <TopBar />
-        <CanvasControls zoomable={perspective === 'structure' || (perspective === 'data' && !!dataFocus) || diagramOpen} viewOptions={perspective === 'structure'} />
+        <CanvasControls zoomable={view === 'structure' || (view === 'data' && !!dataFocus) || diagramOpen} viewOptions={view === 'structure'} />
         <Inspector />
         <CodeDrawer />
         <Toasts />

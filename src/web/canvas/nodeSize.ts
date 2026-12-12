@@ -1,5 +1,5 @@
 /**
- * Sizes of structure nodes from their text, for layout before a node has been
+ * Sizes of map nodes from their text, for layout before a node has been
  * rendered and as a floor afterwards (a summary may be hidden right now, but
  * positions must suit the full node). Chips get exactly the width computed here.
  */

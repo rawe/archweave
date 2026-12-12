@@ -142,7 +142,7 @@ describe('decision marks on the structure canvas', () => {
     expect(decisionMarks(onlyHistory).size).toBe(0);
   });
 
-  it('says what it counts, then only the counts, in the words of the perspective, however many there are', () => {
+  it('says what it counts, then only the counts, in the words of the view, however many there are', () => {
     expect(marksTip(marks.get('api')!)).toBe('Decisions on this element and inside\n2 need attention (open or assumed) · 1 decided\nClick to list them');
     expect(marksTip(marks.get('pricing')!)).toBe('Decisions on this element and inside\n1 needs attention (open or assumed)\nClick to list them');
     const decided = Array.from({ length: 100 }, (_, i) => ({ ...decision('pg'), title: `D${i}` }));

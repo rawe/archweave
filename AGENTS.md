@@ -20,6 +20,33 @@ It runs alongside an existing codebase via Docker Compose, with persistent data 
 - File-based persistence without mandatory external infrastructure.
 - Shared architecture model accessible through both UI and MCP.
 
+## Vocabulary
+
+Every visible name is written once, in `src/shared/labels.ts` (`TERMS` and `VIEWS`: name and one-sentence summary per view). Tabs, view headings, the help sheet, exports, tool descriptions and guides read it from there. The interface is English only; the German terms are for conversations and specifications, not a localization.
+
+| English | Deutsch | Meaning | Stable key |
+|---|---|---|---|
+| Architecture Content | Architekturinhalte | Umbrella term for everything the views hold. | |
+| Architecture Model | Architekturmodell | The one shared technical model behind every view, read and changed through the UI and MCP. | |
+| Views | Ansichten | The tabs. | field `perspective` |
+| Architecture Map | Architekturkarte | Zoomable view of the components and their relations. | `structure` |
+| Requirements | Anforderungen | What must hold, project-wide or for specific elements. | `requirements` |
+| Decisions | Entscheidungen | Choices behind the design, open questions, assumptions. | `decisions` |
+| Data Structures | Datenstrukturen | Definitions of fields, types and references. Never stored payload data. | `data` |
+| Flows | Abläufe | How elements work together, step by step. | `flows` |
+| Diagrams | Diagramme | Drawings made separately. A diagram is never the Architecture Map. | `diagrams` |
+| Documents | Dokumente | Pages about the architecture with live embeds. | `docs` |
+
+Retired words: "Structure" and "Data" as view names, "Docs", and "perspective" for a view. Do not bring them back in text, names or comments.
+
+### Internal names and stable keys
+
+- Stable keys are contracts and never change: the view keys (`VIEW_KEYS` in `src/shared/model.ts`) in the browser address (`#/structure`, `#/data`, `#/docs`), in `perspective` of the UI state and of `focus_ui`, and in the export's `perspectives` parameter; the element kind `data`; the `docs/` folder of the data directory; layout keys such as `structure:<scope>`; every stored id. Field names of JSON and MCP contracts (`perspective`, `docId`, `docSelection`, `dataView`) stay as they are.
+- Code uses a key only to identify a view (`view === 'structure'`) and never shows it. Visible text comes from `VIEWS` and `TERMS`.
+- Everything else is named after the current term: types, components, functions, files, folders and CSS classes, for example `ViewKey`, `ArchitectureMap`, `projectMap`, `DataStructuresView` in `src/web/dataStructures/`, `DocumentsView` in `src/web/documents/`, `src/shared/documents/`, `.view-structure`. The store calls the open view `view`.
+- `doc` remains the short form for one document (`docId`, `openDoc`).
+- Adding or renaming a view: change `VIEWS`, keep or add its key, and update this glossary, the guides and `docs/DESIGN.md` in the same change.
+
 ## Development Conventions
 
 - Prefer simple, maintainable, modular solutions.
@@ -36,7 +63,7 @@ There are two levels, and they are kept apart. This file is for working on the A
 
 Rules:
 
-- A change that adds or alters a tool, a model field, a status, a perspective or a way of working updates this guidance in the same change. Ask: would an agent that reads only the playbooks and guides use the new thing correctly, and would it know when to?
+- A change that adds or alters a tool, a model field, a status, a view or a way of working updates this guidance in the same change. Ask: would an agent that reads only the playbooks and guides use the new thing correctly, and would it know when to?
 - Each playbook stays short: phases with a clear end, budgets, checkpoints with the human, and the reason behind a rule. When one keeps being ignored, shorten the playbook rather than adding emphasis.
 - `tests/playbooks.test.ts` fails when a playbook or guide names a tool or topic that no longer exists. It cannot notice a missing mention; that is the question above.
 - After rewording a playbook, try it: give a fresh agent only the playbook's `prompt` sentence and a running instance on a scratch repository, and read what it built.

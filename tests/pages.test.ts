@@ -11,9 +11,9 @@ import {
   movePage,
   parseEmbedLine,
   splitMarkdown,
-} from '../src/shared/docs/pages.ts';
+} from '../src/shared/documents/pages.ts';
 import { Document, Model, type DocumentPatch } from '../src/shared/model.ts';
-import { pageMarkdown } from '../src/shared/docs/pageExport.ts';
+import { pageMarkdown } from '../src/shared/documents/pageExport.ts';
 import { docContext } from '../src/server/docViews.ts';
 import { Store } from '../src/server/store.ts';
 

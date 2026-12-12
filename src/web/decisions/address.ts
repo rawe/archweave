@@ -1,5 +1,5 @@
 /**
- * The Decisions perspective in the address bar: `#/decisions`, the selected decision as a segment, the element
+ * The Decisions view in the address bar: `#/decisions`, the selected decision as a segment, the element
  * filter as `?about=` and, when it leaves out what is inside the element, `&only=1`, so Back returns to all of
  * them: `#/decisions/use-postgres?about=checkout&only=1`.
  */

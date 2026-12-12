@@ -5,10 +5,10 @@ import { exportModel } from '../src/server/export.ts';
 import { Persistence } from '../src/server/persistence.ts';
 import { ModelIntegrityError, Store } from '../src/server/store.ts';
 import { decisionsMarkdown, decisionsOn, elementDecisions } from '../src/shared/decisions.ts';
-import { embedMarkdown } from '../src/shared/docs/embedMarkdown.ts';
-import { embedViews } from '../src/shared/docs/embeds.ts';
-import { mentions } from '../src/shared/docs/pages.ts';
-import { describeRef, missingText, parseRef } from '../src/shared/docs/refs.ts';
+import { embedMarkdown } from '../src/shared/documents/embedMarkdown.ts';
+import { embedViews } from '../src/shared/documents/embeds.ts';
+import { mentions } from '../src/shared/documents/pages.ts';
+import { describeRef, missingText, parseRef } from '../src/shared/documents/refs.ts';
 import { Model } from '../src/shared/model.ts';
 import { tempDir } from './helpers.ts';
 

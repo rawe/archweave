@@ -158,8 +158,8 @@ function FieldRow({
         </button>
       ) : null}
       <span className="field-actions">
-        <Tip label={target ? 'Change linked structure' : 'Link to a structure'} side="top">
-          <button ref={linkRef} type="button" className="row-remove" aria-label="Link to a structure" onClick={() => setPicking(true)}>
+        <Tip label={target ? 'Change linked data structure' : 'Link to a data structure'} side="top">
+          <button ref={linkRef} type="button" className="row-remove" aria-label="Link to a data structure" onClick={() => setPicking(true)}>
             <Link2 size={13} strokeWidth={1.8} />
           </button>
         </Tip>
@@ -179,7 +179,7 @@ function FieldRow({
       {picking && (
         <Picker
           anchor={linkRef}
-          placeholder="Link to structure"
+          placeholder="Link to a data structure"
           items={fieldLinkTargets(index.data, structureId).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
           onClose={() => setPicking(false)}
           onPick={(item) => onChange({ ref: item.id, type: field.type || item.label })}

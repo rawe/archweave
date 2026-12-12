@@ -19,7 +19,7 @@
 }
 
 /* Reading surfaces sit on the same canvas as the drawings. Keep their tools clear while scrolling. */
-.docs-scroll,
+.documents-scroll,
 .decisions-scroll,
 .catalog {
   position: absolute;
@@ -30,12 +30,79 @@
   scroll-padding-block: 12px 64px;
 }
 
-.docs-scroll > .page,
+.documents-scroll > .page,
 .decisions-column:not(:has(.decisions-empty)) {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
+}
+
+/* ── View heading: the view's full name and what it holds (VIEWS in shared/labels.ts) ── */
+.view-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.view-heading-name {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.view-heading-summary {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  line-height: 1.45;
+}
+
+/* At the top of a list rail. */
+.rail-heading {
+  padding: 12px 14px 4px;
+}
+
+/* Above a reading column, aligned with its card. */
+.column-heading {
+  max-width: 802px;
+  margin: 10px auto 12px;
+  padding-inline: 4px;
+}
+
+.column-heading .view-heading-name {
+  font-size: var(--fs-18);
+}
+
+.column-heading .view-heading-summary {
+  font-size: var(--fs-13);
+}
+
+/* An empty list: the heading leads its explanation instead of sitting far above it. */
+.decisions-scroll:has(.decisions-empty) .column-heading {
+  max-width: 460px;
+  margin-top: 18vh;
+  padding-inline: 0;
+}
+
+.decisions-column .decisions-empty {
+  margin-top: 0;
+}
+
+/* On a canvas without a rail: floats where a rail would start. */
+.view-heading-float {
+  position: absolute;
+  z-index: 30;
+  top: var(--top-h);
+  left: var(--gutter);
+  width: var(--rail-w);
+  padding: 10px 14px 11px;
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
 }
 
 /* Shared heading for the two views that pair a drawing with an editable caption. */
@@ -82,7 +149,8 @@
   z-index: 40;
   inset: var(--gutter) var(--gutter) auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The tabs stay centred while the breadcrumb keeps room for a scope; when it cannot, they move right. */
+  grid-template-columns: minmax(300px, 1fr) auto minmax(max-content, 1fr);
   align-items: start;
   gap: var(--gutter);
   pointer-events: none;
@@ -217,7 +285,7 @@ button.crumb:hover {
   font-weight: 600;
 }
 
-/* ── Perspective switch ── */
+/* ── View tabs ── */
 
 .segmented {
   display: flex;
@@ -230,8 +298,9 @@ button.crumb:hover {
 
 .segment {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: 8px;
+  white-space: nowrap;
   color: var(--ink-2);
   font-weight: 500;
   transition:
@@ -902,8 +971,33 @@ button.toast-body:hover .toast-action {
   line-height: 1.6;
 }
 
-.help-prose p:first-child {
+.help-prose > p:first-of-type {
   color: var(--ink);
+}
+
+.help-prose .section-label {
+  margin-bottom: 4px;
+}
+
+.help-views {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+
+.help-view {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  gap: 12px;
+}
+
+.help-view dt {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.help-view dd {
+  margin: 0;
 }
 
 .help-asks {
@@ -943,21 +1037,9 @@ button.toast-body:hover .toast-action {
   color: var(--ink-2);
 }
 
-@media (max-width: 1099px) {
-  .segment { padding-inline: clamp(5px, calc(3vw - 22px), 10px); }
-  .app:not(.perspective-structure) .crumb-step { display: none; }
-  .app:not(.perspective-structure) .crumb-root { max-width: calc(100% - 28px); }
-}
-
-@media (max-width: 899px) {
-  .app {
-    --top-h: 112px;
-    --rail-end: var(--gutter);
-  }
-  .app:has(.rail-collapsed) .chrome-left {
-    margin-left: 46px;
-    max-width: calc(100% - 46px);
-  }
+/* The tabs with the views' full names take their own row before they would crowd the breadcrumb. */
+@media (max-width: 1219px) {
+  .app { --top-h: 112px; }
   .top-bar {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
@@ -965,12 +1047,28 @@ button.toast-body:hover .toast-action {
   .top-bar > .chrome-center {
     grid-area: 2 / 1 / 3 / -1;
     justify-self: center;
+    max-width: 100%;
   }
   .segmented {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .segment { padding-inline: clamp(4px, 2vw, 14px); }
+}
+
+@media (max-width: 1099px) {
+  .app:not(.view-structure) .crumb-step { display: none; }
+  .app:not(.view-structure) .crumb-root { max-width: calc(100% - 28px); }
+}
+
+@media (max-width: 899px) {
+  .app {
+    --rail-end: var(--gutter);
+  }
+  .app:has(.rail-collapsed) .chrome-left {
+    margin-left: 46px;
+    max-width: calc(100% - 46px);
+  }
+  .segment { padding-inline: clamp(4px, 2vw, 12px); }
   .help-cols { grid-template-columns: 1fr; }
   .help-row { grid-template-columns: min(38%, 126px) 1fr; }
 }
@@ -993,7 +1091,7 @@ button.toast-body:hover .toast-action {
   .mark { display: none; }
   .flow-head, .diagram-head { gap: 4px; padding-left: 8px; }
   .crumb-root { max-width: 100%; }
-  .app:not(.perspective-structure) .crumb-root { max-width: 100%; }
+  .app:not(.view-structure) .crumb-root { max-width: 100%; }
   .crumb-root:not(.is-current) { max-width: 38%; }
   .crumb-step:not(:last-child) { display: none; }
 }

@@ -4,7 +4,7 @@ import type { Element, Relation, RelationKind } from '../../shared/model.ts';
 import { Picker } from '../chrome/Picker.tsx';
 import { Tip } from '../chrome/primitives.tsx';
 import { commit, navigateToElement, navigateToRelation, openDoc, useStore } from '../state/store.ts';
-import { mentions } from '../../shared/docs/pages.ts';
+import { mentions } from '../../shared/documents/pages.ts';
 import { scopePath, type ModelIndex } from '../state/selectors.ts';
 import { slugify, uniqueId } from '../../shared/model.ts';
 import { cx } from '../lib/dom.ts';
@@ -12,6 +12,7 @@ import { relativeTime } from '../lib/format.ts';
 import { DATA_VERBS, KindIcon, RELATION_VERB } from '../lib/kinds.tsx';
 import { Section } from './fields.tsx';
 import { connect } from '../state/actions.ts';
+import { VIEWS } from '../../shared/labels.ts';
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
 
@@ -209,7 +210,7 @@ export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
 
   return (
     <Section
-      label="Data"
+      label="Data structures"
       action={
         index.data.length > 0 ? (
           <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
@@ -267,7 +268,7 @@ export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
       {picking && (
         <Picker
           anchor={addRef}
-          placeholder={`Structure it ${RELATION_VERB[verb]}`}
+          placeholder={`Data structure it ${RELATION_VERB[verb]}`}
           items={index.data.map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
           onClose={() => setPicking(false)}
           onPick={(item) => add(item.id)}
@@ -319,7 +320,7 @@ export function UsedBy({ el, index }: { el: Element; index: ModelIndex }) {
       <ul className="rel-list">
         {unique.map((r) => (
           <li key={`${r.relId}-${r.verb}`} className="rel-row-wrap">
-            <button type="button" className="rel-row" onClick={() => navigateToElement(r.other.id)} title="Show in Structure">
+            <button type="button" className="rel-row" onClick={() => navigateToElement(r.other.id)} title={`Show in ${VIEWS.structure.name}`}>
               <KindIcon kind={r.other.kind} size={13} className="rel-kind" />
               <span className="rel-text">
                 <span className="rel-name">{r.other.name}</span> <span className="rel-verb">{r.verb}</span>

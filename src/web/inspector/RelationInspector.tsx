@@ -81,7 +81,7 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
         <MarkdownField value={rel.description} onCommit={(description) => patch({ description })} placeholder="Add a description" label="Description" />
       </div>
       <Section
-        label="Data carried"
+        label="Data structures carried"
         action={
           index.data.length > 0 ? (
             <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
@@ -112,7 +112,7 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
         {picking && (
           <Picker
             anchor={addRef}
-            placeholder="Structure carried"
+            placeholder="Data structure carried"
             items={index.data.filter((d) => !rel.dataIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
             onClose={() => setPicking(false)}
             onPick={(item) => patch({ dataIds: [...rel.dataIds, item.id] }, `${name} now carries ${item.label}`)}

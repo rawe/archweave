@@ -21,15 +21,15 @@ import {
   type JournalEntry,
   type Model,
   normalizeCodePath,
-  Perspective,
+  ViewKey,
   RequirementStatus,
   type UiState,
 } from '../shared/model.ts';
-import { ancestorsOf, descendantsOf, projectStructure } from '../shared/projection.ts';
+import { ancestorsOf, descendantsOf, projectMap } from '../shared/projection.ts';
 import { prepareChanges } from './arrange.ts';
 import { diagramOutline, diagramSelection } from './diagramViews.ts';
 import { docContext, documentDetail, documentEntry } from './docViews.ts';
-import { pageMarkdown } from '../shared/docs/pageExport.ts';
+import { pageMarkdown } from '../shared/documents/pageExport.ts';
 import { EXPORT_FORMATS, exportModel } from './export.ts';
 import { EMPTY_MODEL_HINT, GUIDE_DESCRIPTION, GUIDE_TOPICS, INSTRUCTIONS } from './guide.ts';
 import { PLAYBOOKS } from './playbooks.ts';
@@ -42,6 +42,10 @@ import type { StaleLinks, Verdict } from './stale.ts';
 import type { Store } from './store.ts';
 import { didYouMean } from './suggest.ts';
 import { compact, decisionEntry, diagramEntry, ModelView, THREAD_ID_CAP } from './views.ts';
+import { VIEW_LIST } from '../shared/labels.ts';
+
+/** The view keys with the names the human reads where they differ, for tool descriptions. */
+const VIEW_KEY_LIST = VIEW_LIST.map((v) => (v.name.toLowerCase() === v.key ? v.key : `${v.key} (${v.name})`)).join(', ');
 
 export interface McpDeps {
   store: Store;
@@ -145,7 +149,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'What the human is looking at',
       description:
-        'Returns what the human is doing in ArchWeave right now: the perspective and scope they are viewing (with breadcrumb), what is visible there (in the structure perspective: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in the data perspective: `dataView`, either the catalog of all structures by owner or the focused structure with its fields, the structures it references and that reference it, and the elements using it by verb; in the diagrams perspective: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in the docs perspective: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence, expect: block}]}]`), the selected elements and relations expanded in full (in the diagrams perspective also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data and applicable requirements; in the requirements perspective `requirement` and `requirementFilter`; in the decisions perspective `decision`, the selected decision in full, and `decisionFilter`, the element whose decisions the list shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20), the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
+        'Returns what the human is doing in ArchWeave right now: the view they are in (`perspective`, the view\'s key: structure is the Architecture Map, data is Data Structures, docs is Documents) and its scope (with breadcrumb), what is visible there (on the Architecture Map: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in Data Structures: `dataView`, either the catalog of all data structures by owner or the focused one with its fields, the data structures it references and that reference it, and the elements using it by verb; in Diagrams: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in Documents: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence, expect: block}]}]`), the selected elements and relations expanded in full (in Diagrams also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data and applicable requirements; in Requirements `requirement` and `requirementFilter`; in Decisions `decision`, the selected decision in full, and `decisionFilter`, the element whose decisions the list shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20), the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
       annotations: { ...readOnly, idempotentHint: false },
     },
     async () => {
@@ -526,18 +530,18 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
     {
       title: 'Show something to the human',
       description:
-        'Asks the browser to navigate to and highlight these elements, optionally in a given perspective, scope or flow, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to a block of it, or to open a requirement or decision in its perspective, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
+        'Asks the browser to navigate to and highlight these elements, optionally in a given view, scope or flow, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to a block of it, or to open a requirement or decision in its view, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
       inputSchema: {
         elementIds: z.array(Id).default([]).describe('Elements to highlight. May be empty when only navigating.'),
-        perspective: Perspective.optional().describe('structure, requirements, decisions, data, flows, diagrams or docs. Omit to let the browser choose; with `diagramId` it is diagrams.'),
-        scopeId: Id.nullable().optional().describe('Structure scope to open; null for the top level. Omit to let the browser pick a scope that shows the elements.'),
-        flowId: Id.optional().describe('Flow to open in the flows perspective.'),
-        diagramId: Id.optional().describe('Diagram to open in the diagrams perspective.'),
+        perspective: ViewKey.optional().describe(`The view to open, by key: ${VIEW_KEY_LIST}. Omit to let the browser choose; with \`diagramId\` it is diagrams.`),
+        scopeId: Id.nullable().optional().describe('Architecture Map scope to open; null for the top level. Omit to let the browser pick a scope that shows the elements.'),
+        flowId: Id.optional().describe('Flow to open in Flows.'),
+        diagramId: Id.optional().describe('Diagram to open in Diagrams.'),
         shapeIds: z.array(Id).optional().describe('Shapes and connectors of `diagramId` to highlight.'),
-        docId: Id.optional().describe('Document to open in the docs perspective.'),
+        docId: Id.optional().describe('Document to open in Documents.'),
         blockId: z.string().optional().describe('Block of `docId` to scroll to and highlight.'),
-        requirementId: Id.optional().describe('Requirement to open in the requirements perspective.'),
-        decisionId: Id.optional().describe('Decision to open and select in the decisions perspective.'),
+        requirementId: Id.optional().describe('Requirement to open in Requirements.'),
+        decisionId: Id.optional().describe('Decision to open and select in Decisions.'),
         message: z.string().max(280).optional().describe('One short sentence shown to the human.'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -558,7 +562,7 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
         problems.push(`unknown requirement \`${requirementId}\`.${didYouMean(requirementId, v.model.requirements.map((r) => ({ id: r.id, name: r.title })))}`);
       }
       if (requirementId && (decisionId || docId || diagramId || flowId || (perspective && perspective !== 'requirements'))) {
-        problems.push('Use requirementId on its own or with the requirements perspective.');
+        problems.push('Use requirementId on its own or with `perspective: "requirements"`.');
       }
       if (decisionId && !v.decisionsById.has(decisionId)) {
         problems.push(`unknown decision \`${decisionId}\`.${didYouMean(decisionId, v.model.decisions.map((d) => ({ id: d.id, name: d.title })))}`);
@@ -675,7 +679,7 @@ function imageScale(diagram: Diagram, model: Model, wanted: number): number {
 
 function diagramFocusProblems(diagrams: Diagram[], diagramId: string | undefined, shapeIds: string[] | undefined, perspective: string | undefined): string[] {
   if (!diagramId) return shapeIds?.length ? ['`shapeIds` needs `diagramId`, the diagram they are on.'] : [];
-  if (perspective && perspective !== 'diagrams') return [`\`diagramId\` opens the diagrams perspective; leave out \`perspective\` or set it to "diagrams".`];
+  if (perspective && perspective !== 'diagrams') return [`\`diagramId\` opens Diagrams; leave out \`perspective\` or set it to "diagrams".`];
   const diagram = diagrams.find((d) => d.id === diagramId);
   if (!diagram) return [`unknown diagram \`${diagramId}\`.${didYouMean(diagramId, diagrams)}`];
   const items = [...diagram.shapes.map((s) => ({ id: s.id, name: s.text })), ...diagram.connectors.map((c) => ({ id: c.id, name: c.label }))];
@@ -683,7 +687,7 @@ function diagramFocusProblems(diagrams: Diagram[], diagramId: string | undefined
   return (shapeIds ?? []).filter((id) => !known.has(id)).map((id) => `diagram \`${diagramId}\`: unknown shape or connector \`${id}\`.${didYouMean(id, items)}`);
 }
 
-/** What the browser draws for this perspective, as far as the agent needs it. */
+/** What the browser draws in this view, as far as the agent needs it. */
 function visibleIn(v: ModelView, ui: UiState, scopeId: string | undefined): Record<string, unknown> {
   if (ui.perspective === 'requirements') {
     return {
@@ -708,7 +712,7 @@ function visibleIn(v: ModelView, ui: UiState, scopeId: string | undefined): Reco
     return { dataView: focusId ? v.dataFocus(focusId) : v.dataCatalog() };
   }
   if (ui.perspective !== 'structure') return {};
-  const projection = projectStructure(v.model, scopeId);
+  const projection = projectMap(v.model, scopeId);
   return {
     visible: projection.nodes.map((n) => ({
       ...compact(n.element),

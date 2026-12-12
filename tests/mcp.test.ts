@@ -529,7 +529,7 @@ describe('decisions', () => {
     await expect(call('get_element', { id: 'sqlit' })).rejects.toThrow(/Did you mean `sqlite`\?/);
   });
 
-  it('shows open decisions in get_context and the selected one in the decisions perspective', async () => {
+  it('shows open decisions in get_context and the selected one in the Decisions view', async () => {
     const { call, session } = await withDecisions();
     const context = await call('get_context');
     expect(context.openDecisions).toEqual([

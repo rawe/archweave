@@ -38,7 +38,7 @@ describe('a nudge waiting to be committed', () => {
   });
 
   it('lands in the diagram it was made in, at once, when another diagram opens', () => {
-    setState({ server: snapshot, model, pending: [], perspective: 'diagrams', diagramId: 'one', selectedShapeIds: ['a'] });
+    setState({ server: snapshot, model, pending: [], view: 'diagrams', diagramId: 'one', selectedShapeIds: ['a'] });
     expect(nudgeSelection(8, 0)).toBe(true);
     expect(getEditor().overrides.a).toEqual({ x: 8, y: 0 });
     setState({ diagramId: 'two', selectedShapeIds: [] });
@@ -49,7 +49,7 @@ describe('a nudge waiting to be committed', () => {
   });
 
   it('is committed before another edit starts, and never to the diagram open at flush time', () => {
-    setState({ server: snapshot, model, pending: [], perspective: 'diagrams', diagramId: 'one', selectedShapeIds: ['a'] });
+    setState({ server: snapshot, model, pending: [], view: 'diagrams', diagramId: 'one', selectedShapeIds: ['a'] });
     nudgeSelection(0, 8);
     nudgeSelection(0, 8);
     setState({ diagramId: 'two' });

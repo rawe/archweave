@@ -16,7 +16,7 @@ import {
   openDiagram,
   openFlow,
   setOverlay,
-  setPerspective,
+  setView,
   toast,
   toggleDecisionMarks,
   toggleRequirementMarks,
@@ -27,6 +27,7 @@ import {
 import { startNewRequirement } from '../requirements/actions.ts';
 import { RequirementIcon, RequirementGlyph } from '../requirements/glyph.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
+import { VIEWS } from '../../shared/labels.ts';
 import { startNewDecision } from '../decisions/actions.ts';
 import { DecisionIcon, StatusIcon } from '../decisions/glyph.tsx';
 import { askNewDiagram, drawAsDiagram } from '../diagrams/actions.ts';
@@ -40,7 +41,7 @@ interface Entry {
   hint?: string;
   keys?: string;
   icon: ReactNode;
-  group: 'Elements' | 'Data' | 'Requirements' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
+  group: 'Elements' | 'Data Structures' | 'Requirements' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
   mono?: boolean;
   run: () => void;
 }
@@ -51,8 +52,8 @@ const NONE: string[] = [];
 export function Palette() {
   const index = useIndex();
   const model = useStore((s) => s.model);
-  const perspective = useStore((s) => s.perspective);
-  const structureSelection = useStore((s) => (s.perspective === 'structure' ? s.selection.elementIds : NONE));
+  const view = useStore((s) => s.view);
+  const mapSelection = useStore((s) => (s.view === 'structure' ? s.selection.elementIds : NONE));
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);
@@ -67,7 +68,7 @@ export function Palette() {
         detail: path || undefined,
         hint: el.kind === 'data' ? 'data' : el.kind,
         icon: <KindIcon kind={el.kind} size={15} />,
-        group: el.kind === 'data' ? 'Data' : 'Elements',
+        group: el.kind === 'data' ? 'Data Structures' : 'Elements',
         run: () => navigateToElement(el.id),
       });
     }
@@ -110,24 +111,24 @@ export function Palette() {
       });
     const cmd = (id: string, label: string, icon: ReactNode, run: () => void, keys?: string): Entry => ({ id: `cmd:${id}`, label, icon, run, keys, group: 'Commands' });
     out.push(
-      cmd('structure', 'Go to Structure', <Network {...ICON} />, () => setPerspective('structure'), '1'),
-      cmd('requirements', 'Go to Requirements', <RequirementIcon {...ICON} />, () => setPerspective('requirements'), '2'),
-      cmd('decisions', 'Go to Decisions', <DecisionIcon {...ICON} />, () => setPerspective('decisions'), '3'),
-      cmd('data', 'Go to Data', <Braces {...ICON} />, () => setPerspective('data'), '4'),
-      cmd('flows', 'Go to Flows', <Rows3 {...ICON} />, () => setPerspective('flows'), '5'),
-      cmd('diagrams', 'Go to Diagrams', <Shapes {...ICON} />, () => setPerspective('diagrams'), '6'),
-      cmd('docs', 'Go to Docs', <FileText {...ICON} />, () => setPerspective('docs'), '7'),
-      ...(perspective === 'diagrams' || perspective === 'docs' || perspective === 'decisions' || perspective === 'requirements' ? [] : [cmd('new', perspective === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
+      cmd('structure', `Go to ${VIEWS.structure.name}`, <Network {...ICON} />, () => setView('structure'), '1'),
+      cmd('requirements', `Go to ${VIEWS.requirements.name}`, <RequirementIcon {...ICON} />, () => setView('requirements'), '2'),
+      cmd('decisions', `Go to ${VIEWS.decisions.name}`, <DecisionIcon {...ICON} />, () => setView('decisions'), '3'),
+      cmd('data', `Go to ${VIEWS.data.name}`, <Braces {...ICON} />, () => setView('data'), '4'),
+      cmd('flows', `Go to ${VIEWS.flows.name}`, <Rows3 {...ICON} />, () => setView('flows'), '5'),
+      cmd('diagrams', `Go to ${VIEWS.diagrams.name}`, <Shapes {...ICON} />, () => setView('diagrams'), '6'),
+      cmd('docs', `Go to ${VIEWS.docs.name}`, <FileText {...ICON} />, () => setView('docs'), '7'),
+      ...(view === 'diagrams' || view === 'docs' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
       cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, startNewRequirement),
       cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewDecision('question')),
       cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewDecision('decision')),
       cmd('new-diagram', 'New diagram', <Plus {...ICON} />, () => {
-        setPerspective('diagrams');
+        setView('diagrams');
         setTimeout(askNewDiagram, 30);
       }),
-      ...(perspective === 'diagrams' && getState().diagramId ? [cmd('new-box', 'New box', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')] : []),
-      ...(structureSelection.length
-        ? [cmd('draw', `Draw as diagram${structureSelection.length > 1 ? ` (${structureSelection.length} elements)` : ''}`, <PenTool {...ICON} />, () => drawAsDiagram(structureSelection))]
+      ...(view === 'diagrams' && getState().diagramId ? [cmd('new-box', 'New box', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')] : []),
+      ...(mapSelection.length
+        ? [cmd('draw', `Draw as diagram${mapSelection.length > 1 ? ` (${mapSelection.length} elements)` : ''}`, <PenTool {...ICON} />, () => drawAsDiagram(mapSelection))]
         : []),
       cmd('tidy', 'Tidy layout', <LayoutGrid {...ICON} />, () => sendCanvasCommand('tidy')),
       cmd('names-only', useStore.getState().namesOnly ? 'Show summaries on nodes' : 'Names only on nodes', <Text {...ICON} />, toggleNamesOnly),
@@ -143,7 +144,7 @@ export function Palette() {
       cmd('help', 'Shortcuts and help', <CircleQuestionMark {...ICON} />, () => setOverlay('help'), '?'),
     );
     return out;
-  }, [model, index, perspective, structureSelection]);
+  }, [model, index, view, mapSelection]);
 
   const results = useMemo(() => {
     const q = query.trim();
@@ -154,7 +155,7 @@ export function Palette() {
       const diagrams = entries.filter((e) => e.group === 'Diagrams').slice(0, 3);
       return [...here, ...flows, ...diagrams, ...entries.filter((e) => e.group === 'Commands')];
     }
-    const weight: Record<Entry['group'], number> = { Elements: 30, Data: 28, Requirements: 27, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
+    const weight: Record<Entry['group'], number> = { Elements: 30, 'Data Structures': 28, Requirements: 27, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
     return entries
       .map((e) => ({ e, score: Math.max(fuzzyScore(q, e.label), fuzzyScore(q, `${e.detail ?? ''} ${e.label}`) - 40) }))
       .filter((x) => x.score >= 0)

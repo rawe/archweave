@@ -1,0 +1,698 @@
+.data-structures-view,
+.flows-view {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── Shared list rail ── */
+
+.rail {
+  position: absolute;
+  z-index: 38;
+  top: var(--top-h);
+  left: var(--gutter);
+  bottom: calc(var(--gutter) + var(--drawer-h));
+  width: var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  animation: rail-in 180ms var(--ease);
+}
+
+@keyframes rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+.rail-collapsed {
+  position: absolute;
+  z-index: 38;
+  top: var(--top-h);
+  left: var(--gutter);
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.rail-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 6px 8px;
+}
+
+.rail-top .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.rail-filter {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
+}
+
+.rail-filter:focus {
+  border-color: var(--human);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--human-soft);
+}
+
+.rail-list {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 8px;
+}
+
+.rail-group + .rail-group {
+  margin-top: 10px;
+}
+
+.rail-group-label {
+  padding: 6px 8px 3px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.rail-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  padding: 7px 8px;
+  transition: background-color 120ms, color 120ms;
+  line-height: 18px;
+  border-radius: 7px;
+  text-align: left;
+}
+
+.rail-item:hover {
+  background: var(--surface-2);
+}
+
+.rail-item.is-active {
+  background: var(--human-soft);
+  color: var(--human);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--human-ring);
+}
+
+.rail-item.is-planned .rail-item-name {
+  color: var(--ink-2);
+}
+
+.rail-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rail-item-meta {
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.rail-item.is-active .rail-item-meta {
+  color: var(--human);
+}
+
+.rail-empty {
+  padding: 10px 8px;
+  color: var(--ink-3);
+}
+
+.rail-foot {
+  padding: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.rail-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.rail-add:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.rail-new {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--human);
+  box-shadow: 0 0 0 3px var(--human-soft);
+  background: var(--surface);
+}
+
+/* ── Catalog: every structure as an index ── */
+
+.catalog {
+  padding: 14px 24px 72px 64px;
+  transition: padding-left 200ms var(--ease);
+}
+
+.data-structures-view.has-rail .catalog {
+  padding-left: calc(var(--rail-end) + 12px);
+}
+
+.catalog-sheet {
+  margin: 0 auto;
+  max-width: 1280px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 252px), 1fr));
+  gap: 20px 12px;
+}
+
+/* Let large owners use the full row. Small groups can still sit beside one another. */
+.catalog-group:has(li:nth-child(4)) {
+  grid-column: 1 / -1;
+}
+
+.catalog-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 2px 7px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.catalog-owner {
+  min-width: 0;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.catalog-owner:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.catalog-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 252px), 1fr));
+  gap: 6px 12px;
+}
+
+.catalog-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  height: 100%;
+  padding: 7px 10px 7px 12px;
+  line-height: 18px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: var(--surface);
+  text-align: left;
+  transition:
+    border-color var(--t-focus),
+    box-shadow var(--t-focus);
+}
+
+.catalog-card:hover {
+  border-color: var(--human);
+  box-shadow: var(--shadow-card);
+}
+
+.catalog-card:focus-visible {
+  outline: none;
+  border-color: var(--human);
+  box-shadow: 0 0 0 3px var(--human-soft);
+}
+
+.catalog-card.status-planned {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: var(--planned-fill);
+}
+
+.catalog-card.status-deprecated .catalog-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+  color: var(--ink-2);
+}
+
+.catalog-card .node-stale {
+  margin-top: 0;
+  flex: none;
+}
+
+.catalog-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.catalog-format {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 15px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.catalog-fields {
+  flex: none;
+  min-width: 18px;
+  text-align: right;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-card.is-leaving {
+  animation: leave 800ms var(--ease) forwards;
+  pointer-events: none;
+}
+
+.catalog-nomatch,
+.catalog-empty {
+  color: var(--ink-2);
+}
+
+.catalog-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 0 24px;
+  font-size: var(--fs-15);
+}
+
+.catalog-empty-hint {
+  color: var(--ink-3);
+  font-size: var(--fs-13);
+}
+
+.link-btn {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.data-structure-composer {
+  position: absolute;
+  z-index: 40;
+  top: calc(var(--top-h) + 28px);
+  left: 50%;
+}
+
+.data-structure-composer .composer {
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 899px) {
+  .rail-collapsed { top: var(--gutter); }
+  .rail { z-index: 54; }
+  .data-structures-view .catalog,
+  .data-structures-view.has-rail .catalog { padding-inline: var(--gutter); }
+}
+
+/* ── Focus: one structure and its neighborhood ── */
+
+.dcard {
+  box-shadow: var(--shadow-card);
+  position: relative;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  animation: dcard-in 220ms var(--ease) both;
+  transition:
+    border-color var(--t-focus),
+    box-shadow var(--t-focus),
+    opacity var(--t-focus);
+}
+
+@keyframes dcard-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.dcard.is-center {
+  border-color: var(--human);
+  box-shadow: 0 0 0 3px var(--human-soft);
+}
+
+.dcard.is-left,
+.dcard.is-right {
+  cursor: pointer;
+}
+
+.dcard.is-left:hover,
+.dcard.is-right:hover {
+  border-color: var(--line-strong);
+}
+
+.dcard.is-lit {
+  border-color: color-mix(in srgb, var(--human) 45%, var(--line));
+}
+
+.dcard:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--human-soft);
+  border-color: var(--human);
+}
+
+.dcard.status-planned {
+  border-style: dashed;
+  background: var(--planned-fill);
+}
+
+.dcard.status-planned:not(.is-center) {
+  border-color: var(--line-strong);
+}
+
+.dcard.status-deprecated .dcard-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+
+.has-hover .dcard.is-left:not(.is-lit),
+.has-hover .dcard.is-right:not(.is-lit) {
+  opacity: 0.55;
+}
+
+.dcard-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dcard-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dcard-title .node-icon,
+.dcard-title .node-mark {
+  height: auto;
+}
+
+.dcard-title .node-stale {
+  margin-top: 0;
+  flex: none;
+}
+
+.dcard-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 560;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.dcard.is-center .dcard-name {
+  line-height: 20px;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.dcard-format {
+  flex: none;
+  /* Matches FORMAT_MAX in focusLayout.ts, which sizes the header from it. */
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  height: 18px;
+  line-height: 17px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.dcard.is-center .dcard-format {
+  max-width: 104px;
+}
+
+.dcard-owner {
+  align-self: flex-start;
+  max-width: 100%;
+  padding-left: 23px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.dcard-owner:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.dcard-fields {
+  padding: 3px 0 0;
+}
+
+.dcard.is-left .dcard-fields,
+.dcard.is-right .dcard-fields {
+  padding-top: 0;
+}
+
+.dcard-field {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  margin: 0 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: var(--fs-12);
+  line-height: 16px;
+  transition: background-color var(--t-focus);
+}
+
+.dcard-field.has-link {
+  padding-right: 28px;
+}
+
+/* a type too long for the line sits below the name, as a block of its own */
+.dcard-field.is-stacked .dcard-field-name {
+  flex-basis: 100%;
+}
+
+.dcard-field.is-stacked .dcard-field-type {
+  margin-left: 0;
+  padding-left: 12px;
+  text-align: left;
+}
+
+.dcard-field.is-linkable {
+  cursor: pointer;
+}
+
+.dcard-field-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dcard-opt {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  margin-left: 1px;
+}
+
+.dcard-field-type {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.dcard-link {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+
+.dcard-field.is-lit {
+  background: var(--human-soft);
+}
+
+.dcard-field.is-lit .dcard-field-type,
+.dcard-field.is-lit .dcard-link {
+  color: var(--human);
+}
+
+.dcard-field.is-empty {
+  color: var(--ink-3);
+}
+
+.dcard-more {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  text-align: left;
+}
+
+.dcard-more:hover {
+  color: var(--ink);
+}
+
+.dcard.is-left .dcard-more,
+.dcard.is-right .dcard-more {
+  border-top: 0;
+}
+
+/* threads of the focus view: one SVG layer under the cards */
+.react-flow__node.rf-threads {
+  pointer-events: none !important;
+}
+
+.dthreads {
+  display: block;
+  overflow: visible;
+  transition: opacity 200ms var(--ease);
+}
+
+.dthreads.has-lit .thread:not(.is-lit) {
+  opacity: 0.3;
+}
+
+.canvas-data.is-moving .dthreads {
+  opacity: 0;
+  transition: none;
+}
+
+.canvas-data.is-moving .react-flow__node {
+  transition: transform 300ms var(--ease);
+}
+
+/* who touches the structure */
+.dusers {
+  position: relative;
+  display: grid;
+  gap: 12px;
+}
+
+.dusers-stem {
+  position: absolute;
+  top: -44px;
+  left: 50%;
+  height: 36px;
+  border-left: 1px dashed var(--thread);
+}
+
+.dusers-label {
+  margin-bottom: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.dusers-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.duser {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: var(--neighbor-fill);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: left;
+}
+
+.duser svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.duser:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.duser-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dcard,
+  .catalog-card.is-leaving {
+    animation: none;
+  }
+  .catalog-card.is-leaving {
+    display: none;
+  }
+}

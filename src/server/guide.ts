@@ -1,6 +1,10 @@
 import { DECISION_STATUS_MEANING } from '../shared/decisions.ts';
 import { DECISION_STATUSES } from '../shared/model.ts';
+import { VIEW_LIST, TERMS } from '../shared/labels.ts';
 import { PLAYBOOKS } from './playbooks.ts';
+
+/** The views as the human sees them, with the key that names each in `get_context` and `focus_ui`. */
+const VIEW_GUIDE = VIEW_LIST.map((v) => `- ${v.name} (\`${v.key}\`): ${v.summary}`).join('\n');
 
 const STATUS_LIST = DECISION_STATUSES.map((s) => `- \`${s}\`: ${DECISION_STATUS_MEANING[s]}`).join('\n');
 
@@ -10,6 +14,13 @@ export const GUIDE = `# Working with ArchWeave
 ArchWeave holds the architecture of the repository you are working in. A developer sees and edits the same model in a browser while you work on it through these tools. Keep the model truthful to the code and readable by a person: it is a map the human uses to think and to direct you, not a dump of the code.
 
 This is the modeling guide. Diagrams, the drawings beside the model, have their own: \`get_guide\` with topic "diagrams".
+
+## Views
+
+The browser shows the ${TERMS.content.toLowerCase()} of one ${TERMS.model.toLowerCase()} in seven views, its tabs. Call a view by its name when you talk to the human. \`get_context\` reports the open view and \`focus_ui\` opens one by its key in \`perspective\`:
+${VIEW_GUIDE}
+
+A diagram is drawn separately and never changes the Architecture Map. A data structure is a definition (fields, types, references), never stored data.
 
 ## When to call what
 
@@ -78,7 +89,7 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
 
 A requirement says what must hold. A decision records a choice, and a note tracks a task. Keep them separate. Before designing or implementing, read \`get_element\` for the affected elements. It includes requirements on them, their ancestors and the whole project. Use \`list_requirements\` for the project, or filter by \`about\` (includes descendants unless \`includeInside: false\`), \`query\` or \`status\` (an array). Use \`get_element\` with \`type: "requirement"\` for the full text and links, and \`focus_ui\` with \`requirementId\` to show it.
 
-- Use the Requirements perspective or \`requirements\` in \`apply_changes\`. Record a single testable rule in \`title\` and optional Markdown details in \`description\`. Keep uncertain ideas \`proposed\` (default). Use \`accepted\` for binding requirements, including when asked to accept one directly. Acceptance makes no claim about implementation. Both statuses can be set from either interface.
+- Use the Requirements view or \`requirements\` in \`apply_changes\`. Record a single testable rule in \`title\` and optional Markdown details in \`description\`. Keep uncertain ideas \`proposed\` (default). Use \`accepted\` for binding requirements, including when asked to accept one directly. Acceptance makes no claim about implementation. Both statuses can be set from either interface.
 - Set \`about\` to one or more element ids, or [] for the whole project. Link related decisions by id in \`decisions\`. Both ends show the link. Edit individual links with \`addAbout\`, \`removeAbout\`, \`addDecisions\`, \`removeDecisions\`.
 - Deleting a decision clears its links. When deleting the last target, reassign the requirement, explicitly set \`about: []\`, or delete it via \`remove.requirements\` in the same change set.
 
@@ -132,6 +143,7 @@ export const INSTRUCTIONS = `ArchWeave holds this repository’s architecture. Y
 - Check applicable constraints with \`get_element\` and \`list_requirements\`. In \`apply_changes\`, use \`requirements\` for what must hold and \`decisions\` for why. Propose uncertain requirements. When asked to accept or decide, do it directly.
 - Modeling is human-directed: reflect the code, answer notes, carry out requests; do not restructure or rename on your own initiative. Planned elements and open human notes are design intent.
 - Keep the model truthful to the code and readable by a person.
+- Call the views by the names the human reads in the tabs: ${VIEW_LIST.map((v) => v.name).join(', ')}. \`perspective\` in \`get_context\` and \`focus_ui\` holds a view's key; ${VIEW_LIST.filter((v) => v.name.toLowerCase() !== v.key).map((v) => `\`${v.key}\` is ${v.name}`).join(', ')}.
 - Diagrams are drawings: shapes may link to model items, connectors are never relations, and the model stays the source of truth.
 - Do not send \`layout\`. Leave diagram positions out unless the human asked for a place.
 - Errors name the entry and suggest the id you probably meant; fix and resend.
@@ -148,7 +160,7 @@ A diagram is a drawing beside the model: shapes and connectors placed on purpose
 - Removing an element keeps its shapes, unlinked, with the name they showed.
 
 ## Workflow
-1. When the human refers to what they see ("this diagram", "the selected box"), call \`get_context\`: in the diagrams perspective it returns the open diagram and the selected shapes and connectors.
+1. When the human refers to what they see ("this diagram", "the selected box"), call \`get_context\`: in the Diagrams view it returns the open diagram and the selected shapes and connectors.
 2. Read a diagram with \`get_element\` and its id: shapes nested in their groups, each with \`label\` (what it shows), \`link\`, the style set on it and \`at: [x, y, w, h]\`; connectors; \`lints\`. \`get_model\` lists every diagram.
 3. Write with one \`apply_changes\` per coherent step. Choose a readable diagram id ("checkout-flow") and shape ids ("api", "orders-db"); connectors name shapes by id.
 4. Leave out \`x\`, \`y\`, \`w\` and \`h\`. The server sizes every shape to its text and arranges the diagram in its \`direction\`.
@@ -161,7 +173,7 @@ A diagram is a drawing beside the model: shapes and connectors placed on purpose
 - \`shapes\` and \`connectors\` are full lists that replace the stored ones. Use them to create a diagram.
 - \`setShapes\` / \`setConnectors\` upsert single entries by id: only the given properties change, \`null\` clears an optional one (an empty string clears \`text\` or \`label\`). \`removeShapes\` / \`removeConnectors\` take ids. Removing a shape removes its connectors; what sat in a removed group moves out.
 - \`arrange\`: "new" (the default) places only shapes without a position and moves nothing else; "all" arranges every shape afresh.
-- \`seed\`: element ids to draw from the model. Each element not on the diagram yet gets a linked shape with the element id as shape id (stores as cylinders, queues as pills, actors as actors, externals and planned elements dashed), an element seeded with its parent sits inside it as a group, and the relations become connectors, lifted as the structure view lifts them: a relation between elements that are not drawn runs between their nearest drawn ancestors, relations lifting to the same pair share one connector (labelled only when they all say the same); label the few of those that carry the picture yourself, in a word or two, since a long label on a seeded line collides with its neighbours, and pairs already connected are left alone. A new diagram seeded without \`direction\` gets whichever direction reads better.
+- \`seed\`: element ids to draw from the model. Each element not on the diagram yet gets a linked shape with the element id as shape id (stores as cylinders, queues as pills, actors as actors, externals and planned elements dashed), an element seeded with its parent sits inside it as a group, and the relations become connectors, lifted as the Architecture Map lifts them: a relation between elements that are not drawn runs between their nearest drawn ancestors, relations lifting to the same pair share one connector (labelled only when they all say the same); label the few of those that carry the picture yourself, in a word or two, since a long label on a seeded line collides with its neighbours, and pairs already connected are left alone. A new diagram seeded without \`direction\` gets whichever direction reads better.
 - \`remove: {"diagrams": [id]}\` deletes a diagram.
 
 ## Vocabulary
@@ -234,7 +246,7 @@ Seeding from elements and adding a note:
 /** The documents guide: `get_guide` with topic "documents". */
 export const DOCUMENTS_GUIDE = `# Writing documents in ArchWeave
 
-A document is a page of prose about the architecture: an overview, a design note, an onboarding guide. Pages live in a tree (\`parent\`, \`order\`). The human writes them in a block editor in the Docs perspective; you read and edit the same pages through \`get_document\`, \`get_context\` and \`apply_changes\`.
+A document is a page of prose about the architecture: an overview, a design note, an onboarding guide. Pages live in a tree (\`parent\`, \`order\`). The human writes them in a block editor in the Documents view; you read and edit the same pages through \`get_document\`, \`get_context\` and \`apply_changes\`.
 
 ## The block list
 A document's body is a list of blocks, each with a stable \`id\`:
@@ -245,7 +257,7 @@ Any block may carry \`sources\`: [{type, id}], the model items the text is about
 Block ids are how patches address text. Get them from \`get_document\` (blocks and the whole body as Markdown) or from \`get_context\` (the open page and the human's selection).
 
 ## Requirements and decisions lists
-Insert a list directly with \`/requirements\` or \`/decisions\` in Docs, or send an embed block through \`apply_changes\`. Choose one mode. Both read current titles, status and scope.
+Insert a list directly with \`/requirements\` or \`/decisions\` in Documents, or send an embed block through \`apply_changes\`. Choose one mode. Both read current titles, status and scope.
 - For specific entries in order use \`{"embed":{"item":{"type":"requirements","ids":["offline-orders","local-search"]}}}\`.
 - To include future matches use \`{"embed":{"item":{"type":"decisions","filter":{"about":"orders","statuses":["decided"]}}}}\`. An empty filter shows all. Optionally add \`only: true\` to exclude descendants or \`query\` for words in the record or element names. Use the statuses for that type. Either mode works for either list.
 - In Markdown use \`![](archweave:requirements?about=orders&statuses=accepted)\` or \`![](archweave:decisions?ids=orders-in-sqlite)\`. Single cards use singular types. Existing element embeds with view \`decisions\` still work.

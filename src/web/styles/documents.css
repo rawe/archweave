@@ -1,0 +1,1230 @@
+/* ─── Documents view: pages ─────────────────────────────────────────────── */
+
+.documents-view {
+  position: absolute;
+  inset: 0;
+}
+
+.documents-scroll {
+  padding-left: 64px;
+  padding-bottom: var(--gutter);
+  transition: padding-left 200ms var(--ease);
+}
+
+.documents-view.has-rail .documents-scroll {
+  padding-left: var(--rail-end);
+}
+
+.view-empty {
+  max-width: 460px;
+  margin: 18vh auto 0;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  line-height: 1.6;
+}
+
+/* The writing column: 720 px of text, the margin to its right holds sources. */
+.documents-scroll > .page {
+  position: relative;
+  max-width: 802px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: 26px 40px 56px;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.page-title {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  /* The one size outside the type scale: a page title reads as the page's name, not as another heading. */
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  outline: none;
+}
+
+.page-title::placeholder {
+  color: var(--ink-3);
+}
+
+.page-menu-btn {
+  margin-top: 4px;
+  opacity: 0.6;
+}
+
+.page-head:hover .page-menu-btn,
+.page-menu-btn:focus-visible,
+.page-menu-btn[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.page-flow {
+  position: relative;
+}
+
+/* The editor's text. */
+.page-body {
+  min-height: 40vh;
+  outline: none;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+.page-body > * {
+  margin: 0;
+  border-radius: 4px;
+  transition: background-color 600ms var(--ease);
+}
+
+.page-body > * + * {
+  margin-top: 10px;
+}
+
+.page-body > .is-revealed {
+  background: var(--agent-soft);
+  transition: none;
+}
+
+.page-body h1,
+.page-body h2,
+.page-body h3 {
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.page-body h1 {
+  margin-top: 32px;
+  font-size: var(--fs-24);
+  line-height: 1.3;
+}
+
+.page-body h2 {
+  margin-top: 26px;
+  font-size: var(--fs-18);
+  line-height: 1.4;
+}
+
+.page-body h3 {
+  margin-top: 20px;
+  font-size: var(--fs-15);
+}
+
+.page-body > :first-child {
+  margin-top: 0;
+}
+
+.page-body ul,
+.page-body ol {
+  padding-left: 24px;
+}
+
+.page-body ul {
+  list-style: disc;
+}
+
+.page-body ol {
+  list-style: decimal;
+}
+
+.page-body li::marker {
+  color: var(--ink-2);
+}
+
+.page-body li + li,
+.page-body li > ul,
+.page-body li > ol {
+  margin-top: 3px;
+}
+
+.page-body ul[data-type='taskList'] {
+  padding-left: 2px;
+  list-style: none;
+}
+
+.page-body ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.page-body ul[data-type='taskList'] li > label {
+  flex: none;
+  margin-top: 5px;
+}
+
+.page-body ul[data-type='taskList'] li > label input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ink-2);
+}
+
+.page-body ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.page-body ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-body blockquote {
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--line-strong);
+  color: var(--ink-2);
+}
+
+.page-body pre {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.page-body code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.page-body pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.page-body hr {
+  height: 1px;
+  margin: 22px 0;
+  border: 0;
+  background: var(--line);
+}
+
+.page-body hr.ProseMirror-selectednode {
+  box-shadow: 0 0 0 3px var(--human-ring);
+}
+
+.page-body a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: text;
+}
+
+/* Tables, in the editor and on static pages alike: header row on a quiet ground, inline content only. */
+.page-body table,
+.page-static-block table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.page-body table:not(.embed-table) th,
+.page-body table:not(.embed-table) td,
+.page-static-block th,
+.page-static-block td {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+/* An empty cell on a static page still holds a line, as it does in the editor. */
+.page-static-block td:empty::before {
+  content: '\200b';
+}
+
+.page-body table:not(.embed-table) th,
+.page-static-block th {
+  background: var(--surface-2);
+  font-weight: 560;
+}
+
+/* Alignment comes as a style in the editor and as an `align` attribute from Markdown; without either, left. */
+.page-body table:not(.embed-table) th:not([style*='text-align']),
+.page-static-block th:not([align]) {
+  text-align: left;
+}
+
+.page-body .selectedCell {
+  background: var(--human-soft);
+}
+
+/* Links into the model and to other pages: a quiet dotted line, so references read as such. */
+.page-body a[href^='archweave:'] {
+  text-decoration-style: dotted;
+  text-decoration-color: var(--ink-2);
+  text-decoration-thickness: 1.5px;
+}
+
+.page-body p.is-empty::before,
+.page-body h1.is-empty::before,
+.page-body h2.is-empty::before,
+.page-body h3.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.page-body .ProseMirror-gapcursor::after {
+  border-top-color: var(--ink);
+}
+
+.page-body ::selection {
+  background: var(--human-soft);
+}
+
+/* Embed blocks: the controls show on hover, focus and selection. */
+.page-embed {
+  margin: 18px 0;
+}
+
+.page-embed > .embed {
+  margin: 0;
+}
+
+.page-body:focus-within .page-embed.is-selected > .embed {
+  border-color: var(--human);
+  box-shadow: 0 0 0 3px var(--human-ring);
+}
+
+.page-embed .embed-actions {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.page-embed:hover .embed-actions,
+.page-embed:focus-within .embed-actions,
+.page-body:focus-within .page-embed.is-selected .embed-actions {
+  opacity: 1;
+}
+
+.embed-open.is-on {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.page-embed-caption {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  text-align: center;
+  outline: none;
+}
+
+.page-embed-caption.is-static {
+  margin: 6px 0 0;
+}
+
+/* The margin: sources beside their block, conflicts on it. */
+.page-margin {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 56px);
+  width: 200px;
+}
+
+.page-margin-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 7px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.source-chip-open {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 7px;
+  text-align: left;
+  line-height: 16px;
+}
+
+.source-chip-open > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink-3);
+}
+
+.source-chip-open > span {
+  overflow-wrap: anywhere;
+}
+
+.source-chip-open:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.source-chip.is-missing .source-chip-open {
+  color: var(--warn);
+  text-decoration: line-through;
+}
+
+.source-chip-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: var(--ink-3);
+  opacity: 0;
+}
+
+.source-chip:hover .source-chip-remove,
+.source-chip-remove:focus-visible {
+  opacity: 1;
+}
+
+.source-chip-remove:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.conflict-card {
+  width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--agent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+}
+
+.conflict-card blockquote {
+  margin: 6px 0 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--agent);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conflict-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* The block handle, in the left margin beside the hovered block's first line; the strip it sits on keeps the hover. */
+.page-flow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 36px;
+}
+
+.block-handle {
+  position: absolute;
+  left: -30px;
+  display: flex;
+  width: 30px;
+  height: 24px;
+}
+
+.block-handle-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--ink-3);
+  cursor: grab;
+}
+
+.block-handle-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+/* Where a dragged block lands: a line in the gap above the block below it, or under the last one. */
+.page-body > .is-drop-before,
+.page-body > .is-drop-after {
+  position: relative;
+}
+
+.page-body > .is-drop-before::after,
+.page-body > .is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--human);
+  pointer-events: none;
+}
+
+.page-body > .is-drop-before::after {
+  top: -6px;
+}
+
+.page-body > .is-drop-after::after {
+  bottom: -6px;
+}
+
+.page-flow:has(.is-moving-block) :is(.prosemirror-dropcursor-block, .prosemirror-dropcursor-inline) {
+  display: none;
+}
+
+/* Narrow screens: the margin keeps only the icons; each still names its source on hover and to screen readers. */
+@media (max-width: 1460px) {
+  .page-margin {
+    left: calc(100% + 8px);
+    width: 30px;
+  }
+
+  .source-chip-open > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .source-chip-remove {
+    display: none;
+  }
+
+  .conflict-card {
+    position: relative;
+    left: -260px;
+  }
+}
+
+.page-linked {
+  margin-top: 56px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.page-linked h2 {
+  margin-bottom: 6px;
+  font-size: var(--fs-13);
+  font-weight: 560;
+}
+
+.page-linked ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+  padding: 0;
+}
+
+.page-linked button {
+  color: var(--ink);
+  text-decoration: underline dotted var(--ink-3);
+  text-underline-offset: 3px;
+}
+
+/* Slash menu, bubble, picker anchor. */
+.slash-menu {
+  position: fixed;
+  z-index: 80;
+  width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.slash-group {
+  padding: 6px 8px 3px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+}
+
+.slash-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  text-align: left;
+}
+
+.slash-item.is-active {
+  background: var(--surface-2);
+}
+
+.slash-hint {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+}
+
+.slash-empty {
+  padding: 8px;
+  color: var(--ink-3);
+}
+
+.page-bubble {
+  z-index: 70;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.page-bubble-row,
+.page-bubble-link {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.page-bubble-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.page-bubble-btn.is-wide {
+  padding: 0 8px;
+}
+
+.page-bubble-btn:hover:not(:disabled),
+.page-bubble-btn.is-on {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.page-bubble-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--line);
+}
+
+.page-bubble-target {
+  max-width: 320px;
+  padding: 0 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  overflow-wrap: anywhere;
+}
+
+.page-bubble-target.is-missing {
+  color: var(--warn);
+}
+
+.picker-anchor {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* The page tree in the rail. */
+.page-tree {
+  list-style: none;
+  padding: 0;
+}
+
+.page-tree-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  border-radius: 7px;
+}
+
+.page-tree-row .rail-item {
+  padding-right: 28px;
+}
+
+.page-tree-row .rail-new {
+  margin: 0 4px 2px 0;
+}
+
+.page-tree-twisty {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 30px;
+  color: var(--ink-3);
+}
+
+.page-tree-twisty svg {
+  transition: transform 120ms var(--ease);
+}
+
+.page-tree-twisty.is-open svg {
+  transform: rotate(90deg);
+}
+
+.page-tree-more {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--ink-3);
+  opacity: 0;
+}
+
+.page-tree-row:hover .page-tree-more,
+.page-tree-row:focus-within .page-tree-more,
+.page-tree-more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.page-tree-more:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Where a dragged page lands: a line among the siblings (under the whole subtree for "after"), or the row it nests in. */
+.page-tree li {
+  position: relative;
+}
+
+.page-tree-row.is-dragging {
+  opacity: 0.45;
+}
+
+.page-tree-row.is-drop-inside {
+  background: var(--human-soft);
+  box-shadow: inset 0 0 0 1.5px var(--human);
+}
+
+.page-tree li.is-drop-before::before,
+.page-tree li.is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--indent, 0px) + 18px);
+  right: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--human);
+  pointer-events: none;
+}
+
+.page-tree li.is-drop-before::before {
+  top: -1px;
+}
+
+.page-tree li.is-drop-after::after {
+  bottom: -1px;
+}
+
+/* Static pages (exports). */
+.page-static-summary {
+  margin: 4px 0 16px;
+  color: var(--ink-2);
+}
+
+.page-static-block {
+  margin: 10px 0;
+  font-size: var(--fs-15);
+  line-height: 1.65;
+}
+
+.page-static-embed {
+  margin: 18px 0;
+}
+
+/* What exports render into, in the app (hidden) and as the exported page. */
+.doc-export {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+
+.doc-export > .doc-title {
+  margin-bottom: 8px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.doc-export .page-static-block {
+  color: var(--ink);
+}
+
+.doc-export .page-static-block h1 {
+  margin-top: 28px;
+  font-size: var(--fs-24);
+  line-height: 1.3;
+}
+
+.doc-export .page-static-block h2 {
+  margin-top: 22px;
+  font-size: var(--fs-18);
+}
+
+.doc-export .page-static-block h3 {
+  margin-top: 18px;
+  font-size: var(--fs-15);
+}
+
+.doc-export .page-static-block blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--line-strong);
+  color: var(--ink-2);
+}
+
+.doc-export .page-static-block hr {
+  height: 1px;
+  border: 0;
+  background: var(--line);
+}
+
+.doc-export .page-static-block input[type='checkbox'] {
+  margin-right: 6px;
+}
+
+.doc-export .page-static-block li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.2em;
+}
+
+/* ─── Embeds ───────────────────────────────────────────────────────────── */
+
+.embed {
+  margin: 20px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.embed.is-missing {
+  border-style: dashed;
+  background: transparent;
+}
+
+.embed-cap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  flex-wrap: wrap;
+}
+
+.embed-cap > svg {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.embed-name {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+.embed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: none;
+}
+
+.embed-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-open:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.embed-views {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+
+.embed-view {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-view:hover {
+  color: var(--ink);
+}
+
+.embed-view.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.embed-body {
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+
+.embed-body:has(> .embed-diagram, > .embed-sequence) {
+  padding: 0;
+}
+
+.embed-empty {
+  color: var(--ink-3);
+}
+
+/* Diagrams: the drawing at its own size, shrinking to the column; on screen to 60% at most, then it scrolls. */
+.embed-diagram {
+  overflow-x: auto;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--canvas);
+}
+
+.embed-diagram.is-still {
+  overflow: visible;
+  background: #fff;
+}
+
+.embed-diagram svg {
+  display: block;
+  width: max(min(100%, var(--w)), calc(var(--w) * 0.6));
+  height: auto;
+  margin: 0 auto;
+}
+
+.embed-diagram.is-still svg {
+  width: min(100%, var(--w));
+}
+
+/* Sequences: the Flows drawing without its controls; wide ones scroll sideways on screen. */
+.embed-sequence .seq-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0;
+}
+
+.embed-sequence .seq-heads {
+  position: relative;
+  background: none;
+}
+
+.seq-scroll.is-read-only .seq-num {
+  cursor: default;
+}
+
+.seq-scroll.is-read-only .seq-label,
+.seq-scroll.is-read-only .seq-label:hover {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.seq-scroll.is-read-only .seq-part:hover {
+  border-color: var(--line);
+}
+
+/* Tables: fields, steps, children, relations. */
+.embed-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+
+.embed-table th {
+  padding: 0 12px 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.embed-table td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  /* Whole words set the column widths; only a word longer than its column breaks. */
+  overflow-wrap: break-word;
+}
+
+.embed-table tr:hover td {
+  background: var(--surface-2);
+}
+
+.embed-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.embed-table .embed-num {
+  width: 32px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.embed-quiet {
+  color: var(--ink-2);
+}
+
+.embed-named svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--ink-2);
+}
+
+.embed-field-name {
+  font-weight: 500;
+}
+
+.embed-opt {
+  margin-left: 1px;
+  color: var(--ink-3);
+}
+
+.embed-field-type {
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-ref svg {
+  color: var(--ink-3);
+}
+
+.embed-code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Cards. */
+.embed-card > * + * {
+  margin-top: 10px;
+}
+
+.embed-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.embed-status {
+  padding: 0 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 5px;
+}
+
+.embed-status.is-deprecated {
+  border-style: solid;
+  text-decoration: line-through;
+}
+
+.embed-summary {
+  color: var(--ink);
+}
+
+.embed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+@media (max-width: 899px) {
+  .documents-scroll { padding-left: var(--gutter); }
+}
+
+@media (max-width: 600px) {
+  .documents-scroll > .page { padding: 18px 26px 36px; }
+  .page-title { font-size: var(--fs-24); }
+  .page-margin { left: 100%; }
+  .block-handle { left: -24px; width: 24px; }
+  .embed-cap { padding: 8px; }
+  .embed-name { flex: 1 1 60%; }
+  .embed-actions { margin-left: 0; }
+  .embed-body { padding: 10px; }
+}
+
+@media (hover: none), (max-width: 600px) {
+  .page-embed .embed-actions { opacity: 1; }
+}
+
+/* The document's list picker reuses the list filters of Requirements and Decisions. */
+.dialog.doc-list-dialog {
+  width: min(660px, 100%);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.doc-list-dialog .dialog-title,
+.doc-list-dialog [role='status'] {
+  margin-right: auto;
+}
+
+.doc-list-dialog .dialog-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+
+.doc-list-selected {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-height: 84px;
+  overflow-y: auto;
+}
+
+.doc-list-selected .chip {
+  max-width: 100%;
+  gap: 5px;
+  padding-inline: 8px;
+}
+
+.doc-list-preview {
+  min-height: 88px;
+  max-height: 35vh;
+  overflow-y: auto;
+  padding-block: 4px;
+  border-block: 1px solid var(--line);
+}
+
+.doc-list-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+label.doc-list-row {
+  cursor: pointer;
+}
+
+label.doc-list-row:hover {
+  background: var(--surface-2);
+}
+
+.doc-list-row span:first-of-type {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.doc-list-row small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.doc-list-row input {
+  accent-color: var(--human);
+}
+
+.embed-record {
+  text-align: left;
+}
+
+.embed-record:hover {
+  color: var(--human);
+  text-decoration: underline;
+}

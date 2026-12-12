@@ -41,14 +41,14 @@ describe('exportModel', () => {
     const { content, filename, contentType } = exportModel(model, {}, { format: 'markdown' });
     expect(filename).toBe('shop.md');
     expect(contentType).toMatch(/markdown/);
-    expect(content.startsWith('# Shop\n\nSells things.\n\n## Structure\n\n### Overview\n\n```mermaid\nflowchart LR\n')).toBe(true);
+    expect(content.startsWith('# Shop\n\nSells things.\n\n## Architecture Map\n\n### Overview\n\n```mermaid\nflowchart LR\n')).toBe(true);
     expect(content).toContain('n0(("Customer"))');
     expect(content).toContain('[("Orders DB")]');
     expect(content).toContain('### Order API');
     expect(content).toContain('#### Checkout\n\n`component`\n\nTurns carts into orders.\n\nCode:\n- `api/checkout.ts` · `checkout` · lines 3–9');
     expect(content).toContain('-.->|"charges"|');
     expect(content).toContain('Open notes:\n- Use Stripe _(human)_');
-    expect(content).toContain('## Data');
+    expect(content).toContain('## Data Structures');
     expect(content).toContain('d0["Order"]');
     expect(content).toContain('| items | `OrderItem[]` → Order item |  |');
     expect(content).toContain('| sku (optional) | `string` |  |');
@@ -59,12 +59,12 @@ describe('exportModel', () => {
     expect(content).toContain('2. **Web app → Checkout**: POST /orders; retry (data: Order)');
   });
 
-  it('limits the document to a scope and perspectives, and can leave out code', () => {
+  it('limits the document to a scope and views, and can leave out code', () => {
     const { content } = exportModel(model, {}, { format: 'markdown', scopeId: 'api', perspectives: ['structure'], code: false });
     expect(content.startsWith('# Order API\n\nPart of Shop.\n\nTakes orders.')).toBe(true);
     expect(content).toContain('### Order API');
     expect(content).not.toContain('### Overview');
-    expect(content).not.toContain('## Data');
+    expect(content).not.toContain('## Data Structures');
     expect(content).not.toContain('## Flows');
     expect(content).not.toContain('api/checkout.ts');
   });

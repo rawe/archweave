@@ -1,5 +1,5 @@
 /**
- * Projects the model onto one structure canvas: the children of a scope, the
+ * Projects the model onto the Architecture Map: the children of a scope, the
  * outside elements they talk to, and the relations lifted to what is visible.
  */
 import type { Element, Model, Relation } from './model.ts';
@@ -68,7 +68,7 @@ export function descendantsOf(id: string, elements: readonly Element[]): Element
   return out;
 }
 
-export function projectStructure(model: Model, scopeId?: string): Projection {
+export function projectMap(model: Model, scopeId?: string): Projection {
   const byId = indexById(model.elements);
   const scope = scopeId ? byId.get(scopeId) : undefined;
   const scopeAncestors = scope ? ancestorsOf(scope.id, byId) : [];
