@@ -27,11 +27,11 @@ export const KIND_ICON: Record<ElementKind, LucideIcon> = {
   store: Database,
   queue: Inbox,
   agent: Bot,
-  data: Braces,
+  schema: Braces,
 };
 
-/** Kinds offered when creating on the structure canvas, in Tab order. */
-export const STRUCTURE_KINDS: ElementKind[] = ['service', 'app', 'component', 'module', 'store', 'queue', 'external', 'actor', 'agent', 'system'];
+/** Kinds offered when creating on the Architecture Map, in Tab order. */
+export const MAP_KINDS: ElementKind[] = ['service', 'app', 'component', 'module', 'store', 'queue', 'external', 'actor', 'agent', 'system'];
 
 export function KindIcon({ kind, size = 14, className }: { kind: ElementKind; size?: number; className?: string }) {
   const Icon = KIND_ICON[kind];

@@ -1,5 +1,5 @@
 /**
- * Automatic placement for the structure canvas, with ELK's layered algorithm.
+ * Automatic placement for the Architecture Map, with ELK's layered algorithm.
  *
  * A scope is laid out left to right and compact: the elements inside in a few
  * tight columns, neighbors on the rim (callers in a column on the left,

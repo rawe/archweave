@@ -40,7 +40,7 @@ export function FieldsEditor({ el, index }: { el: Element; index: ModelIndex }) 
         {fields.map((f, i) => (
           <FieldRow
             key={`${i}-${f.name}`}
-            structureId={el.id}
+            schemaId={el.id}
             field={f}
             index={index}
             dragging={drag?.from === i}
@@ -89,7 +89,7 @@ export function FieldsEditor({ el, index }: { el: Element; index: ModelIndex }) 
 }
 
 function FieldRow({
-  structureId,
+  schemaId,
   field,
   index,
   dragging,
@@ -102,7 +102,7 @@ function FieldRow({
   onChange,
   onRemove,
 }: {
-  structureId: string;
+  schemaId: string;
   field: Field;
   index: ModelIndex;
   dragging: boolean;
@@ -158,8 +158,8 @@ function FieldRow({
         </button>
       ) : null}
       <span className="field-actions">
-        <Tip label={target ? 'Change linked structure' : 'Link to a structure'} side="top">
-          <button ref={linkRef} type="button" className="row-remove" aria-label="Link to a structure" onClick={() => setPicking(true)}>
+        <Tip label={target ? 'Change linked schema' : 'Link to a schema'} side="top">
+          <button ref={linkRef} type="button" className="row-remove" aria-label="Link to a schema" onClick={() => setPicking(true)}>
             <Link2 size={13} strokeWidth={1.8} />
           </button>
         </Tip>
@@ -179,8 +179,8 @@ function FieldRow({
       {picking && (
         <Picker
           anchor={linkRef}
-          placeholder="Link to structure"
-          items={fieldLinkTargets(index.data, structureId).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
+          placeholder="Link to a schema"
+          items={fieldLinkTargets(index.schemas, schemaId).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
           onClose={() => setPicking(false)}
           onPick={(item) => onChange({ ref: item.id, type: field.type || item.label })}
         />

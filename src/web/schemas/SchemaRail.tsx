@@ -3,30 +3,31 @@ import { Plus } from 'lucide-react';
 import { Rail } from '../chrome/Rail.tsx';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { cx } from '../lib/dom.ts';
-import { dataFocusId, select, setState, useStore } from '../state/store.ts';
+import { focusedSchemaId, select, setState, useStore } from '../state/store.ts';
 import { useIndex } from '../state/selectors.ts';
-import { groupStructures } from './groups.ts';
+import { groupSchemas } from './groups.ts';
 
-export function DataRail() {
-  const open = useStore((s) => s.dataRailOpen);
-  const focus = useStore(dataFocusId);
+export function SchemaRail() {
+  const open = useStore((s) => s.schemaRailOpen);
+  const focus = useStore(focusedSchemaId);
   const unseen = useStore((s) => s.unseen);
-  const filter = useStore((s) => s.dataFilter);
+  const filter = useStore((s) => s.schemaFilter);
   const index = useIndex();
-  const groups = useMemo(() => groupStructures(index, filter), [index, filter]);
+  const groups = useMemo(() => groupSchemas(index, filter), [index, filter]);
 
   return (
     <Rail
+      view="schemas"
       open={open}
-      onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
-      label="Data structures"
+      onToggle={() => setState((s) => ({ schemaRailOpen: !s.schemaRailOpen }))}
+      label="Schemas"
       filter={filter}
-      onFilter={(dataFilter) => setState({ dataFilter })}
-      placeholder="Filter structures"
+      onFilter={(schemaFilter) => setState({ schemaFilter })}
+      placeholder="Filter schemas"
       footer={
         <button type="button" className="rail-add" onClick={() => sendCanvasCommand('compose')}>
           <Plus size={14} strokeWidth={1.8} aria-hidden />
-          New structure
+          New schema
         </button>
       }
     >
@@ -50,7 +51,7 @@ export function DataRail() {
           </ul>
         </section>
       ))}
-      {!groups.length && <p className="rail-empty">{filter ? 'No structure matches.' : 'No data structures yet.'}</p>}
+      {!groups.length && <p className="rail-empty">{filter ? 'No schema matches.' : 'No schemas yet.'}</p>}
     </Rail>
   );
 }

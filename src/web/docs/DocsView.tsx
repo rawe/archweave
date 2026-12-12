@@ -1,5 +1,5 @@
 /**
- * The Docs perspective (concept A, pages): a page tree on the left and the open page in a calm, centred
+ * The Documents view (concept A, pages): a page tree on the left and the open page in a calm, centred
  * writing column.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -17,7 +17,7 @@ import { PageEditor } from './PageEditor.tsx';
 export function DocsView() {
   const documents = useStore((s) => s.model.documents);
   const docId = useStore((s) => s.docId);
-  const railOpen = useStore((s) => s.dataRailOpen);
+  const railOpen = useStore((s) => s.schemaRailOpen);
   const doc = documents.find((d) => d.id === docId);
 
   // Open the first page when none is open; the breadcrumb shows the open page's name.
@@ -35,7 +35,7 @@ export function DocsView() {
           <PageEditor key={doc.id} doc={doc} />
         ) : (
           <div className="docs-empty">
-            <p>{docId ? 'This page does not exist (any more).' : 'Pages hold what you write about the architecture, with live views of diagrams, flows and data structures. Your agent can write and edit them too.'}</p>
+            <p>{docId ? 'This page does not exist (any more).' : 'Pages hold what you write about the architecture, with live views of diagrams, flows and schemas. Your agent can write and edit them too.'}</p>
             <button type="button" className="btn" onClick={() => createPage()}>
               New page
             </button>
@@ -67,7 +67,7 @@ function dropPlace(e: React.DragEvent<HTMLElement>): PageDrop['place'] {
 
 function PageRail() {
   const documents = useStore((s) => s.model.documents);
-  const open = useStore((s) => s.dataRailOpen);
+  const open = useStore((s) => s.schemaRailOpen);
   const [filter, setFilter] = useState('');
   const [drag, setDrag] = useState<PageDrag>();
   const matches = useMemo(() => {
@@ -76,8 +76,9 @@ function PageRail() {
   }, [documents, filter]);
   return (
     <Rail
+      view="docs"
       open={open}
-      onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
+      onToggle={() => setState((s) => ({ schemaRailOpen: !s.schemaRailOpen }))}
       label="Pages"
       filter={filter}
       onFilter={setFilter}

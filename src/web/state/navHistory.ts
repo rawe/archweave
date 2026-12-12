@@ -1,5 +1,5 @@
 /**
- * Back and Forward through the views the human moved through. The address holds the view (perspective,
+ * Back and Forward through the views the human moved through. The address holds the view (view,
  * scope, flow, diagram); each history entry's state holds the selection and the entry's place in the
  * app's own history, so Back restores what was selected and the app knows whether Back and Forward lead
  * anywhere. Works on any History-like object, so it is tested without a browser.

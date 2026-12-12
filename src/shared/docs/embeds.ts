@@ -43,7 +43,7 @@ export function embedViews(model: RefModel, ref: ItemRef): EmbedViewInfo[] {
     case 'element': {
       const el = model.elements.find((e) => e.id === ref.id);
       if (!el) return [];
-      return el.kind === 'data' ? views('fields', 'example', 'card', 'decisions') : views('card', 'children', 'relations', 'decisions');
+      return el.kind === 'schema' ? views('fields', 'example', 'card', 'decisions') : views('card', 'children', 'relations', 'decisions');
     }
     case 'doc':
       return [];

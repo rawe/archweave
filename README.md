@@ -1,12 +1,14 @@
 # ArchWeave
 
-A shared architecture workspace for a developer and a coding agent. The developer works in the browser, the agent works through MCP, and both edit the same model of the repository they are in: elements, relations, data structures and flows, each linked to the code that implements it.
+A shared architecture workspace for a developer and a coding agent. The developer works in the browser, the agent works through MCP, and both edit the same architecture model of the repository they are in: elements, relations, schemas and flows, each linked to the code that implements it.
+
+The browser shows this architecture content in seven views: the **Architecture Map** (a zoomable map of the components and their relations), **Requirements**, **Decisions**, **Schemas** (definitions of fields, types and references: the shape of data, never the data itself), **Flows**, **Diagrams** and **Documents**.
 
 Beside the model there are diagrams: freeform drawings of boxes, groups, notes and arrows that you or the agent draw to explain one idea. A shape can link to a model element and then shows its live name; the drawing itself never changes the model. Diagrams export as SVG and PNG.
 
 Requirements describe what must hold across the project or for specific elements. Proposed requirements are under discussion. Accepted requirements are binding, even when implementation is still pending. Decisions capture open questions, assumptions and settled choices. Each requirement can link to the decisions it motivated.
 
-Docs can show selected requirements and decisions or live lists that update as records match a filter. ArchWeave stores the model, layout, diagrams and documents as plain JSON in `.archweave/`, so you can version and review them like code.
+Documents can show selected requirements and decisions or live lists that update as records match a filter. ArchWeave stores the model, layout, diagrams and documents as plain JSON in `.archweave/`, so you can version and review them like code.
 
 ## Quick start
 
@@ -89,7 +91,7 @@ Requests whose `Host` or `Origin` header names another host (or an opaque `null`
 ```
 .archweave/
   model.json      elements, relations, flows, requirements and decisions sorted by id with defaults omitted
-  layout.json     positions on the structure canvases
+  layout.json     positions on the Architecture Map canvases
   diagrams/       one file per diagram, named after its id
   docs/           one file per document, named after its id
   .gitignore      ignores state/
@@ -97,7 +99,20 @@ Requests whose `Host` or `Origin` header names another host (or an opaque `null`
     journal.jsonl activity journal (last 500 entries)
 ```
 
-Commit `model.json`, `layout.json`, `diagrams/` and `docs/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A model with broken references (unknown ids, containment cycles, data references to non-data elements) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
+Commit `model.json`, `layout.json`, `diagrams/` and `docs/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A model with broken references (unknown ids, containment cycles, schema references to elements that are not schemas) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
+
+### Breaking change: vocabulary and data format
+
+This version breaks backwards compatibility. Views, element kinds and stored keys follow a new vocabulary, and ArchWeave reads only the current format. It does not convert older data itself: not at startup, and not in the Docker image.
+
+A data directory written by an earlier version must be converted once, before the new version starts, from a checkout of this repository:
+
+```sh
+npm run migrate -- /path/to/.archweave --dry-run   # show what would change
+npm run migrate -- /path/to/.archweave             # convert
+```
+
+The migration script is temporary and will be removed in a future version.
 
 ## Development
 

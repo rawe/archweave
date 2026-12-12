@@ -11,8 +11,8 @@ const base: Model = {
     { id: 'checkout', kind: 'component', name: 'Checkout', summary: '', description: '', parentId: 'api', status: 'built', tags: [], codeRefs: [], notes: [], fields: [] },
     { id: 'db', kind: 'store', name: 'DB', summary: '', description: '', status: 'built', tags: [], codeRefs: [], notes: [], fields: [] },
   ],
-  relations: [{ id: 'checkout-writes-db', from: 'checkout', to: 'db', kind: 'writes', label: '', description: '', dataIds: [], status: 'built', codeRefs: [] }],
-  flows: [{ id: 'buy', name: 'Buy', summary: '', steps: [{ from: 'checkout', to: 'db', label: 'save', dataIds: [], codeRefs: [] }] }],
+  relations: [{ id: 'checkout-writes-db', from: 'checkout', to: 'db', kind: 'writes', label: '', description: '', schemaIds: [], status: 'built', codeRefs: [] }],
+  flows: [{ id: 'buy', name: 'Buy', summary: '', steps: [{ from: 'checkout', to: 'db', label: 'save', schemaIds: [], codeRefs: [] }] }],
   diagrams: [],
   documents: [],
   decisions: [],
@@ -33,14 +33,14 @@ describe('applyLocal', () => {
 
   it('removes descendants, attached relations, flow steps and layout', () => {
     const { model, layout } = applyLocal(
-      { model: base, layout: { 'structure:api': { checkout: { x: 1, y: 2 } }, 'structure:root': { api: { x: 0, y: 0 }, db: { x: 9, y: 9 } } } },
+      { model: base, layout: { 'map:api': { checkout: { x: 1, y: 2 } }, 'map:root': { api: { x: 0, y: 0 }, db: { x: 9, y: 9 } } } },
       { remove: { elements: ['api'] } },
     );
     expect(model.elements.map((e) => e.id)).toEqual(['db']);
     expect(model.relations).toEqual([]);
     expect(model.flows[0]!.steps).toEqual([]);
-    expect(layout['structure:root']).toEqual({ db: { x: 9, y: 9 } });
-    expect(layout['structure:api']).toEqual({});
+    expect(layout['map:root']).toEqual({ db: { x: 9, y: 9 } });
+    expect(layout['map:api']).toEqual({});
   });
 
   it('adds a note once even if the change is applied twice', () => {

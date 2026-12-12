@@ -13,6 +13,7 @@
     "build:server": "esbuild src/server/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server/main.js && node scripts/copy-server-assets.mjs",
     "start": "node dist/server/main.js",
     "typecheck": "tsc --noEmit",
+    "migrate": "tsx scripts/migrate-data-dir.ts",
     "test": "vitest run"
   },
   "dependencies": {

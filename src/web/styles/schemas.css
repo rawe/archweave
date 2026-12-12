@@ -1,4 +1,4 @@
-.data-view,
+.schemas-view,
 .flows-view {
   position: absolute;
   inset: 0;
@@ -169,14 +169,14 @@
   background: var(--surface);
 }
 
-/* ── Catalog: every structure as an index ── */
+/* ── Catalog: every schema as an index ── */
 
 .catalog {
   padding: 14px 24px 72px 64px;
   transition: padding-left 200ms var(--ease);
 }
 
-.data-view.has-rail .catalog {
+.schemas-view.has-rail .catalog {
   padding-left: calc(var(--rail-end) + 12px);
 }
 
@@ -336,90 +336,90 @@ button.catalog-owner:hover {
   text-underline-offset: 3px;
 }
 
-.data-composer {
+.schema-composer {
   position: absolute;
   z-index: 40;
   top: calc(var(--top-h) + 28px);
   left: 50%;
 }
 
-.data-composer .composer {
+.schema-composer .composer {
   transform: translate(-50%, 0);
 }
 
 @media (max-width: 899px) {
   .rail-collapsed { top: var(--gutter); }
   .rail { z-index: 54; }
-  .data-view .catalog,
-  .data-view.has-rail .catalog { padding-inline: var(--gutter); }
+  .schemas-view .catalog,
+  .schemas-view.has-rail .catalog { padding-inline: var(--gutter); }
 }
 
-/* ── Focus: one structure and its neighborhood ── */
+/* ── Focus: one schema and its neighborhood ── */
 
-.dcard {
+.scard {
   box-shadow: var(--shadow-card);
   position: relative;
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
-  animation: dcard-in 220ms var(--ease) both;
+  animation: scard-in 220ms var(--ease) both;
   transition:
     border-color var(--t-focus),
     box-shadow var(--t-focus),
     opacity var(--t-focus);
 }
 
-@keyframes dcard-in {
+@keyframes scard-in {
   from {
     opacity: 0;
   }
 }
 
-.dcard.is-center {
+.scard.is-center {
   border-color: var(--human);
   box-shadow: 0 0 0 3px var(--human-soft);
 }
 
-.dcard.is-left,
-.dcard.is-right {
+.scard.is-left,
+.scard.is-right {
   cursor: pointer;
 }
 
-.dcard.is-left:hover,
-.dcard.is-right:hover {
+.scard.is-left:hover,
+.scard.is-right:hover {
   border-color: var(--line-strong);
 }
 
-.dcard.is-lit {
+.scard.is-lit {
   border-color: color-mix(in srgb, var(--human) 45%, var(--line));
 }
 
-.dcard:focus-visible {
+.scard:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--human-soft);
   border-color: var(--human);
 }
 
-.dcard.status-planned {
+.scard.status-planned {
   border-style: dashed;
   background: var(--planned-fill);
 }
 
-.dcard.status-planned:not(.is-center) {
+.scard.status-planned:not(.is-center) {
   border-color: var(--line-strong);
 }
 
-.dcard.status-deprecated .dcard-name {
+.scard.status-deprecated .scard-name {
   text-decoration: line-through;
   text-decoration-color: var(--ink-3);
 }
 
-.has-hover .dcard.is-left:not(.is-lit),
-.has-hover .dcard.is-right:not(.is-lit) {
+.has-hover .scard.is-left:not(.is-lit),
+.has-hover .scard.is-right:not(.is-lit) {
   opacity: 0.55;
 }
 
-.dcard-head {
+.scard-head {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -428,24 +428,24 @@ button.catalog-owner:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.dcard-title {
+.scard-title {
   display: flex;
   align-items: flex-start;
   gap: 7px;
   min-width: 0;
 }
 
-.dcard-title .node-icon,
-.dcard-title .node-mark {
+.scard-title .node-icon,
+.scard-title .node-mark {
   height: auto;
 }
 
-.dcard-title .node-stale {
+.scard-title .node-stale {
   margin-top: 0;
   flex: none;
 }
 
-.dcard-name {
+.scard-name {
   flex: 1;
   min-width: 0;
   font-size: var(--fs-13);
@@ -454,14 +454,14 @@ button.catalog-owner:hover {
   overflow-wrap: anywhere;
 }
 
-.dcard.is-center .dcard-name {
+.scard.is-center .scard-name {
   line-height: 20px;
   font-size: var(--fs-15);
   font-weight: 600;
   letter-spacing: -0.005em;
 }
 
-.dcard-format {
+.scard-format {
   flex: none;
   /* Matches FORMAT_MAX in focusLayout.ts, which sizes the header from it. */
   max-width: 80px;
@@ -477,11 +477,11 @@ button.catalog-owner:hover {
   font-size: 11px;
 }
 
-.dcard.is-center .dcard-format {
+.scard.is-center .scard-format {
   max-width: 104px;
 }
 
-.dcard-owner {
+.scard-owner {
   align-self: flex-start;
   max-width: 100%;
   padding-left: 23px;
@@ -492,23 +492,23 @@ button.catalog-owner:hover {
   overflow-wrap: anywhere;
 }
 
-.dcard-owner:hover {
+.scard-owner:hover {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 
-.dcard-fields {
+.scard-fields {
   padding: 3px 0 0;
 }
 
-.dcard.is-left .dcard-fields,
-.dcard.is-right .dcard-fields {
+.scard.is-left .scard-fields,
+.scard.is-right .scard-fields {
   padding-top: 0;
 }
 
-.dcard-field {
+.scard-field {
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -522,38 +522,38 @@ button.catalog-owner:hover {
   transition: background-color var(--t-focus);
 }
 
-.dcard-field.has-link {
+.scard-field.has-link {
   padding-right: 28px;
 }
 
 /* a type too long for the line sits below the name, as a block of its own */
-.dcard-field.is-stacked .dcard-field-name {
+.scard-field.is-stacked .scard-field-name {
   flex-basis: 100%;
 }
 
-.dcard-field.is-stacked .dcard-field-type {
+.scard-field.is-stacked .scard-field-type {
   margin-left: 0;
   padding-left: 12px;
   text-align: left;
 }
 
-.dcard-field.is-linkable {
+.scard-field.is-linkable {
   cursor: pointer;
 }
 
-.dcard-field-name {
+.scard-field-name {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.dcard-opt {
+.scard-opt {
   color: var(--ink-3);
   font-family: var(--font-mono);
   margin-left: 1px;
 }
 
-.dcard-field-type {
+.scard-field-type {
   flex: 0 1 auto;
   min-width: 0;
   margin-left: auto;
@@ -563,7 +563,7 @@ button.catalog-owner:hover {
   overflow-wrap: anywhere;
 }
 
-.dcard-link {
+.scard-link {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -572,20 +572,20 @@ button.catalog-owner:hover {
   color: var(--ink-3);
 }
 
-.dcard-field.is-lit {
+.scard-field.is-lit {
   background: var(--human-soft);
 }
 
-.dcard-field.is-lit .dcard-field-type,
-.dcard-field.is-lit .dcard-link {
+.scard-field.is-lit .scard-field-type,
+.scard-field.is-lit .scard-link {
   color: var(--human);
 }
 
-.dcard-field.is-empty {
+.scard-field.is-empty {
   color: var(--ink-3);
 }
 
-.dcard-more {
+.scard-more {
   display: flex;
   align-items: center;
   width: 100%;
@@ -595,12 +595,12 @@ button.catalog-owner:hover {
   text-align: left;
 }
 
-.dcard-more:hover {
+.scard-more:hover {
   color: var(--ink);
 }
 
-.dcard.is-left .dcard-more,
-.dcard.is-right .dcard-more {
+.scard.is-left .scard-more,
+.scard.is-right .scard-more {
   border-top: 0;
 }
 
@@ -609,33 +609,33 @@ button.catalog-owner:hover {
   pointer-events: none !important;
 }
 
-.dthreads {
+.sthreads {
   display: block;
   overflow: visible;
   transition: opacity 200ms var(--ease);
 }
 
-.dthreads.has-lit .thread:not(.is-lit) {
+.sthreads.has-lit .thread:not(.is-lit) {
   opacity: 0.3;
 }
 
-.canvas-data.is-moving .dthreads {
+.canvas-schemas.is-moving .sthreads {
   opacity: 0;
   transition: none;
 }
 
-.canvas-data.is-moving .react-flow__node {
+.canvas-schemas.is-moving .react-flow__node {
   transition: transform 300ms var(--ease);
 }
 
-/* who touches the structure */
-.dusers {
+/* who touches the schema */
+.susers {
   position: relative;
   display: grid;
   gap: 12px;
 }
 
-.dusers-stem {
+.susers-stem {
   position: absolute;
   top: -44px;
   left: 50%;
@@ -643,20 +643,20 @@ button.catalog-owner:hover {
   border-left: 1px dashed var(--thread);
 }
 
-.dusers-label {
+.susers-label {
   margin-bottom: 6px;
   color: var(--ink-3);
   font-size: var(--fs-12);
   font-weight: 500;
 }
 
-.dusers-list {
+.susers-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.duser {
+.suser {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -672,23 +672,23 @@ button.catalog-owner:hover {
   text-align: left;
 }
 
-.duser svg {
+.suser svg {
   flex: none;
   color: var(--ink-3);
 }
 
-.duser:hover {
+.suser:hover {
   color: var(--ink);
   border-color: var(--line-strong);
 }
 
-.duser-name {
+.suser-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dcard,
+  .scard,
   .catalog-card.is-leaving {
     animation: none;
   }

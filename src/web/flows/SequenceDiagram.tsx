@@ -10,6 +10,7 @@ import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { cx, prefersReducedMotion } from '../lib/dom.ts';
 import { KindIcon } from '../lib/kinds.tsx';
 import { canvasMeasure, lineCount, SANS, useFontsReady } from '../lib/text.ts';
+import { VIEWS } from '../../shared/labels.ts';
 
 const COL_W = 168;
 const TOP = 16;
@@ -33,8 +34,8 @@ interface Row {
   self: boolean;
 }
 
-/** Rows sized from their text: the wrapped label above the arrow, the data chips below it. */
-function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, dataName: (id: string) => string): Row[] {
+/** Rows sized from their text: the wrapped label above the arrow, the schema chips below it. */
+function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, schemaName: (id: string) => string): Row[] {
   let top = bodyTop;
   return flow.steps.map((s) => {
     const x1 = col(s.from);
@@ -51,8 +52,8 @@ function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, da
     const arrowRel = 10 + Math.ceil(lines * LABEL_LINE) + 2 + 9;
     let chipRows = 0;
     let used = 0;
-    for (const id of s.dataIds) {
-      const cw = Math.min(labelW, canvasMeasure.width(dataName(id), `400 11.5px ${SANS}`) + 32);
+    for (const id of s.schemaIds) {
+      const cw = Math.min(labelW, canvasMeasure.width(schemaName(id), `400 11.5px ${SANS}`) + 32);
       if (!chipRows || used + 4 + cw > labelW) {
         chipRows++;
         used = cw;
@@ -68,7 +69,7 @@ function layoutRows(flow: Flow, col: (id: string) => number, bodyTop: number, da
 
 /**
  * `readOnly` draws the flow for a document: nothing to select, step through, reorder or add, and the canvas
- * export target stays with the Flows perspective. `maxWidth` scales a read-only diagram down to fit a column.
+ * export target stays with the Flows view. `maxWidth` scales a read-only diagram down to fit a column.
  */
 export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: { flow: Flow; readOnly?: boolean; maxWidth?: number; fitWidth?: boolean }) {
   const index = useIndex();
@@ -200,8 +201,8 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: 
                   <span className="seq-part-name">{el?.name ?? id}</span>
                   {unseen[id] && <span className="dot-agent" />}
                 </button>
-                <Tip label="Show in Structure" side="top">
-                  <button type="button" className="seq-part-go" aria-label={`Show ${el?.name ?? id} in Structure`} onClick={() => navigateToElement(id)}>
+                <Tip label={`Show in ${VIEWS.map.name}`} side="top">
+                  <button type="button" className="seq-part-go" aria-label={`Show ${el?.name ?? id} in ${VIEWS.map.name}`} onClick={() => navigateToElement(id)}>
                     <ArrowUpRight size={13} strokeWidth={1.8} />
                   </button>
                 </Tip>
@@ -252,11 +253,11 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: 
               <button type="button" className="seq-label" style={{ left: labelLeft, width: labelW, top: 10, textAlign: align === 'center' ? 'center' : align === 'start' ? 'left' : 'right' }} title={s.label} onClick={() => setState({ stepIndex: i, selection: { elementIds: [], relationIds: [] } })}>
                 {s.label}
               </button>
-              {s.dataIds.length > 0 && (
-                <div className="seq-data" style={{ left: labelLeft, width: labelW, top: arrow + (self ? 22 : 6), justifyContent: align === 'center' ? 'center' : `flex-${align}` }}>
-                  {s.dataIds.map((d) => (
-                    <button key={d} type="button" className="chip chip-data is-small" title={index.byId.get(d)?.name ?? d} onClick={() => navigateToElement(d)}>
-                      <KindIcon kind="data" size={11} />
+              {s.schemaIds.length > 0 && (
+                <div className="seq-schemas" style={{ left: labelLeft, width: labelW, top: arrow + (self ? 22 : 6), justifyContent: align === 'center' ? 'center' : `flex-${align}` }}>
+                  {s.schemaIds.map((d) => (
+                    <button key={d} type="button" className="chip chip-schema is-small" title={index.byId.get(d)?.name ?? d} onClick={() => navigateToElement(d)}>
+                      <KindIcon kind="schema" size={11} />
                       <span className="chip-text">{index.byId.get(d)?.name ?? d}</span>
                     </button>
                   ))}
@@ -328,11 +329,11 @@ function ReadOnlySequence(props: {
               <span className="seq-label" style={{ left: labelLeft, width: labelW, top: 10, textAlign: align === 'center' ? 'center' : align === 'start' ? 'left' : 'right' }}>
                 {s.label}
               </span>
-              {s.dataIds.length > 0 && (
-                <div className="seq-data" style={{ left: labelLeft, width: labelW, top: arrow + (self ? 22 : 6), justifyContent: align === 'center' ? 'center' : `flex-${align}` }}>
-                  {s.dataIds.map((d) => (
-                    <span key={d} className="chip chip-data is-small">
-                      <KindIcon kind="data" size={11} />
+              {s.schemaIds.length > 0 && (
+                <div className="seq-schemas" style={{ left: labelLeft, width: labelW, top: arrow + (self ? 22 : 6), justifyContent: align === 'center' ? 'center' : `flex-${align}` }}>
+                  {s.schemaIds.map((d) => (
+                    <span key={d} className="chip chip-schema is-small">
+                      <KindIcon kind="schema" size={11} />
                       <span className="chip-text">{index.byId.get(d)?.name ?? d}</span>
                     </span>
                   ))}
@@ -384,7 +385,7 @@ function AddStep({ flow, participants, top, left }: { flow: Flow; participants: 
   const labelRef = useRef<HTMLInputElement>(null);
 
   const items: PickItem[] = useMemo(() => {
-    const els = [...index.byId.values()].filter((e) => e.kind !== 'data');
+    const els = [...index.byId.values()].filter((e) => e.kind !== 'schema');
     els.sort((a, b) => Number(participants.includes(b.id)) - Number(participants.includes(a.id)) || a.name.localeCompare(b.name));
     return els.map((e) => ({ id: e.id, label: e.name, detail: participants.includes(e.id) ? 'in this flow' : scopePath(e, index), icon: <KindIcon kind={e.kind} size={13} /> }));
   }, [index, participants]);
@@ -399,7 +400,7 @@ function AddStep({ flow, participants, top, left }: { flow: Flow; participants: 
   };
   const add = () => {
     if (!from || !to || !label.trim()) return;
-    saveSteps(flow, [...flow.steps, { from, to, label: label.trim(), dataIds: [], codeRefs: [] }], `Added a step to ${flow.name}`);
+    saveSteps(flow, [...flow.steps, { from, to, label: label.trim(), schemaIds: [], codeRefs: [] }], `Added a step to ${flow.name}`);
     setState({ stepIndex: flow.steps.length });
     setOpen(false);
   };

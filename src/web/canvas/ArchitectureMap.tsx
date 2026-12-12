@@ -13,10 +13,10 @@ import {
   type Viewport,
 } from '@xyflow/react';
 import { ArrowUpRight, Copy, Crosshair, LayoutGrid, PenTool, Plus, Trash, Maximize } from 'lucide-react';
-import type { Element } from '../../shared/model.ts';
-import { focusSet, projectStructure, type ProjectedEdge } from '../../shared/projection.ts';
+import { type Element, mapCanvasKey } from '../../shared/model.ts';
+import { focusSet, projectMap, type ProjectedEdge } from '../../shared/projection.ts';
 import { Menu, type MenuItem } from '../chrome/primitives.tsx';
-import { canvasKey, connect, createElement, deleteSelection, reparent } from '../state/actions.ts';
+import { connect, createElement, deleteSelection, reparent } from '../state/actions.ts';
 import { drawAsDiagram } from '../diagrams/actions.ts';
 import {
   clearSelection,
@@ -32,7 +32,7 @@ import {
 import { onCanvasCommand } from '../lib/commands.ts';
 import { copyText, cx, prefersReducedMotion } from '../lib/dom.ts';
 import { layoutAll, separate, type LayoutEdge, type LayoutNode } from '../lib/layout.ts';
-import { STRUCTURE_KINDS } from '../lib/kinds.tsx';
+import { MAP_KINDS } from '../lib/kinds.tsx';
 import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { ElementNode, type ElementNodeData, type ElementNodeType, type NodeDecisions } from './ElementNode.tsx';
 import { decisionMarks, marksTip } from '../decisions/filter.ts';
@@ -54,14 +54,14 @@ const edgeTypes = { thread: ThreadEdge };
 const DWELL_MS = 280;
 
 /** The kinds Tab cycles through in the composer: elements first, then a question or decision about the target. */
-const COMPOSER_KINDS: ComposerKind[] = [...STRUCTURE_KINDS, 'question', 'decision'];
+const COMPOSER_KINDS: ComposerKind[] = [...MAP_KINDS, 'question', 'decision'];
 
-/** Remembered viewports per canvas, so switching perspectives returns to the same view. */
+/** Remembered viewports per canvas, so switching views returns to the same view. */
 export const viewports = new Map<string, Viewport>();
 
 type Transition = { kind: 'in'; from: { x: number; y: number; w: number; h: number } } | { kind: 'out'; child: string } | { kind: 'jump' };
 
-export function StructureCanvas() {
+export function ArchitectureMap() {
   const model = useStore((s) => s.model);
   const layout = useStore((s) => s.layout);
   const scopeId = useStore((s) => s.scopeId);
@@ -79,9 +79,9 @@ export function StructureCanvas() {
   const wrapper = useRef<HTMLDivElement>(null);
   const zoomClass = useZoomClass(wrapper);
   const reduced = prefersReducedMotion();
-  const key = canvasKey(scopeId);
+  const key = mapCanvasKey(scopeId);
 
-  const projection = useMemo(() => projectStructure(model, scopeId), [model, scopeId]);
+  const projection = useMemo(() => projectMap(model, scopeId), [model, scopeId]);
   const scope = projection.scope;
 
   // ── Placement ──
@@ -311,7 +311,7 @@ export function StructureCanvas() {
     return projection.edges
       .filter((e) => positions[e.from] && positions[e.to])
       .map((e: ProjectedEdge) => {
-        const carries = [...new Set(e.relations.flatMap((r) => r.dataIds))]
+        const carries = [...new Set(e.relations.flatMap((r) => r.schemaIds))]
           .map((id) => byId.get(id))
           .filter((d): d is Element => !!d)
           .map((d) => ({ id: d.id, name: d.name }));
@@ -656,7 +656,7 @@ export function StructureCanvas() {
   return (
     <div
       ref={wrapper}
-      className={cx('canvas', 'canvas-structure', zoomClass, hasFocus && 'has-focus', tidying && 'is-tidying', entering && 'is-entering')}
+      className={cx('canvas', 'canvas-map', zoomClass, hasFocus && 'has-focus', tidying && 'is-tidying', entering && 'is-entering')}
       onPointerMove={(e) => (pointer.current = { x: e.clientX, y: e.clientY })}
       onPointerLeave={() => (pointer.current = null)}
     >

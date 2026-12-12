@@ -445,7 +445,7 @@ button.check-result:hover {
   background: var(--line);
 }
 
-.perspective-diagrams .toasts {
+.view-diagrams .toasts {
   bottom: calc(var(--gutter) + 58px + var(--drawer-h));
 }
 
@@ -634,7 +634,7 @@ button.check-result:hover {
     left: 50%;
     bottom: calc(var(--gutter) + 52px + var(--drawer-h));
   }
-  .perspective-diagrams .toasts {
+  .view-diagrams .toasts {
     bottom: calc(108px + var(--drawer-h));
   }
 }

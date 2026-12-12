@@ -54,7 +54,7 @@ describe('seedPatch', () => {
     ]);
   });
 
-  it('lifts relations to the nearest drawn ancestor, as the structure perspective does', () => {
+  it('lifts relations to the nearest drawn ancestor, as the Architecture Map does', () => {
     const { setConnectors } = seedPatch(MODEL, undefined, ['customer', 'shop', 'events', 'fraud']);
     expect(setConnectors).toEqual([
       { id: 'customer-to-shop', from: 'customer', to: 'shop', label: 'orders' },

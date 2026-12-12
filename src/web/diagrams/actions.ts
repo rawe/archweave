@@ -60,7 +60,7 @@ export function createDiagram(name: string): string {
 
 /** Asks the rail for a name: it opens if hidden and shows its new-diagram field. */
 export function askNewDiagram() {
-  setState({ dataRailOpen: true });
+  setState({ schemaRailOpen: true });
   setEditor({ naming: true });
 }
 
@@ -279,7 +279,7 @@ export function flushNudge() {
 }
 
 useStore.subscribe((s, prev) => {
-  if (pendingNudge && (s.diagramId !== prev.diagramId || s.perspective !== prev.perspective)) flushNudge();
+  if (pendingNudge && (s.diagramId !== prev.diagramId || s.view !== prev.view)) flushNudge();
 });
 
 export function copySelection(): Clip | undefined {

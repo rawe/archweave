@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ClipboardCopy, CornerLeftUp, FolderInput, Trash } from 'lucide-react';
-import { ELEMENT_KINDS, type Element, type ElementKind, type Status } from '../../shared/model.ts';
+import { ELEMENT_KINDS, type Element, type ElementKind, mapCanvasKey, type Status } from '../../shared/model.ts';
 import type { PlainElementPatch } from '../state/apply.ts';
 import { descendantsOf } from '../../shared/projection.ts';
 import { Menu, Tip } from '../chrome/primitives.tsx';
@@ -14,7 +14,7 @@ import { PROMPTS } from '../lib/prompts.ts';
 import { CodeRefs } from './CodeRefs.tsx';
 import { FieldsEditor } from './FieldsEditor.tsx';
 import { GrowingText, InlineText, MarkdownField, Section, Segmented } from './fields.tsx';
-import { Documents, Notes, Relations, TouchedData, UsedBy } from './sections.tsx';
+import { Documents, Notes, Relations, TouchedSchema, UsedBy } from './sections.tsx';
 import { ElementRequirements } from '../requirements/ElementRequirements.tsx';
 import { ElementDecisions } from '../decisions/ElementDecisions.tsx';
 
@@ -29,8 +29,8 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
   const patch = (p: Omit<PlainElementPatch, 'id'>, summary?: string) => void commit({ summary, elements: [{ id: el.id, ...p }] });
   const [kindMenu, setKindMenu] = useState(false);
   const kindRef = useRef<HTMLButtonElement>(null);
-  const isData = el.kind === 'data';
-  const childCount = (index.children.get(el.id) ?? []).filter((c) => c.kind !== 'data').length;
+  const isSchema = el.kind === 'schema';
+  const childCount = (index.children.get(el.id) ?? []).filter((c) => c.kind !== 'schema').length;
   const path = scopePath(el, index);
 
   return (
@@ -38,7 +38,7 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
       <header className="insp-head">
         <div className="insp-title-row">
           <Tip label={`${KIND_LABEL[el.kind]}. Change kind`}>
-            <button ref={kindRef} type="button" className="insp-kind" aria-label={`Kind: ${KIND_LABEL[el.kind]}`} onClick={() => setKindMenu(true)} disabled={isData}>
+            <button ref={kindRef} type="button" className="insp-kind" aria-label={`Kind: ${KIND_LABEL[el.kind]}`} onClick={() => setKindMenu(true)} disabled={isSchema}>
               <KindIcon kind={el.kind} size={17} />
             </button>
           </Tip>
@@ -56,13 +56,13 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
           <Segmented label="Status" value={el.status} options={STATUS_OPTIONS} onChange={(status) => patch({ status }, `Marked ${el.name} ${status}`)} />
           <InlineText
             className="insp-tech"
-            value={(isData ? el.format : el.technology) ?? ''}
-            placeholder={isData ? 'Format' : 'Technology'}
-            label={isData ? 'Format' : 'Technology'}
-            onCommit={(v) => (isData ? patch({ format: v }) : patch({ technology: v }))}
+            value={(isSchema ? el.format : el.technology) ?? ''}
+            placeholder={isSchema ? 'Format' : 'Technology'}
+            label={isSchema ? 'Format' : 'Technology'}
+            onCommit={(v) => (isSchema ? patch({ format: v }) : patch({ technology: v }))}
           />
         </div>
-        {!isData && childCount > 0 && el.kind !== 'data' && (
+        {!isSchema && childCount > 0 && el.kind !== 'schema' && (
           <button type="button" className="insp-open" onClick={() => enterScope(el.id)}>
             Open
             <span className="muted">{childCount} inside</span>
@@ -89,7 +89,7 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
 
       <CodeRefs owner={{ type: 'element', id: el.id }} refs={el.codeRefs} onChange={(codeRefs) => patch({ codeRefs })} />
 
-      {isData ? (
+      {isSchema ? (
         <>
           <FieldsEditor el={el} index={index} />
           <Section label="Example" className="example">
@@ -105,7 +105,7 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
           <UsedBy el={el} index={index} />
         </>
       ) : (
-        <TouchedData el={el} index={index} />
+        <TouchedSchema el={el} index={index} />
       )}
 
       <Relations el={el} index={index} />
@@ -117,7 +117,7 @@ export function ElementInspector({ el, index }: { el: Element; index: ModelIndex
         <Menu
           anchor={kindRef}
           onClose={() => setKindMenu(false)}
-          items={ELEMENT_KINDS.filter((k) => k !== 'data').map((k: ElementKind) => ({
+          items={ELEMENT_KINDS.filter((k) => k !== 'schema').map((k: ElementKind) => ({
             label: KIND_LABEL[k],
             onSelect: () => k !== el.kind && patch({ kind: k }, `Made ${el.name} a ${KIND_LABEL[k].toLowerCase()}`),
           }))}
@@ -132,9 +132,9 @@ function Footer({ el, index }: { el: Element; index: ModelIndex }) {
   const [moving, setMoving] = useState(false);
   const promptRef = useRef<HTMLButtonElement>(null);
   const moveRef = useRef<HTMLButtonElement>(null);
-  const isData = el.kind === 'data';
+  const isSchema = el.kind === 'schema';
   const excluded = new Set([el.id, ...descendantsOf(el.id, getState().model.elements).map((d) => d.id)]);
-  const parents = [...index.byId.values()].filter((p) => p.kind !== 'data' && !excluded.has(p.id) && p.id !== el.parentId);
+  const parents = [...index.byId.values()].filter((p) => p.kind !== 'schema' && !excluded.has(p.id) && p.id !== el.parentId);
 
   return (
     <footer className="insp-foot">
@@ -145,7 +145,7 @@ function Footer({ el, index }: { el: Element; index: ModelIndex }) {
       </button>
       <button ref={moveRef} type="button" className="foot-btn" onClick={() => setMoving(true)}>
         <FolderInput size={14} strokeWidth={1.7} aria-hidden />
-        {isData ? 'Owner…' : 'Move to…'}
+        {isSchema ? 'Owner…' : 'Move to…'}
       </button>
       <span className="foot-spacer" />
       <Tip label="Delete" keys="⌫" side="top">
@@ -166,16 +166,16 @@ function Footer({ el, index }: { el: Element; index: ModelIndex }) {
       {moving && (
         <Picker
           anchor={moveRef}
-          placeholder={isData ? 'Owned by…' : 'Move into…'}
+          placeholder={isSchema ? 'Owned by…' : 'Move into…'}
           items={[
-            ...(el.parentId ? [{ id: '__root', label: isData ? 'No owner' : 'Top level', icon: <CornerLeftUp size={13} strokeWidth={1.7} /> }] : []),
+            ...(el.parentId ? [{ id: '__root', label: isSchema ? 'No owner' : 'Top level', icon: <CornerLeftUp size={13} strokeWidth={1.7} /> }] : []),
             ...parents.map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} /> })),
           ]}
           onClose={() => setMoving(false)}
           onPick={(item) => {
             const target = item.id === '__root' ? null : item.id;
-            if (isData) void commit({ summary: `Changed the owner of ${el.name}`, elements: [{ id: el.id, parentId: target }] });
-            else reparent([el.id], target, `structure:${el.parentId ?? 'root'}`);
+            if (isSchema) void commit({ summary: `Changed the owner of ${el.name}`, elements: [{ id: el.id, parentId: target }] });
+            else reparent([el.id], target, mapCanvasKey(el.parentId));
           }}
         />
       )}

@@ -12,6 +12,7 @@ import { relativeTime } from '../lib/format.ts';
 import { DATA_VERBS, KindIcon, RELATION_VERB } from '../lib/kinds.tsx';
 import { Section } from './fields.tsx';
 import { connect } from '../state/actions.ts';
+import { VIEWS } from '../../shared/labels.ts';
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
 
@@ -129,15 +130,15 @@ export function Relations({ el, index }: { el: Element; index: ModelIndex }) {
   const inside = new Set<string>([el.id]);
   const queue = [el.id];
   while (queue.length) for (const c of index.children.get(queue.shift()!) ?? []) if (!inside.has(c.id)) (inside.add(c.id), queue.push(c.id));
-  const isDataLink = (r: Relation) => index.byId.get(r.from)?.kind === 'data' || index.byId.get(r.to)?.kind === 'data';
+  const isSchemaLink = (r: Relation) => index.byId.get(r.from)?.kind === 'schema' || index.byId.get(r.to)?.kind === 'schema';
   const rows: { rel: Relation; dir: 'in' | 'out'; other?: Element; via?: Element }[] = [];
   for (const id of inside) {
     for (const r of index.out.get(id) ?? [])
-      if (!inside.has(r.to) && !isDataLink(r)) rows.push({ rel: r, dir: 'out', other: index.byId.get(r.to), via: id === el.id ? undefined : index.byId.get(id) });
+      if (!inside.has(r.to) && !isSchemaLink(r)) rows.push({ rel: r, dir: 'out', other: index.byId.get(r.to), via: id === el.id ? undefined : index.byId.get(id) });
     for (const r of index.in.get(id) ?? [])
-      if (!inside.has(r.from) && !isDataLink(r)) rows.push({ rel: r, dir: 'in', other: index.byId.get(r.from), via: id === el.id ? undefined : index.byId.get(id) });
+      if (!inside.has(r.from) && !isSchemaLink(r)) rows.push({ rel: r, dir: 'in', other: index.byId.get(r.from), via: id === el.id ? undefined : index.byId.get(id) });
   }
-  const others = el.kind === 'data' ? [] : [...index.byId.values()].filter((e) => e.kind !== 'data' && e.id !== el.id);
+  const others = el.kind === 'schema' ? [] : [...index.byId.values()].filter((e) => e.kind !== 'schema' && e.id !== el.id);
   if (!rows.length && !others.length) return null;
   rows.sort((a, b) => (a.dir === b.dir ? Number(!!a.via) - Number(!!b.via) : a.dir === 'out' ? -1 : 1));
   return (
@@ -186,32 +187,32 @@ function AddRelation({ el, others, index }: { el: Element; others: Element[]; in
   );
 }
 
-// ─── Data an element touches ────────────────────────────────────────────────
+// ─── Schemas an element touches ────────────────────────────────────────────────
 
-export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
+export function TouchedSchema({ el, index }: { el: Element; index: ModelIndex }) {
   const [picking, setPicking] = useState(false);
   const [verb, setVerb] = useState<RelationKind>('reads');
   const addRef = useRef<HTMLButtonElement>(null);
-  const direct = (index.out.get(el.id) ?? []).filter((r) => index.byId.get(r.to)?.kind === 'data');
+  const direct = (index.out.get(el.id) ?? []).filter((r) => index.byId.get(r.to)?.kind === 'schema');
   const carried = new Map<string, Relation>();
   for (const r of [...(index.out.get(el.id) ?? []), ...(index.in.get(el.id) ?? [])])
-    for (const d of r.dataIds) if (!direct.some((x) => x.to === d)) carried.set(d, r);
+    for (const d of r.schemaIds) if (!direct.some((x) => x.to === d)) carried.set(d, r);
 
-  const add = (dataId: string) => {
-    const data = index.byId.get(dataId);
+  const add = (schemaId: string) => {
+    const data = index.byId.get(schemaId);
     if (!data) return;
-    const id = uniqueId(slugify(`${el.id}-${verb}-${dataId}`), new Set(index.relById.keys()));
+    const id = uniqueId(slugify(`${el.id}-${verb}-${schemaId}`), new Set(index.relById.keys()));
     void commit({
       summary: `${el.name} ${RELATION_VERB[verb]} ${data.name}`,
-      relations: [{ id, from: el.id, to: dataId, kind: verb, status: el.status === 'built' && data.status === 'built' ? 'built' : 'planned' }],
+      relations: [{ id, from: el.id, to: schemaId, kind: verb, status: el.status === 'built' && data.status === 'built' ? 'built' : 'planned' }],
     });
   };
 
   return (
     <Section
-      label="Data"
+      label="Schemas"
       action={
-        index.data.length > 0 ? (
+        index.schemas.length > 0 ? (
           <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
             <Plus size={13} strokeWidth={1.8} aria-hidden />
             Add
@@ -227,7 +228,7 @@ export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
               <li key={r.id} className="rel-row-wrap">
                 <button type="button" className={cx('rel-row', r.status === 'planned' && 'is-planned')} onClick={() => navigateToElement(d.id)}>
                   <span className="rel-verb is-lead">{RELATION_VERB[r.kind]}</span>
-                  <KindIcon kind="data" size={13} className="rel-kind" />
+                  <KindIcon kind="schema" size={13} className="rel-kind" />
                   <span className="rel-text">
                     <span className="rel-name">{d.name}</span>
                   </span>
@@ -245,15 +246,15 @@ export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
               </li>
             );
           })}
-          {[...carried.entries()].map(([dataId, r]) => {
-            const d = index.byId.get(dataId);
+          {[...carried.entries()].map(([schemaId, r]) => {
+            const d = index.byId.get(schemaId);
             if (!d) return null;
             const other = index.byId.get(r.from === el.id ? r.to : r.from);
             return (
-              <li key={`c-${dataId}`} className="rel-row-wrap">
+              <li key={`c-${schemaId}`} className="rel-row-wrap">
                 <button type="button" className="rel-row" onClick={() => navigateToElement(d.id)}>
                   <span className="rel-verb is-lead">{r.from === el.id ? 'sends' : 'receives'}</span>
-                  <KindIcon kind="data" size={13} className="rel-kind" />
+                  <KindIcon kind="schema" size={13} className="rel-kind" />
                   <span className="rel-text">
                     <span className="rel-name">{d.name}</span>
                     {other && <> <span className="rel-verb">{r.from === el.id ? `to ${other.name}` : `from ${other.name}`}</span></>}
@@ -267,8 +268,8 @@ export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
       {picking && (
         <Picker
           anchor={addRef}
-          placeholder={`Structure it ${RELATION_VERB[verb]}`}
-          items={index.data.map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
+          placeholder={`Schema it ${RELATION_VERB[verb]}`}
+          items={index.schemas.map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
           onClose={() => setPicking(false)}
           onPick={(item) => add(item.id)}
           header={
@@ -286,17 +287,17 @@ export function TouchedData({ el, index }: { el: Element; index: ModelIndex }) {
   );
 }
 
-// ─── Who uses a data structure ──────────────────────────────────────────────
+// ─── Who uses a schema ──────────────────────────────────────────────
 
 export function UsedBy({ el, index }: { el: Element; index: ModelIndex }) {
   const rows: { verb: string; other: Element; relId: string }[] = [];
   for (const r of index.in.get(el.id) ?? []) {
     const other = index.byId.get(r.from);
-    if (other && other.kind !== 'data') rows.push({ verb: RELATION_VERB[r.kind], other, relId: r.id });
+    if (other && other.kind !== 'schema') rows.push({ verb: RELATION_VERB[r.kind], other, relId: r.id });
   }
   for (const [, list] of index.out)
     for (const r of list)
-      if (r.dataIds.includes(el.id)) {
+      if (r.schemaIds.includes(el.id)) {
         const a = index.byId.get(r.from);
         const b = index.byId.get(r.to);
         if (a && b) {
@@ -319,7 +320,7 @@ export function UsedBy({ el, index }: { el: Element; index: ModelIndex }) {
       <ul className="rel-list">
         {unique.map((r) => (
           <li key={`${r.relId}-${r.verb}`} className="rel-row-wrap">
-            <button type="button" className="rel-row" onClick={() => navigateToElement(r.other.id)} title="Show in Structure">
+            <button type="button" className="rel-row" onClick={() => navigateToElement(r.other.id)} title={`Show in ${VIEWS.map.name}`}>
               <KindIcon kind={r.other.kind} size={13} className="rel-kind" />
               <span className="rel-text">
                 <span className="rel-name">{r.other.name}</span> <span className="rel-verb">{r.verb}</span>

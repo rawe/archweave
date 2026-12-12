@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { ALT, MOD } from '../lib/format.ts';
 import { setOverlay } from '../state/store.ts';
 import { PLAYBOOKS } from '../lib/playbooks.ts';
+import { TERMS, VIEW_LIST } from '../../shared/labels.ts';
 import { IconButton, Keys } from './primitives.tsx';
 import { useModalKeys } from './useModalKeys.ts';
 
@@ -10,7 +11,7 @@ const SHORTCUTS: { group: string; items: [string, string][] }[] = [
     group: 'Anywhere',
     items: [
       [`${MOD} K`, 'Search and commands'],
-      ['1 2 3 4 5 6 7', 'Structure, Requirements, Decisions, Data, Flows, Diagrams, Docs'],
+      [VIEW_LIST.map((_, i) => i + 1).join(' '), VIEW_LIST.map((v) => v.name).join(', ')],
       [`${ALT} ← ${ALT} →`, 'Back and Forward through views and selections'],
       [`${MOD} Z`, 'Undo'],
       [`${MOD} E`, 'Export'],
@@ -72,6 +73,23 @@ export function HelpSheet() {
         </div>
         <div className="help-cols">
           <div className="help-prose">
+            <section aria-labelledby="help-views">
+              <h3 id="help-views" className="section-label">
+                {TERMS.views}
+              </h3>
+              <p>
+                Everything here is {TERMS.content}, kept in one {TERMS.model} that your coding agent shares. Each view shows one part
+                of it:
+              </p>
+              <dl className="help-views">
+                {VIEW_LIST.map((v) => (
+                  <div key={v.key} className="help-view">
+                    <dt>{v.name}</dt>
+                    <dd>{v.summary}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
             <p>
               Your coding agent sees the same model you do. Connect it over MCP from the activity button, then ask in plain words. For a
               whole job it follows a procedure; these are the things to ask it for:
@@ -94,7 +112,7 @@ export function HelpSheet() {
             <p>
               Requirements say what must hold across the project or on specific elements. Acceptance makes a requirement binding.
               Decisions explain the choices behind the design. You can ask the agent to accept a requirement or make a decision for you.
-              Open questions and assumptions stay visible until settled. In Docs, type /requirements or /decisions to insert a list.
+              Open questions and assumptions stay visible until settled. In Documents, type /requirements or /decisions to insert a list.
             </p>
             <p>
               Diagrams are drawings beside the model, made to explain one idea to people. A shape can stand for an element, flow or diagram

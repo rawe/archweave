@@ -1,4 +1,4 @@
-/* ─── Docs perspective: pages ──────────────────────────────────────────── */
+/* ─── Documents view: pages ─────────────────────────────────────────────── */
 
 .docs-view {
   position: absolute;
@@ -1147,7 +1147,7 @@
   .page-embed .embed-actions { opacity: 1; }
 }
 
-/* The document's list picker reuses the perspective filters. */
+/* The document's list picker reuses the list filters of Requirements and Decisions. */
 .dialog.doc-list-dialog {
   width: min(660px, 100%);
   min-width: 0;

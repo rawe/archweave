@@ -1,6 +1,6 @@
 /**
- * What the Decisions perspective lists: the filters (status, element, text), the groups the list falls into,
- * and the per-element counts the structure canvas marks. Pure, so it is tested without a browser.
+ * What the Decisions view lists: the filters (status, element, text), the groups the list falls into,
+ * and the per-element counts the Architecture Map marks. Pure, so it is tested without a browser.
  */
 import { DECISION_STATUS_MEANING, HISTORY, NEEDS_ATTENTION } from '../../shared/decisions.ts';
 import type { Decision, DecisionStatus, Model } from '../../shared/model.ts';
@@ -157,7 +157,7 @@ export function decisionMarks(model: DecisionModel): Map<string, ElementDecision
   return out;
 }
 
-/** The tooltip of an element's decision mark: what it counts, the counts in the words of the Decisions perspective, what a click does; no titles, so it stays short however many there are. */
+/** The tooltip of an element's decision mark: what it counts, the counts in the words of the Decisions view, what a click does; no titles, so it stays short however many there are. */
 export function marksTip(marks: ElementDecisionMarks): string {
   const { attention, decided } = marks;
   const counts = [

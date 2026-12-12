@@ -43,7 +43,7 @@ export function mermaidText(value: string): string {
   return oneLine(value).replace(/["#;<>&{}|`%]/g, (c) => MERMAID_ENTITIES[c]!);
 }
 
-/** A Mermaid sequence diagram of a flow: participants in order of first appearance, data carried in brackets. */
+/** A Mermaid sequence diagram of a flow: participants in order of first appearance, schemas carried in brackets. */
 export function sequenceDiagram(flow: Flow, byId: ReadonlyMap<string, Element>): string {
   const ids = new Map<string, string>();
   const lines = ['sequenceDiagram'];
@@ -56,13 +56,13 @@ export function sequenceDiagram(flow: Flow, byId: ReadonlyMap<string, Element>):
     }
   }
   for (const step of flow.steps) {
-    const data = step.dataIds.map((d) => byId.get(d)?.name ?? d);
-    lines.push(`  ${ids.get(step.from)}->>${ids.get(step.to)}: ${mermaidText(step.label + (data.length ? ` [${data.join(', ')}]` : ''))}`);
+    const schemas = step.schemaIds.map((d) => byId.get(d)?.name ?? d);
+    lines.push(`  ${ids.get(step.from)}->>${ids.get(step.to)}: ${mermaidText(step.label + (schemas.length ? ` [${schemas.join(', ')}]` : ''))}`);
   }
   return lines.join('\n');
 }
 
-/** The fields of a data structure as a Markdown table; a field that refs another structure names it after the type. */
+/** The fields of a schema as a Markdown table; a field that refs another schema names it after the type. */
 export function fieldTable(fields: readonly Field[], byId: ReadonlyMap<string, Element>): string {
   const rows = fields.map((f) => {
     const ref = f.ref ? byId.get(f.ref) : undefined;

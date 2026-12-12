@@ -17,18 +17,18 @@ const MODEL = {
     { id: 'customer', kind: 'actor', name: 'Customer' },
     { id: 'web', kind: 'app', name: 'Web app' },
     { id: 'api', kind: 'service', name: 'Order API' },
-    { id: 'api-config', kind: 'data', name: 'API config', parentId: 'api' },
+    { id: 'api-config', kind: 'schema', name: 'API config', parentId: 'api' },
     { id: 'orders', kind: 'component', name: 'Orders', parentId: 'api', codeRefs: [{ path: './src/orders/service.ts' }] },
     { id: 'orders-db-adapter', kind: 'module', name: 'Orders DB adapter', parentId: 'orders' },
-    { id: 'order', kind: 'data', name: 'Order', parentId: 'orders' },
+    { id: 'order', kind: 'schema', name: 'Order', parentId: 'orders' },
     { id: 'billing', kind: 'component', name: 'Billing', parentId: 'api', codeRefs: [{ path: 'src/billing/' }] },
-    { id: 'invoice', kind: 'data', name: 'Invoice', parentId: 'billing' },
+    { id: 'invoice', kind: 'schema', name: 'Invoice', parentId: 'billing' },
     { id: 'db', kind: 'store', name: 'Orders DB' },
     { id: 'stripe', kind: 'external', name: 'Stripe' },
   ],
   relations: [
     { id: 'customer-uses-web', from: 'customer', to: 'web', label: 'browses' },
-    { id: 'web-calls-orders', from: 'web', to: 'orders', kind: 'calls', dataIds: ['order'] },
+    { id: 'web-calls-orders', from: 'web', to: 'orders', kind: 'calls', schemaIds: ['order'] },
     { id: 'web-calls-billing', from: 'web', to: 'billing', kind: 'calls' },
     { id: 'orders-calls-billing', from: 'orders', to: 'billing', kind: 'calls' },
     { id: 'adapter-writes-db', from: 'orders-db-adapter', to: 'db', kind: 'writes' },
@@ -100,12 +100,12 @@ describe('get_model', () => {
     expect(outline.relations).toHaveLength(5);
   });
 
-  it('counts every kind including data and shows child and data counts', async () => {
+  it('counts every kind including schemas and shows child and schema counts', async () => {
     const { call } = await harness();
     const outline = await call('get_model', { depth: 1 });
     expect(outline.counts).toEqual({
       elements: 11,
-      byKind: { actor: 1, app: 1, service: 1, component: 2, module: 1, store: 1, external: 1, data: 3 },
+      byKind: { actor: 1, app: 1, service: 1, component: 2, module: 1, store: 1, external: 1, schema: 3 },
       relations: 7,
       flows: 0,
       diagrams: 0,
@@ -114,18 +114,18 @@ describe('get_model', () => {
       requirements: {},
     });
     const api = outline.elements.find((e: any) => e.id === 'api');
-    expect(api).toMatchObject({ childCount: 2, dataCount: 1 });
+    expect(api).toMatchObject({ childCount: 2, schemaCount: 1 });
     expect(api.children).toBeUndefined();
     const deep = await call('get_model', { depth: 2 });
     const orders = deep.elements.find((e: any) => e.id === 'api').children.find((e: any) => e.id === 'orders');
-    expect(orders).toMatchObject({ childCount: 1, dataCount: 1 });
+    expect(orders).toMatchObject({ childCount: 1, schemaCount: 1 });
   });
 });
 
 describe('get_context', () => {
   it('lists what the browser shows: children, lifted neighbors and threads among them', async () => {
     const { call, session } = await harness();
-    session.setUi({ perspective: 'structure', scopeId: 'api' });
+    session.setUi({ view: 'map', scopeId: 'api' });
     const context = await call('get_context');
     expect(context.ui.visible).toEqual([
       expect.objectContaining({ id: 'web', neighbor: true }),
@@ -144,15 +144,15 @@ describe('get_context', () => {
     expect(context.ui.visibleRelations).toHaveLength(5);
   });
 
-  it('describes the data catalog by counts and groups when no structure is in focus', async () => {
+  it('describes the schema catalog by counts and groups when no schema is in focus', async () => {
     const { call, session } = await harness();
-    session.setUi({ perspective: 'data', selectedElementIds: ['web'] });
+    session.setUi({ view: 'schemas', selectedElementIds: ['web'] });
     const context = await call('get_context');
     expect(context.ui.visible).toBeUndefined();
-    expect(context.ui.dataView).toEqual({
+    expect(context.ui.schemaView).toEqual({
       state: 'catalog',
       shows: expect.stringMatching(/compact card.*grouped by owner.*Nothing is in focus/),
-      structures: 3,
+      schemas: 3,
       groups: [
         { owner: { id: 'api', name: 'Order API' }, count: 1 },
         { owner: { id: 'orders', name: 'Orders' }, count: 1 },
@@ -161,7 +161,7 @@ describe('get_context', () => {
     });
   });
 
-  it('describes the focused structure with its neighbors by direction and its users by verb', async () => {
+  it('describes the focused schema with its neighbors by direction and its users by verb', async () => {
     const { call, session, store } = await harness();
     store.apply(
       {
@@ -177,11 +177,11 @@ describe('get_context', () => {
       },
       'agent',
     );
-    session.setUi({ perspective: 'data', selectedElementIds: ['order'] });
+    session.setUi({ view: 'schemas', selectedElementIds: ['order'] });
     const { ui, selection } = await call('get_context');
-    expect(ui.dataView).toEqual({
+    expect(ui.schemaView).toEqual({
       state: 'focus',
-      structure: expect.objectContaining({ id: 'order', name: 'Order', fields: [{ name: 'id', type: 'uuid' }, { name: 'invoice', type: 'Invoice', ref: 'invoice' }] }),
+      schema: expect.objectContaining({ id: 'order', name: 'Order', fields: [{ name: 'id', type: 'uuid' }, { name: 'invoice', type: 'Invoice', ref: 'invoice' }] }),
       references: [{ id: 'invoice', name: 'Invoice', via: ['field invoice', 'relation order-references-invoice'] }],
       referencedBy: [{ id: 'invoice', name: 'Invoice', via: ['relation invoice-references-order'] }],
       users: [
@@ -195,7 +195,7 @@ describe('get_context', () => {
 
   it('says when the reported view is stale because no browser is connected', async () => {
     const { call, session } = await harness();
-    session.setUi({ perspective: 'structure', scopeId: 'api' });
+    session.setUi({ view: 'map', scopeId: 'api' });
     const context = await call('get_context');
     expect(Date.parse(context.ui.reportedAt)).toBeGreaterThan(0);
     expect(context.browserConnected).toBe(false);
@@ -295,7 +295,7 @@ describe('check_code_links', () => {
 });
 
 describe('get_element', () => {
-  it('lists each user of a data structure once, with every way it uses it', async () => {
+  it('lists each user of a schema once, with every way it uses it', async () => {
     const { call } = await harness();
     const order = await call('get_element', { id: 'order' });
     expect(order.usedBy).toEqual([
@@ -406,13 +406,13 @@ describe('diagrams', () => {
 
   it('gives the open diagram and the selected shapes in full in get_context', async () => {
     const { call, session } = await drawn();
-    session.setUi({ perspective: 'diagrams', diagramId: 'checkout', selectedShapeIds: ['orders-box', 'buys'] });
+    session.setUi({ view: 'diagrams', diagramId: 'checkout', selectedShapeIds: ['orders-box', 'buys'] });
     const context = await call('get_context');
     expect(context.ui.diagram).toMatchObject({ id: 'checkout', counts: { shapes: 4 } });
     expect(context.selection.shapes).toEqual([expect.objectContaining({ id: 'orders-box', parent: 'backend', link: { type: 'element', id: 'orders', kind: 'component', name: 'Orders', status: 'built', parentId: 'api' } })]);
     expect(context.selection.connectors).toEqual([{ id: 'buys', from: 'buyer', to: 'orders-box', label: 'places order' }]);
     expect(context.hint).toBeUndefined();
-    session.setUi({ perspective: 'diagrams' });
+    session.setUi({ view: 'diagrams' });
     expect((await call('get_context')).ui.diagrams).toEqual([expect.objectContaining({ id: 'checkout', shapes: 4 })]);
   });
 
@@ -421,7 +421,7 @@ describe('diagrams', () => {
     const sent: unknown[] = [];
     session.subscribe((e) => e.event === 'focus' && sent.push(e.data));
     await call('focus_ui', { diagramId: 'checkout', shapeIds: ['pay'], message: 'Here' });
-    expect(sent).toEqual([{ elementIds: [], perspective: 'diagrams', diagramId: 'checkout', shapeIds: ['pay'], message: 'Here' }]);
+    expect(sent).toEqual([{ elementIds: [], view: 'diagrams', diagramId: 'checkout', shapeIds: ['pay'], message: 'Here' }]);
     await expect(call('focus_ui', { diagramId: 'checkout', shapeIds: ['payy'] })).rejects.toThrow(/unknown shape or connector `payy`\. Did you mean `pay`\?/);
     await expect(call('focus_ui', { diagramId: 'chekout' })).rejects.toThrow(/unknown diagram `chekout`\. Did you mean `checkout`\?/);
     await expect(call('focus_ui', { shapeIds: ['pay'] })).rejects.toThrow(/`shapeIds` needs `diagramId`/);
@@ -529,14 +529,14 @@ describe('decisions', () => {
     await expect(call('get_element', { id: 'sqlit' })).rejects.toThrow(/Did you mean `sqlite`\?/);
   });
 
-  it('shows open decisions in get_context and the selected one in the decisions perspective', async () => {
+  it('shows open decisions in get_context and the selected one in the Decisions view', async () => {
     const { call, session } = await withDecisions();
     const context = await call('get_context');
     expect(context.openDecisions).toEqual([
       { id: 'api-style', title: 'REST or GraphQL for the order API?', status: 'open', about: [{ id: 'api', name: 'Order API' }], author: 'agent' },
       { id: 'retries', title: 'Retry failed payments?', status: 'assumed', about: [{ id: 'billing', name: 'Billing' }], outcome: 'Three times.', author: 'agent' },
     ]);
-    session.setUi({ perspective: 'decisions', decisionId: 'sqlite', decisionAbout: 'db' });
+    session.setUi({ view: 'decisions', decisionId: 'sqlite', decisionAbout: 'db' });
     const decisions = await call('get_context');
     expect(decisions.ui.decision).toMatchObject({ type: 'decision', id: 'sqlite', outcome: 'SQLite: one file.' });
     expect(decisions.ui.decisionFilter).toEqual({ id: 'db', name: 'Orders DB', kind: 'store' });
@@ -555,7 +555,7 @@ describe('decisions', () => {
     const sent: unknown[] = [];
     session.subscribe((e) => e.event === 'focus' && sent.push(e.data));
     await call('focus_ui', { decisionId: 'sqlite' });
-    expect(sent).toEqual([{ elementIds: [], decisionId: 'sqlite', perspective: 'decisions' }]);
+    expect(sent).toEqual([{ elementIds: [], decisionId: 'sqlite', view: 'decisions' }]);
     await expect(call('focus_ui', { decisionId: 'sqlit' })).rejects.toThrow(/unknown decision `sqlit`\. Did you mean `sqlite`\?/);
   });
 
@@ -610,8 +610,8 @@ describe('requirements across UI and MCP', () => {
     const sent: unknown[] = [];
     session.subscribe((e) => e.event === 'focus' && sent.push(e.data));
     await call('focus_ui', { requirementId: 'double-charge' });
-    expect(sent).toEqual([{ elementIds: [], perspective: 'requirements', requirementId: 'double-charge' }]);
-    session.setUi({ perspective: 'requirements', requirementId: 'double-charge', requirementAbout: 'api' });
+    expect(sent).toEqual([{ elementIds: [], view: 'requirements', requirementId: 'double-charge' }]);
+    session.setUi({ view: 'requirements', requirementId: 'double-charge', requirementAbout: 'api' });
     const context = await call('get_context');
     expect(context.hint).toBeUndefined();
     expect(context.ui).toMatchObject({ requirement: { id: 'double-charge' }, requirementFilter: { id: 'api' } });

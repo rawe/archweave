@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { PERSPECTIVES, type Perspective, slugify } from '../shared/model.ts';
+import { VIEW_KEYS, type ViewKey, slugify } from '../shared/model.ts';
 import { prepareChanges } from './arrange.ts';
 import { EXPORT_FORMATS, ExportError, type ExportFormat, exportModel } from './export.ts';
 import { publishPages, PublishError } from './publish.ts';
@@ -124,17 +124,17 @@ export function apiRoutes(deps: ApiDeps): Hono {
   api.get('/export', (c) => {
     const format = (c.req.query('format') ?? 'markdown') as ExportFormat;
     if (!EXPORT_FORMATS.includes(format)) throw new BadRequest(`format must be one of ${EXPORT_FORMATS.join(', ')}`);
-    const perspectives = (c.req.query('perspectives') ?? '')
+    const views = (c.req.query('views') ?? '')
       .split(',')
       .map((p) => p.trim())
       .filter(Boolean);
-    const unknown = perspectives.filter((p) => !PERSPECTIVES.includes(p as Perspective));
-    if (unknown.length) throw new BadRequest(`unknown perspective ${unknown.join(', ')}; use ${PERSPECTIVES.join(', ')}`);
+    const unknown = views.filter((p) => !VIEW_KEYS.includes(p as ViewKey));
+    if (unknown.length) throw new BadRequest(`unknown view key ${unknown.join(', ')} in \`views\`; use ${VIEW_KEYS.join(', ')}`);
     const { model, layout } = store.snapshot();
     const file = exportModel(model, layout, {
       format,
       scopeId: c.req.query('scope') || undefined,
-      perspectives: perspectives as Perspective[],
+      views: views as ViewKey[],
       code: c.req.query('code') !== 'false',
     });
     return c.body(file.content, 200, {

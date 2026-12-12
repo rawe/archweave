@@ -25,7 +25,7 @@ export function AboutChips({ about, index, onRemove, marked }: { about: string[]
         const el = index.byId.get(id);
         if (!el) return null;
         return (
-          <span key={id} className={cx('chip', onRemove ? 'chip-data' : 'is-small', id === marked && 'is-marked')}>
+          <span key={id} className={cx('chip', onRemove ? 'chip-schema' : 'is-small', id === marked && 'is-marked')}>
             <button type="button" className={onRemove ? 'chip-main' : 'dec-chip-main'} onClick={() => navigateToElement(id)} title="Show where it lives">
               <KindIcon kind={el.kind} size={11} />
               <span className="chip-text">{el.name}</span>

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Trash, FolderInput } from 'lucide-react';
 import { IconButton } from '../chrome/primitives.tsx';
 import { Picker } from '../chrome/Picker.tsx';
-import { deleteSelection, reparent, canvasKey } from '../state/actions.ts';
+import { mapCanvasKey } from '../../shared/model.ts';
+import { deleteSelection, reparent } from '../state/actions.ts';
 import { clearSelection, navigateToElement, useStore } from '../state/store.ts';
 import { scopePath, useIndex } from '../state/selectors.ts';
 import { cx } from '../lib/dom.ts';
@@ -17,34 +18,34 @@ import { DecisionInspector } from '../decisions/DecisionInspector.tsx';
 
 export function Inspector() {
   const selection = useStore((s) => s.selection);
-  const perspective = useStore((s) => s.perspective);
+  const view = useStore((s) => s.view);
   const flowId = useStore((s) => s.flowId);
   const stepIndex = useStore((s) => s.stepIndex);
   const flow = useStore((s) => s.model.flows.find((f) => f.id === s.flowId));
-  const diagram = useStore((s) => (s.perspective === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
+  const diagram = useStore((s) => (s.view === 'diagrams' ? s.model.diagrams.find((d) => d.id === s.diagramId) : undefined));
   const shapeIds = useStore((s) => s.selectedShapeIds);
-  const requirement = useStore((s) => (s.perspective === 'requirements' ? s.model.requirements.find((r) => r.id === s.requirementId) : undefined));
-  const decision = useStore((s) => (s.perspective === 'decisions' ? s.model.decisions.find((d) => d.id === s.decisionId) : undefined));
+  const requirement = useStore((s) => (s.view === 'requirements' ? s.model.requirements.find((r) => r.id === s.requirementId) : undefined));
+  const decision = useStore((s) => (s.view === 'decisions' ? s.model.decisions.find((d) => d.id === s.decisionId) : undefined));
   const index = useIndex();
 
   let content: React.ReactNode = null;
   let key = '';
-  if (perspective === 'requirements') {
+  if (view === 'requirements') {
     if (requirement) {
       content = <RequirementInspector requirement={requirement} />;
       key = `requirement-${requirement.id}`;
     }
-  } else if (perspective === 'decisions') {
+  } else if (view === 'decisions') {
     if (decision) {
       content = <DecisionInspector decision={decision} index={index} />;
       key = `decision-${decision.id}`;
     }
-  } else if (perspective === 'diagrams') {
+  } else if (view === 'diagrams') {
     if (diagram && [...diagram.shapes, ...diagram.connectors].some((s) => shapeIds.includes(s.id))) {
       content = <DiagramInspector diagram={diagram} ids={shapeIds} />;
       key = `diagram-${diagram.id}-${shapeIds.length === 1 ? shapeIds[0] : 'many'}`;
     }
-  } else if (perspective === 'flows' && flow && stepIndex !== null && flow.steps[stepIndex]) {
+  } else if (view === 'flows' && flow && stepIndex !== null && flow.steps[stepIndex]) {
     content = <StepInspector flow={flow} stepIndex={stepIndex} index={index} />;
     key = `step-${flowId}-${stepIndex}`;
   } else if (selection.elementIds.length === 1) {
@@ -100,7 +101,7 @@ function MultiInspector({ ids }: { ids: string[] }) {
   const [moving, setMoving] = useState(false);
   const moveRef = useRef<HTMLButtonElement>(null);
   const els = ids.map((id) => index.byId.get(id)).filter((e) => !!e);
-  const structural = els.filter((e) => e.kind !== 'data');
+  const structural = els.filter((e) => e.kind !== 'schema');
   return (
     <div className="inspector-body">
       <header className="insp-head">
@@ -139,11 +140,11 @@ function MultiInspector({ ids }: { ids: string[] }) {
           items={[
             { id: '__root', label: 'Top level' },
             ...[...index.byId.values()]
-              .filter((p) => p.kind !== 'data' && !ids.includes(p.id))
+              .filter((p) => p.kind !== 'schema' && !ids.includes(p.id))
               .map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} /> })),
           ]}
           onClose={() => setMoving(false)}
-          onPick={(item) => reparent(structural.map((e) => e.id), item.id === '__root' ? null : item.id, canvasKey(scopeId))}
+          onPick={(item) => reparent(structural.map((e) => e.id), item.id === '__root' ? null : item.id, mapCanvasKey(scopeId))}
         />
       )}
     </div>

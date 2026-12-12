@@ -31,7 +31,7 @@ export function documentDetail(model: Model, doc: Document): Record<string, unkn
 const CONTEXT = 80;
 
 /**
- * The Docs perspective for `get_context`: the open document's outline and, when the human selected something
+ * The Documents view for `get_context`: the open document's outline and, when the human selected something
  * (or has the caret in a block), that block as stored, the selected text as seen and as Markdown, which match
  * it is, and the text around it. The Markdown is what `replaceText.find` takes, with `occurrence`.
  */

@@ -1,7 +1,7 @@
 import type { Decision, DecisionStatus, Model, Requirement, RequirementStatus } from './model.ts';
 import { descendantsOf, indexById } from './projection.ts';
 
-/** Common to the list perspectives, saved document filters and MCP. Omitted statuses include all. */
+/** Common to the Requirements and Decisions lists, saved document filters and MCP. Omitted statuses include all. */
 export interface RecordFilter<Status extends string> {
   about?: string;
   only?: boolean;

@@ -103,8 +103,8 @@ export const api = {
     if (opts.version !== undefined) params.set('v', String(opts.version));
     return `/api/diagrams/${encodeURIComponent(id)}/image?${params}`;
   },
-  exportUrl: (opts: { format: 'markdown' | 'json' | 'mermaid'; scope?: string; perspectives: string[]; code: boolean }) => {
-    const params = new URLSearchParams({ format: opts.format, perspectives: opts.perspectives.join(','), code: String(opts.code) });
+  exportUrl: (opts: { format: 'markdown' | 'json' | 'mermaid'; scope?: string; views: string[]; code: boolean }) => {
+    const params = new URLSearchParams({ format: opts.format, views: opts.views.join(','), code: String(opts.code) });
     if (opts.scope) params.set('scope', opts.scope);
     return `/api/export?${params}`;
   },

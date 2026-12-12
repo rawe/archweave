@@ -28,7 +28,7 @@ import { Menu, Tip } from '../chrome/primitives.tsx';
 import { InlineText, Section, Segmented } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
-import { KIND_LABEL, KindIcon, STRUCTURE_KINDS } from '../lib/kinds.tsx';
+import { KIND_LABEL, KindIcon, MAP_KINDS } from '../lib/kinds.tsx';
 import { useTheme } from '../lib/theme.ts';
 import { useStore } from '../state/store.ts';
 import { makeElement, makeRelation, openLink, removeShapes, reverseConnector, setConnectors, setShapes } from './actions.ts';
@@ -230,7 +230,7 @@ function Promote({ diagram, shape, label }: { diagram: Diagram; shape: DiagramSh
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const preferred = promotedKind(shape.kind);
-  const kinds: ElementKind[] = [preferred, ...[...STRUCTURE_KINDS, 'data' as const].filter((k) => k !== preferred)];
+  const kinds: ElementKind[] = [preferred, ...[...MAP_KINDS, 'schema' as const].filter((k) => k !== preferred)];
   const name = label.split('\n').map((l) => l.trim()).find(Boolean);
   return (
     <>

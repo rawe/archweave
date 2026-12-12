@@ -42,7 +42,7 @@ describe('Persistence', () => {
           { id: 'alpha', kind: 'store', name: 'Alpha', summary: 'Keeps things.' },
         ],
         relations: [{ from: 'zeta', to: 'alpha', kind: 'writes' }],
-        layout: { 'structure:root': { zeta: { x: 1.04, y: 2 }, alpha: { x: 0, y: 0 } } },
+        layout: { 'map:root': { zeta: { x: 1.04, y: 2 }, alpha: { x: 0, y: 0 } } },
       },
       'agent',
     );
@@ -65,7 +65,7 @@ describe('Persistence', () => {
       )}\n`,
     );
     expect(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8')).toBe(
-      `${JSON.stringify({ 'structure:root': { alpha: { x: 0, y: 0 }, zeta: { x: 1, y: 2 } } }, null, 2)}\n`,
+      `${JSON.stringify({ 'map:root': { alpha: { x: 0, y: 0 }, zeta: { x: 1, y: 2 } } }, null, 2)}\n`,
     );
     const journal = fs.readFileSync(path.join(dir, 'state', 'journal.jsonl'), 'utf8').trim().split('\n');
     expect(journal.map((l) => JSON.parse(l).summary)).toEqual(['Seed']);
@@ -117,9 +117,9 @@ describe('Persistence', () => {
     await persistence.flush();
     await settle();
 
-    fs.writeFileSync(path.join(dir, 'layout.json'), JSON.stringify({ 'structure:root': { a: { x: 5, y: 5 } } }));
+    fs.writeFileSync(path.join(dir, 'layout.json'), JSON.stringify({ 'map:root': { a: { x: 5, y: 5 } } }));
     store.apply({ elements: [{ id: 'b', kind: 'store', name: 'B' }] }, 'human');
-    await waitFor(() => store.snapshot().layout['structure:root']?.a?.x === 5);
+    await waitFor(() => store.snapshot().layout['map:root']?.a?.x === 5);
     expect(store.snapshot().model.elements.map((e) => e.id)).toEqual(['a', 'b']);
     await persistence.flush();
     expect(readModel(dir).elements.map((e: { id: string }) => e.id)).toEqual(['a', 'b']);
@@ -162,13 +162,13 @@ describe('Persistence', () => {
     const dir = tempDir();
     const { store, persistence } = await boot(dir);
     store.apply(
-      { elements: [{ id: 'a', kind: 'service', name: 'A' }, { id: 'b', kind: 'store', name: 'B' }], layout: { 'structure:root': { a: { x: 1, y: 1 }, b: { x: 2, y: 2 } } } },
+      { elements: [{ id: 'a', kind: 'service', name: 'A' }, { id: 'b', kind: 'store', name: 'B' }], layout: { 'map:root': { a: { x: 1, y: 1 }, b: { x: 2, y: 2 } } } },
       'human',
     );
     await persistence.flush();
     store.apply({ remove: { elements: ['b'] } }, 'human');
     await persistence.flush();
-    expect(JSON.parse(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8'))).toEqual({ 'structure:root': { a: { x: 1, y: 1 } } });
+    expect(JSON.parse(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8'))).toEqual({ 'map:root': { a: { x: 1, y: 1 } } });
   });
 
   it('refuses to start from a model with broken references', async () => {

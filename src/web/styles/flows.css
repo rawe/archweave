@@ -248,7 +248,7 @@
   font-weight: 500;
 }
 
-.seq-data {
+.seq-schemas {
   position: absolute;
   display: flex;
   justify-content: center;
@@ -295,11 +295,11 @@
   border-color: var(--line);
 }
 
-.seq-data .chip {
+.seq-schemas .chip {
   min-width: 0;
   max-width: 100%;
 }
 
-.seq-data .chip-text {
+.seq-schemas .chip-text {
   min-width: 0;
 }

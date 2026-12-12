@@ -1,5 +1,60 @@
-/** Words for model vocabulary, shared by the interface and the documents written from the model. */
-import type { ElementKind, RelationKind } from './model.ts';
+/**
+ * Words for the product's vocabulary, shared by the interface, the help and the documents written from the model.
+ * Visible names are written here once; the glossary in AGENTS.md says what each one means.
+ */
+import { VIEW_KEYS, type ElementKind, type RelationKind, type ViewKey } from './model.ts';
+
+/** The umbrella terms. */
+export const TERMS = {
+  /** Everything the views hold: elements, relations, schemas, flows, requirements, decisions, diagrams, documents. */
+  content: 'Architecture Content',
+  /** The one shared model behind every view, read and changed by the browser and by agents over MCP. */
+  model: 'Architecture Model',
+  /** The tabs. */
+  views: 'Views',
+} as const;
+
+export interface ViewInfo {
+  /** The full name: tab, heading, help, exports and agent guidance all use it. */
+  name: string;
+  /** One sentence on what the view holds, shown under its heading and in the help. */
+  summary: string;
+}
+
+/** The views by stable key, in tab order. The key is the contract; the name is what people read. */
+export const VIEWS: Record<ViewKey, ViewInfo> = {
+  map: {
+    name: 'Architecture Map',
+    summary: 'A zoomable map of the components and their relations. Open an element to see what is inside it.',
+  },
+  requirements: {
+    name: 'Requirements',
+    summary: 'What must hold, for the whole project or for specific elements.',
+  },
+  decisions: {
+    name: 'Decisions',
+    summary: 'The choices behind the design, and the questions and assumptions still to settle.',
+  },
+  schemas: {
+    name: 'Schemas',
+    summary: 'Definitions of fields, types and references for entities, messages and payloads. The shape of data, never the data itself.',
+  },
+  flows: {
+    name: 'Flows',
+    summary: 'How elements work together, step by step.',
+  },
+  diagrams: {
+    name: 'Diagrams',
+    summary: 'Drawings made separately to explain one idea. Their shapes can link to the model.',
+  },
+  docs: {
+    name: 'Documents',
+    summary: 'Pages about the architecture, with live views of the model inside.',
+  },
+};
+
+/** The views in tab order with their keys. */
+export const VIEW_LIST: (ViewInfo & { key: ViewKey })[] = VIEW_KEYS.map((key) => ({ key, ...VIEWS[key] }));
 
 export const KIND_LABEL: Record<ElementKind, string> = {
   system: 'System',
@@ -12,7 +67,7 @@ export const KIND_LABEL: Record<ElementKind, string> = {
   store: 'Store',
   queue: 'Queue',
   agent: 'Agent',
-  data: 'Data structure',
+  schema: 'Schema',
 };
 
 export const RELATION_VERB: Record<RelationKind, string> = {

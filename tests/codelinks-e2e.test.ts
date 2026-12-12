@@ -183,7 +183,7 @@ describe('keeping code links anchored through MCP', () => {
     await expect(call('apply_changes', { summary: 'Stale', expectedRevision: revision - 1, elements: [{ id: 'db', summary: 'Stale write.' }] })).rejects.toThrow(/The model changed since revision/);
     expect((await call('get_element', { id: 'db' })).summary).toBeUndefined();
     // Layout-only change sets ignore it.
-    expect((await post({ expectedRevision: revision - 1, layout: { 'structure:root': { db: { x: 1, y: 2 } } } })).status).toBe(200);
+    expect((await post({ expectedRevision: revision - 1, layout: { 'map:root': { db: { x: 1, y: 2 } } } })).status).toBe(200);
     const fresh = await post({ expectedRevision: revision, elements: [{ id: 'db', summary: 'Holds orders.' }] });
     expect(fresh.status).toBe(200);
     expect((await fresh.json()).revision).toBe(revision + 1);

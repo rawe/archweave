@@ -81,9 +81,9 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
         <MarkdownField value={rel.description} onCommit={(description) => patch({ description })} placeholder="Add a description" label="Description" />
       </div>
       <Section
-        label="Data carried"
+        label="Schemas carried"
         action={
-          index.data.length > 0 ? (
+          index.schemas.length > 0 ? (
             <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
               <Plus size={13} strokeWidth={1.8} aria-hidden />
               Add
@@ -91,17 +91,17 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
           ) : undefined
         }
       >
-        {rel.dataIds.length > 0 && (
+        {rel.schemaIds.length > 0 && (
           <div className="chips">
-            {rel.dataIds.map((id) => {
+            {rel.schemaIds.map((id) => {
               const d = index.byId.get(id);
               return (
-                <span key={id} className="chip chip-data">
+                <span key={id} className="chip chip-schema">
                   <button type="button" className="chip-main" onClick={() => navigateToElement(id)}>
-                    <KindIcon kind="data" size={12} />
+                    <KindIcon kind="schema" size={12} />
                     {d?.name ?? id}
                   </button>
-                  <button type="button" className="chip-x" aria-label={`Remove ${d?.name ?? id}`} onClick={() => patch({ dataIds: rel.dataIds.filter((x) => x !== id) })}>
+                  <button type="button" className="chip-x" aria-label={`Remove ${d?.name ?? id}`} onClick={() => patch({ schemaIds: rel.schemaIds.filter((x) => x !== id) })}>
                     <X size={11} strokeWidth={2} />
                   </button>
                 </span>
@@ -112,10 +112,10 @@ function SingleRelation({ rel, index }: { rel: Relation; index: ModelIndex }) {
         {picking && (
           <Picker
             anchor={addRef}
-            placeholder="Structure carried"
-            items={index.data.filter((d) => !rel.dataIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
+            placeholder="Schema carried"
+            items={index.schemas.filter((d) => !rel.schemaIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
             onClose={() => setPicking(false)}
-            onPick={(item) => patch({ dataIds: [...rel.dataIds, item.id] }, `${name} now carries ${item.label}`)}
+            onPick={(item) => patch({ schemaIds: [...rel.schemaIds, item.id] }, `${name} now carries ${item.label}`)}
           />
         )}
       </Section>

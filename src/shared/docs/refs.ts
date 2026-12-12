@@ -65,7 +65,7 @@ export interface RefInfo {
   exists: boolean;
   /** The target's current name; its id when it no longer exists. */
   name: string;
-  /** A short kind word: the element kind ("service", "data"), "relation", "flow", "diagram", "requirement", "decision" or "doc". */
+  /** A short kind word: the element kind ("service", "schema"), "relation", "flow", "diagram", "requirement", "decision" or "doc". */
   label: string;
 }
 

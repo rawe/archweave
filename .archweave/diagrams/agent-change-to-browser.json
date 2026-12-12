@@ -147,10 +147,10 @@
       "tone": "teal"
     },
     {
-      "id": "structure-canvas",
+      "id": "architecture-map",
       "link": {
         "type": "element",
-        "id": "structure-canvas"
+        "id": "architecture-map"
       },
       "parent": "browser",
       "x": 1420,
@@ -255,7 +255,7 @@
     {
       "id": "s11",
       "from": "client-state",
-      "to": "structure-canvas",
+      "to": "architecture-map",
       "label": "11 re-render",
       "tone": "teal"
     },

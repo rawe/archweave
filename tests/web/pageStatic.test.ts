@@ -22,11 +22,11 @@ const model = Model.parse({
   elements: [
     { id: 'api', kind: 'service', name: 'Order API' },
     { id: 'db', kind: 'store', name: 'Orders DB' },
-    { id: 'order', kind: 'data', name: 'Order', fields: [{ name: 'id', type: 'uuid' }] },
+    { id: 'order', kind: 'schema', name: 'Order', fields: [{ name: 'id', type: 'uuid' }] },
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `s${n}`, kind: 'service', name: `Service ${n}` })),
   ],
   flows: [
-    { id: 'buy', name: 'Buy', steps: [{ from: 'api', to: 'db', label: 'store order', dataIds: ['order'] }] },
+    { id: 'buy', name: 'Buy', steps: [{ from: 'api', to: 'db', label: 'store order', schemaIds: ['order'] }] },
     { id: 'wide', name: 'Wide', steps: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ from: `s${n}`, to: `s${n + 1}`, label: 'call' })) },
   ],
   diagrams: [{ id: 'overview', name: 'Overview', shapes: [{ id: 'a', text: 'Shop', x: 0, y: 0, w: 120, h: 60 }, { id: 'b', link: { type: 'element', id: 'api' }, x: 200, y: 0, w: 120, h: 60 }], connectors: [{ id: 'c', from: 'a', to: 'b' }] }],

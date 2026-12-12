@@ -1,7 +1,7 @@
 /**
  * The ArchWeave architecture model: the single contract shared by the server,
  * the web UI and the MCP tools. Everything is one graph of elements and
- * relations; the structure, data and flows perspectives are lenses onto that graph.
+ * relations; the Architecture Map, Schemas and Flows views are lenses onto that graph.
  * Diagrams are authored drawings beside it: they may point at the graph, they never add to it.
  */
 import { z } from 'zod';
@@ -24,7 +24,7 @@ export const ELEMENT_KINDS = [
   'store', // database, cache, file store, bucket
   'queue', // topic, queue, stream, event bus
   'agent', // an AI agent or LLM-driven actor
-  'data', // a data structure: entity, DTO, event payload, schema, config
+  'schema', // the shape of data: entity, DTO, message or event payload, table, config
 ] as const;
 export const ElementKind = z.enum(ELEMENT_KINDS);
 export type ElementKind = z.infer<typeof ElementKind>;
@@ -32,7 +32,7 @@ export type ElementKind = z.infer<typeof ElementKind>;
 /** Kinds that stand for something outside the code: they never carry code refs and exist as soon as they are modeled. */
 export const CODELESS_KINDS: readonly ElementKind[] = ['actor', 'external', 'system'];
 /** Kinds whose built elements should link code; an agent, store or queue may live outside the repository. */
-export const CODE_EXPECTED_KINDS: readonly ElementKind[] = ['app', 'service', 'component', 'module', 'data'];
+export const CODE_EXPECTED_KINDS: readonly ElementKind[] = ['app', 'service', 'component', 'module', 'schema'];
 
 /** planned = designed but not implemented yet; built = exists in code; deprecated = scheduled for removal. */
 export const Status = z.enum(['planned', 'built', 'deprecated']);
@@ -58,7 +58,7 @@ export const CodeRef = z.object({
 });
 export type CodeRef = z.infer<typeof CodeRef>;
 
-/** One field of a data structure. `ref` points at another `data` element when the field embeds or references it. */
+/** One field of a schema. `ref` points at another schema when the field embeds or references it. */
 export const Field = z.object({
   name: z.string().min(1),
   type: z.string().default(''), // free text: "string", "Order[]", "uuid"
@@ -89,14 +89,14 @@ export const Element = z.object({
   summary: z.string().max(280).default(''),
   /** Markdown. Shown on demand in the inspector and in exports. */
   description: z.string().default(''),
-  /** Containment. Top-level elements have no parent. `data` elements may be owned by the element that defines them. */
+  /** Containment. Top-level elements have no parent. Schemas may be owned by the element that defines them. */
   parentId: Id.optional(),
   technology: z.string().optional(), // "Postgres 16", "React", "Kafka"
   status: Status.default('built'),
   tags: z.array(z.string()).default([]),
   codeRefs: z.array(CodeRef).default([]),
   notes: z.array(Note).default([]),
-  // Only meaningful for kind === 'data':
+  // Only meaningful for kind === 'schema':
   format: z.string().optional(), // "json", "xml", "sql", "typescript", "protobuf"
   fields: z.array(Field).default([]),
   example: z.string().optional(), // sample payload, shown as code
@@ -106,12 +106,12 @@ export type Element = z.infer<typeof Element>;
 export const RELATION_KINDS = [
   'uses', // generic dependency or call
   'calls', // synchronous request
-  'reads', // reads from a store or data structure
-  'writes', // writes to a store or data structure
+  'reads', // reads from a store or schema
+  'writes', // writes to a store or schema
   'publishes', // emits to a queue or stream
   'subscribes', // consumes from a queue or stream
-  'produces', // creates or returns a data structure
-  'consumes', // accepts a data structure
+  'produces', // creates or returns a schema
+  'consumes', // accepts a schema
   'references', // data-to-data reference
 ] as const;
 export const RelationKind = z.enum(RELATION_KINDS);
@@ -125,8 +125,8 @@ export const Relation = z.object({
   label: z.string().max(80).default(''),
   description: z.string().default(''),
   technology: z.string().optional(), // "HTTPS/JSON", "gRPC", "SQL"
-  /** Data structures carried over this relation. */
-  dataIds: z.array(Id).default([]),
+  /** Schemas carried over this relation. */
+  schemaIds: z.array(Id).default([]),
   status: Status.default('built'),
   codeRefs: z.array(CodeRef).default([]),
 });
@@ -138,7 +138,7 @@ export const FlowStep = z.object({
   to: Id,
   label: z.string().min(1),
   description: z.string().optional(),
-  dataIds: z.array(Id).default([]),
+  schemaIds: z.array(Id).default([]),
   codeRefs: z.array(CodeRef).default([]),
 });
 export type FlowStep = z.infer<typeof FlowStep>;
@@ -385,7 +385,7 @@ export type Model = z.infer<typeof Model>;
 
 /**
  * Diagram positions, kept out of the model so model diffs stay semantic.
- * Canvas keys: "structure:<scopeId>" (or "structure:root") and "data".
+ * Canvas keys: "map:<scopeId>" (or "map:root"), one per level of the Architecture Map; see `mapCanvasKey`.
  */
 export const Position = z.object({ x: z.number(), y: z.number() });
 export type Position = z.infer<typeof Position>;
@@ -677,31 +677,46 @@ export interface JournalEntry {
 
 // ─── Session ────────────────────────────────────────────────────────────────
 
-export const PERSPECTIVES = ['structure', 'requirements', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
-export const Perspective = z.enum(PERSPECTIVES);
-export type Perspective = z.infer<typeof Perspective>;
+/**
+ * The keys of the views (the tabs), in tab order. They name a view in the browser address (`#/map`,
+ * `#/schemas`, `#/docs`), in `view` of the UI state and of `focus_ui`, and in the export's
+ * `views` parameter. What a view is called lives in `VIEWS` (`shared/labels.ts`); a key is never shown as text.
+ */
+export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'schemas', 'flows', 'diagrams', 'docs'] as const;
+export const ViewKey = z.enum(VIEW_KEYS);
+export type ViewKey = z.infer<typeof ViewKey>;
+
+/** The layout canvas of the Architecture Map at a scope: `map:<scope id>`, or `map:root` at the top level. */
+export const MAP_CANVAS_PREFIX = 'map:';
+export function mapCanvasKey(scopeId?: string | null): string {
+  return `${MAP_CANVAS_PREFIX}${scopeId ?? 'root'}`;
+}
+/** The scope of a map canvas key, or undefined when the key names another canvas. */
+export function mapCanvasScope(canvas: string): string | undefined {
+  return canvas.startsWith(MAP_CANVAS_PREFIX) ? canvas.slice(MAP_CANVAS_PREFIX.length) : undefined;
+}
 
 /** What the human is looking at right now. Pushed by the UI, read by the agent. */
 export const UiState = z.object({
-  perspective: Perspective.default('structure'),
-  /** Structure perspective: the element whose inside is shown; absent at the top level. */
+  view: ViewKey.default('map'),
+  /** Architecture Map: the element whose inside is shown; absent at the top level. */
   scopeId: Id.optional(),
   flowId: Id.optional(),
-  /** Diagrams perspective: the diagram that is open. */
+  /** Diagrams view: the diagram that is open. */
   diagramId: Id.optional(),
-  /** Docs perspective: the document that is open. Not an `Id`: a document may be addressed by a file path. */
+  /** Documents view: the document that is open. Not an `Id`: a document may be addressed by a file path. */
   docId: z.string().min(1).max(200).optional(),
-  /** Decisions perspective: the selected decision. */
+  /** Decisions view: the selected decision. */
   decisionId: Id.optional(),
-  /** Decisions perspective: the element filter; the list shows decisions about it and its descendants. */
+  /** Decisions view: the element filter; the list shows decisions about it and its descendants. */
   decisionAbout: Id.optional(),
   requirementId: Id.optional(),
   requirementAbout: Id.optional(),
   selectedElementIds: z.array(Id).default([]),
   selectedRelationIds: z.array(Id).default([]),
-  /** Diagrams perspective: selected shapes and connectors of the open diagram. */
+  /** Diagrams view: selected shapes and connectors of the open diagram. */
   selectedShapeIds: z.array(Id).default([]),
-  /** Docs perspective: the selection in the open document, or the block the caret is in. */
+  /** Documents view: the selection in the open document, or the block the caret is in. */
   docSelection: z
     .object({
       blockId: z.string().max(40),
@@ -726,16 +741,16 @@ export interface AgentPresence {
 
 /** Sent by the agent to steer the human's view. */
 export interface FocusRequest {
-  perspective?: Perspective;
+  view?: ViewKey;
   scopeId?: string | null;
   flowId?: string;
   diagramId?: string;
   /** Shapes and connectors of `diagramId` to highlight. */
   shapeIds?: string[];
-  /** A document to open in the Docs perspective, and a block of it to scroll to. */
+  /** A document to open in the Documents view, and a block of it to scroll to. */
   docId?: string;
   blockId?: string;
-  /** A decision to select in the Decisions perspective. */
+  /** A decision to select in the Decisions view. */
   decisionId?: string;
   requirementId?: string;
   elementIds: string[];

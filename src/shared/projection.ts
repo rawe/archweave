@@ -1,5 +1,5 @@
 /**
- * Projects the model onto one structure canvas: the children of a scope, the
+ * Projects the model onto the Architecture Map: the children of a scope, the
  * outside elements they talk to, and the relations lifted to what is visible.
  */
 import type { Element, Model, Relation } from './model.ts';
@@ -68,7 +68,7 @@ export function descendantsOf(id: string, elements: readonly Element[]): Element
   return out;
 }
 
-export function projectStructure(model: Model, scopeId?: string): Projection {
+export function projectMap(model: Model, scopeId?: string): Projection {
   const byId = indexById(model.elements);
   const scope = scopeId ? byId.get(scopeId) : undefined;
   const scopeAncestors = scope ? ancestorsOf(scope.id, byId) : [];
@@ -77,13 +77,13 @@ export function projectStructure(model: Model, scopeId?: string): Projection {
 
   const childCount = new Map<string, number>();
   for (const el of model.elements) {
-    if (el.parentId && el.kind !== 'data') childCount.set(el.parentId, (childCount.get(el.parentId) ?? 0) + 1);
+    if (el.parentId && el.kind !== 'schema') childCount.set(el.parentId, (childCount.get(el.parentId) ?? 0) + 1);
   }
 
   /** The visible node standing in for an element on this canvas, if any. */
   const representative = (id: string): { id: string; role: 'inside' | 'neighbor' } | undefined => {
     const el = byId.get(id);
-    if (!el || el.kind === 'data' || hidden.has(id)) return undefined;
+    if (!el || el.kind === 'schema' || hidden.has(id)) return undefined;
     const chain = [...ancestorsOf(id, byId), el];
     if (scope) {
       const at = chain.findIndex((a) => a.id === scope.id);
@@ -111,7 +111,7 @@ export function projectStructure(model: Model, scopeId?: string): Projection {
 
   const nodes: ProjectedNode[] = [];
   for (const el of model.elements) {
-    if (el.kind === 'data') continue;
+    if (el.kind === 'schema') continue;
     const inside = scope ? el.parentId === scope.id : !el.parentId || !byId.has(el.parentId);
     if (inside) nodes.push({ element: el, role: 'inside', childCount: childCount.get(el.id) ?? 0 });
     else if (neighborIds.has(el.id)) nodes.push({ element: el, role: 'neighbor', childCount: childCount.get(el.id) ?? 0 });

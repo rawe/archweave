@@ -9,7 +9,7 @@ import './styles/base.css';
 import './styles/chrome.css';
 import './styles/canvas.css';
 import './styles/inspector.css';
-import './styles/data.css';
+import './styles/schemas.css';
 import './styles/flows.css';
 import './styles/diagrams.css';
 import './styles/code.css';

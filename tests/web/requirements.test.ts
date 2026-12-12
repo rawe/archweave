@@ -49,7 +49,7 @@ it('counts requirements losing their last target and opens the affected subtree 
   const warning = useStore.getState().toasts[0]!;
   expect(warning.text).toContain('2 requirements');
   warning.action?.();
-  expect(useStore.getState()).toMatchObject({ perspective: 'requirements', requirementAbout: 'api', requirementOnly: false });
+  expect(useStore.getState()).toMatchObject({ view: 'requirements', requirementAbout: 'api', requirementOnly: false });
   expect(useStore.getState().model).toBe(scoped);
 });
 
@@ -84,7 +84,7 @@ it('reveals a linked requirement in one jump and shows the link in both inspecto
   const before = useStore.getState().navToken;
   openRequirement('atomic');
   expect(useStore.getState()).toMatchObject({
-    perspective: 'requirements', requirementId: 'atomic', requirementAbout: 'api', requirementOnly: false, navToken: before + 1,
+    view: 'requirements', requirementId: 'atomic', requirementAbout: 'api', requirementOnly: false, navToken: before + 1,
   });
   const list = renderToStaticMarkup(createElement(RequirementsView));
   expect(list).toContain('Atomic writes');

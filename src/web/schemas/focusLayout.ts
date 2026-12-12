@@ -1,7 +1,7 @@
 /**
- * The deterministic layout of the data focus view: one structure in the
- * center with all its fields, the structures it references on the right, the
- * structures that reference it on the left, and the elements that touch it
+ * The deterministic layout of the schema focus view: one schema in the
+ * center with all its fields, the schemas it references on the right, the
+ * schemas that reference it on the left, and the elements that touch it
  * below. Positions are computed from the model alone; nothing is stored.
  *
  * Names and field types are never shortened: every header and field row is as
@@ -19,7 +19,7 @@ export const ROW = 28;
 export const MORE = 28;
 export const PAD = 6;
 const LINE = 16;
-/** Widest a format tag gets, padding included; a longer format is cut with an ellipsis (see .dcard-format). */
+/** Widest a format tag gets, padding included; a longer format is cut with an ellipsis (see .scard-format). */
 export const FORMAT_MAX = { center: 104, side: 80 };
 const STACK = 12;
 const USERS_GAP = 44;
@@ -67,7 +67,7 @@ export interface FocusCard {
 
 export interface FocusThread {
   id: string;
-  /** The side structure this thread belongs to; hovering either end lights it. */
+  /** The side schema this thread belongs to; hovering either end lights it. */
   neighbor: string;
   /** Row index on the center card when the thread starts or ends at a center row. */
   centerRow?: number;
@@ -104,7 +104,7 @@ export interface FocusLayout {
 }
 
 export interface FocusOptions {
-  /** Side structures whose card shows all fields. */
+  /** Side schemas whose card shows all fields. */
   expanded?: ReadonlySet<string>;
   measure?: Measure;
 }
@@ -171,29 +171,29 @@ export function layoutFocus(model: Model, focusId: string, options: FocusOptions
   const expanded = options.expanded ?? new Set<string>();
   const byId = new Map(model.elements.map((e) => [e.id, e]));
   const center = byId.get(focusId);
-  if (!center || center.kind !== 'data') return null;
-  const isData = (id: string) => byId.get(id)?.kind === 'data';
-  const dataRelation = (r: Relation) => isData(r.from) && isData(r.to) && r.from !== r.to;
+  if (!center || center.kind !== 'schema') return null;
+  const isSchema = (id: string) => byId.get(id)?.kind === 'schema';
+  const schemaRelation = (r: Relation) => isSchema(r.from) && isSchema(r.to) && r.from !== r.to;
   const ownerName = (el: Element) => (el.parentId ? byId.get(el.parentId)?.name : undefined);
 
   // What the center references: field refs (by row) and data-to-data relations.
   const outRows = new Map<string, number[]>();
   const outRelations = new Map<string, Relation>();
   center.fields.forEach((f, i) => {
-    if (f.ref && f.ref !== center.id && isData(f.ref)) (outRows.get(f.ref) ?? outRows.set(f.ref, []).get(f.ref)!).push(i);
+    if (f.ref && f.ref !== center.id && isSchema(f.ref)) (outRows.get(f.ref) ?? outRows.set(f.ref, []).get(f.ref)!).push(i);
   });
-  for (const r of model.relations) if (dataRelation(r) && r.from === center.id && !outRelations.has(r.to)) outRelations.set(r.to, r);
+  for (const r of model.relations) if (schemaRelation(r) && r.from === center.id && !outRelations.has(r.to)) outRelations.set(r.to, r);
 
   // What references the center.
   const inRows = new Map<string, number[]>();
   const inRelations = new Map<string, Relation>();
   for (const el of model.elements) {
-    if (el.kind !== 'data' || el.id === center.id) continue;
+    if (el.kind !== 'schema' || el.id === center.id) continue;
     el.fields.forEach((f, i) => {
       if (f.ref === center.id) (inRows.get(el.id) ?? inRows.set(el.id, []).get(el.id)!).push(i);
     });
   }
-  for (const r of model.relations) if (dataRelation(r) && r.to === center.id && !inRelations.has(r.from)) inRelations.set(r.from, r);
+  for (const r of model.relations) if (schemaRelation(r) && r.to === center.id && !inRelations.has(r.from)) inRelations.set(r.from, r);
 
   const centerHead = headHeight(center, 'center', ownerName(center), measure);
   const centerCard: FocusCard = {
@@ -229,7 +229,7 @@ export function layoutFocus(model: Model, focusId: string, options: FocusOptions
     return card;
   };
 
-  // Right column: referenced structures, aligned with the first row that references each.
+  // Right column: referenced schemas, aligned with the first row that references each.
   const rightIds = [...new Set([...outRows.keys(), ...outRelations.keys()])];
   const firstRow = (id: string) => Math.min(...(outRows.get(id) ?? [Infinity]));
   rightIds.sort((a, b) => firstRow(a) - firstRow(b) || byId.get(a)!.name.localeCompare(byId.get(b)!.name));
@@ -244,7 +244,7 @@ export function layoutFocus(model: Model, focusId: string, options: FocusOptions
     cursor = card.y + card.h + STACK;
   }
 
-  // Left column: structures referencing the center that are not already on the right.
+  // Left column: schemas referencing the center that are not already on the right.
   const leftIds = [...new Set([...inRows.keys(), ...inRelations.keys()])].filter((id) => !outRows.has(id) && !outRelations.has(id));
   leftIds.sort((a, b) => byId.get(a)!.name.localeCompare(byId.get(b)!.name) || a.localeCompare(b));
   const left = leftIds.map((id) => sideCard(id, 'left', inRows.get(id) ?? []));
@@ -255,7 +255,7 @@ export function layoutFocus(model: Model, focusId: string, options: FocusOptions
     y += card.h + STACK;
   }
 
-  // Threads, each from a field row (or a header) to the header of the structure it points at.
+  // Threads, each from a field row (or a header) to the header of the schema it points at.
   const threads: FocusThread[] = [];
   const centerIn = { left: { x: 0, y: headY(centerCard) }, right: { x: CENTER_W, y: headY(centerCard) } };
   for (const card of right) {
@@ -265,7 +265,7 @@ export function layoutFocus(model: Model, focusId: string, options: FocusOptions
       threads.push({ id: `out:${i}`, neighbor: card.id, centerRow: i, from: { x: CENTER_W, y: rowMid(centerCard, i) }, to: head, toward: 'right', planned: center.status === 'planned' });
     const rel = outRelations.get(card.id);
     if (!rows.length && rel) threads.push({ id: `rel:${rel.id}`, neighbor: card.id, from: centerIn.right, to: head, toward: 'right', planned: rel.status === 'planned' });
-    // A `references` relation back from a structure on the right: header to header, just below the outgoing thread.
+    // A `references` relation back from a schema on the right: header to header, just below the outgoing thread.
     const back = inRelations.get(card.id);
     if (!inRows.get(card.id)?.length && back)
       threads.push({
@@ -304,20 +304,20 @@ export function layoutFocus(model: Model, focusId: string, options: FocusOptions
       threads.push({ id: `rel:${rel.id}`, neighbor: card.id, from: { x: card.x + card.w, y: headY(card) }, to: centerIn.left, toward: 'right', spine: -GAP / 2, planned: rel.status === 'planned' });
   }
 
-  // Elements that touch the structure, grouped by verb.
+  // Elements that touch the schema, grouped by verb.
   const groups = new Map<string, UserItem[]>();
   const add = (label: string, item: UserItem) => {
     const list = groups.get(label) ?? groups.set(label, []).get(label)!;
     if (!list.some((i) => i.key === item.key)) list.push(item);
   };
   for (const r of model.relations) {
-    if (dataRelation(r)) continue;
+    if (schemaRelation(r)) continue;
     const other = r.from === center.id ? byId.get(r.to) : r.to === center.id ? byId.get(r.from) : undefined;
-    if (other && other.kind !== 'data') add(USER_LABEL[r.kind] ?? 'Used by', { key: other.id, relationId: r.id, element: other });
-    if (r.dataIds.includes(center.id)) {
+    if (other && other.kind !== 'schema') add(USER_LABEL[r.kind] ?? 'Used by', { key: other.id, relationId: r.id, element: other });
+    if (r.schemaIds.includes(center.id)) {
       const a = byId.get(r.from);
       const b = byId.get(r.to);
-      if (a && b && a.kind !== 'data' && b.kind !== 'data') add('Carried between', { key: `${a.id}>${b.id}`, relationId: r.id, element: a, peer: b });
+      if (a && b && a.kind !== 'schema' && b.kind !== 'schema') add('Carried between', { key: `${a.id}>${b.id}`, relationId: r.id, element: a, peer: b });
     }
   }
   const userGroups = USER_ORDER.filter((label) => groups.has(label)).map((label) => ({

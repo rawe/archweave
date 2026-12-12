@@ -55,7 +55,7 @@ function ThreadEdgeImpl({ id, source, target, data, selected }: EdgeProps<Thread
   const lit = selected || data.focus;
   // Labels pile up on a busy canvas; a thread shows its label only while hovered or selected.
   const showText = !!label && (data.hover || !!selected);
-  // At rest a merged thread shows only its data diamond; the count appears on focus, hover or close zoom.
+  // At rest a merged thread shows only its diamond; the count appears on focus, hover or close zoom.
   const showCount = count > 1 && (lit || data.hover || data.near);
   const hasMarker = data.carries.length > 0 || showCount;
   const cls = cx(

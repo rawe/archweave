@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
-import { CENTER_W, ROW, headHeight, layoutFocus, rowHeight } from '../../src/web/data/focusLayout.ts';
+import { CENTER_W, ROW, headHeight, layoutFocus, rowHeight } from '../../src/web/schemas/focusLayout.ts';
 import { estimateMeasure } from '../../src/web/lib/text.ts';
-import { groupStructures } from '../../src/web/data/groups.ts';
+import { groupSchemas } from '../../src/web/schemas/groups.ts';
 import { buildIndex } from '../../src/web/state/selectors.ts';
 
 const model = Model.parse({
   elements: [
     { id: 'api', kind: 'service', name: 'API' },
     { id: 'db', kind: 'store', name: 'Database' },
-    { id: 'order', kind: 'data', name: 'Order', parentId: 'api', fields: [{ name: 'id', type: 'uuid' }, { name: 'customer', type: 'Customer', ref: 'customer' }, { name: 'lines', type: 'Line[]', ref: 'line' }] },
-    { id: 'customer', kind: 'data', name: 'Customer', fields: [{ name: 'id', type: 'uuid' }, { name: 'name', type: 'string' }] },
-    { id: 'line', kind: 'data', name: 'Line', parentId: 'api', fields: [{ name: 'sku', type: 'string' }, { name: 'order', type: 'Order', ref: 'order' }] },
-    { id: 'invoice', kind: 'data', name: 'Invoice', parentId: 'db', fields: [{ name: 'order', type: 'Order', ref: 'order' }, { name: 'total', type: 'number' }, { name: 'due', type: 'date' }] },
+    { id: 'order', kind: 'schema', name: 'Order', parentId: 'api', fields: [{ name: 'id', type: 'uuid' }, { name: 'customer', type: 'Customer', ref: 'customer' }, { name: 'lines', type: 'Line[]', ref: 'line' }] },
+    { id: 'customer', kind: 'schema', name: 'Customer', fields: [{ name: 'id', type: 'uuid' }, { name: 'name', type: 'string' }] },
+    { id: 'line', kind: 'schema', name: 'Line', parentId: 'api', fields: [{ name: 'sku', type: 'string' }, { name: 'order', type: 'Order', ref: 'order' }] },
+    { id: 'invoice', kind: 'schema', name: 'Invoice', parentId: 'db', fields: [{ name: 'order', type: 'Order', ref: 'order' }, { name: 'total', type: 'number' }, { name: 'due', type: 'date' }] },
   ],
   relations: [
     { id: 'api-writes-order', from: 'api', to: 'order', kind: 'writes' },
-    { id: 'api-calls-db', from: 'api', to: 'db', kind: 'calls', dataIds: ['order'] },
+    { id: 'api-calls-db', from: 'api', to: 'db', kind: 'calls', schemaIds: ['order'] },
   ],
 });
 
-describe('data focus layout', () => {
+describe('schema focus layout', () => {
   const measure = estimateMeasure;
   const layout = layoutFocus(model, 'order', { measure })!;
 
-  it('puts referenced structures right, referencing ones left, mutual ones once on the right', () => {
+  it('puts referenced schemas right, referencing ones left, mutual ones once on the right', () => {
     const role = Object.fromEntries(layout.cards.map((c) => [c.id, c.role]));
     expect(role).toEqual({ order: 'center', customer: 'right', line: 'right', invoice: 'left' });
   });
@@ -45,7 +45,7 @@ describe('data focus layout', () => {
     expect(layout.threads.some((t) => t.neighbor === 'invoice' && t.sideRow === 0 && t.toward === 'right')).toBe(true);
   });
 
-  it('lists who touches the structure, grouped by verb', () => {
+  it('lists who touches the schema, grouped by verb', () => {
     expect(layout.users!.groups.map((g) => g.label)).toEqual(['Written by', 'Carried between']);
     expect(layout.users!.groups[1]!.items[0]!.peer?.id).toBe('db');
   });
@@ -57,7 +57,7 @@ describe('data focus layout', () => {
     }
   });
 
-  it('returns nothing for elements that are not data', () => {
+  it('returns nothing for elements that are not schemas', () => {
     expect(layoutFocus(model, 'api', { measure })).toBeNull();
   });
 
@@ -70,11 +70,11 @@ describe('data focus layout', () => {
     expect(invoice.h).toBeGreaterThan(layout.cards.find((c) => c.id === 'invoice')!.h);
   });
 
-  it('draws both relations between structures that reference each other, as two separate threads', () => {
+  it('draws both relations between schemas that reference each other, as two separate threads', () => {
     const mutual = Model.parse({
       elements: [
-        { id: 'a', kind: 'data', name: 'A' },
-        { id: 'b', kind: 'data', name: 'B' },
+        { id: 'a', kind: 'schema', name: 'A' },
+        { id: 'b', kind: 'schema', name: 'B' },
       ],
       relations: [
         { id: 'a-references-b', from: 'a', to: 'b', kind: 'references' },
@@ -100,16 +100,16 @@ describe('data focus layout', () => {
   });
 });
 
-describe('structure groups', () => {
-  it('puts unowned structures first, then owners by name, and filters by name or field', () => {
-    const groups = groupStructures(buildIndex(model));
+describe('schema groups', () => {
+  it('puts unowned schemas first, then owners by name, and filters by name or field', () => {
+    const groups = groupSchemas(buildIndex(model));
     expect(groups.map((g) => g.name)).toEqual(['Shared', 'API', 'Database']);
     expect(groups[1]!.items.map((d) => d.name)).toEqual(['Line', 'Order']);
-    expect(groupStructures(buildIndex(model), 'total').flatMap((g) => g.items.map((d) => d.id))).toEqual(['invoice']);
+    expect(groupSchemas(buildIndex(model), 'total').flatMap((g) => g.items.map((d) => d.id))).toEqual(['invoice']);
   });
 
   it('keeps a header compact when the format is a long sentence', () => {
-    const el = (format?: string) => Model.parse({ elements: [{ id: 'x', kind: 'data', name: 'Run-Sperre und Abbruchmarke', format }] }).elements[0]!;
+    const el = (format?: string) => Model.parse({ elements: [{ id: 'x', kind: 'schema', name: 'Run-Sperre und Abbruchmarke', format }] }).elements[0]!;
     const long = el('Schlüssel im Key-Value-Store und Pub/Sub-Kanal mit Ablauf nach 24 h');
     for (const role of ['center', 'left'] as const) {
       expect(headHeight(long, role, undefined, estimateMeasure)).toBe(headHeight(el('TypeScript-Typen'), role, undefined, estimateMeasure));

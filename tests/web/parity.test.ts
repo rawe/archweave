@@ -9,11 +9,11 @@ const SEED = {
     { id: 'api', kind: 'service', name: 'API' },
     { id: 'checkout', kind: 'component', name: 'Checkout', parentId: 'api', codeRefs: [{ path: 'src/checkout.ts', startLine: 3 }] },
     { id: 'db', kind: 'store', name: 'DB' },
-    { id: 'order', kind: 'data', name: 'Order', fields: [{ name: 'id', type: 'uuid' }] },
-    { id: 'line', kind: 'data', name: 'Line', fields: [{ name: 'order', type: 'Order', ref: 'order' }] },
+    { id: 'order', kind: 'schema', name: 'Order', fields: [{ name: 'id', type: 'uuid' }] },
+    { id: 'line', kind: 'schema', name: 'Line', fields: [{ name: 'order', type: 'Order', ref: 'order' }] },
   ],
-  relations: [{ id: 'checkout-writes-db', from: 'checkout', to: 'db', kind: 'writes', dataIds: ['order'] }],
-  flows: [{ id: 'buy', name: 'Buy', steps: [{ from: 'checkout', to: 'db', label: 'save', dataIds: ['order'] }] }],
+  relations: [{ id: 'checkout-writes-db', from: 'checkout', to: 'db', kind: 'writes', schemaIds: ['order'] }],
+  flows: [{ id: 'buy', name: 'Buy', steps: [{ from: 'checkout', to: 'db', label: 'save', schemaIds: ['order'] }] }],
   diagrams: [
     {
       id: 'map',
@@ -54,7 +54,7 @@ const SEED = {
   ],
 };
 const NOW = new Date('2026-12-08T10:00:00.000Z');
-const LAYOUT = { 'structure:root': { api: { x: 0, y: 0 }, db: { x: 300, y: 0 } }, 'structure:api': { checkout: { x: 10, y: 10 } } };
+const LAYOUT = { 'map:root': { api: { x: 0, y: 0 }, db: { x: 300, y: 0 } }, 'map:api': { checkout: { x: 10, y: 10 } } };
 
 /** Change sets as sent over the wire, so list entries may leave out what the schema defaults. */
 const CASES: [string, PlainChangeSet][] = ([
@@ -66,14 +66,14 @@ const CASES: [string, PlainChangeSet][] = ([
   ['replaces the code ref list', { elements: [{ id: 'checkout', codeRefs: [{ path: 'src/checkout.ts', startLine: 3 }, { path: 'src/cart.ts', symbol: 'Cart', note: 'cart' }] }] }],
   ['replaces the field list', { elements: [{ id: 'order', fields: [{ name: 'id', type: 'uuid' }, { name: 'lines', type: 'Line[]', ref: 'line', optional: true }] }] }],
   ['creates a relation with a generated id', { relations: [{ from: 'api', to: 'db', kind: 'reads', label: 'loads' }] }],
-  ['patches a relation', { relations: [{ id: 'checkout-writes-db', label: 'saves', dataIds: [], technology: 'SQL', codeRefs: [{ path: 'src/db.ts' }] }] }],
+  ['patches a relation', { relations: [{ id: 'checkout-writes-db', label: 'saves', schemaIds: [], technology: 'SQL', codeRefs: [{ path: 'src/db.ts' }] }] }],
   ['creates a flow', { flows: [{ name: 'Refund', summary: 'Money back.', steps: [{ from: 'api', to: 'db', label: 'refund' }] }] }],
   ['replaces the step list', { flows: [{ id: 'buy', steps: [{ from: 'api', to: 'checkout', label: 'start' }, { from: 'checkout', to: 'db', label: 'save', codeRefs: [{ path: 'src/db.ts', startLine: 1 }] }] }] }],
   ['removes an element with its descendants, relations, steps and positions', { remove: { elements: ['api'] } }],
   ['removes a relation and a flow', { remove: { relations: ['checkout-writes-db'], flows: ['buy'] } }],
-  ['removes a data structure that others reference', { remove: { elements: ['order'] } }],
-  ['sets and clears positions', { layout: { 'structure:root': { api: null, db: { x: 1, y: 2 } }, data: { order: { x: 5, y: 6 } } } }],
-  ['creates and positions in one change set', { elements: [{ id: 'queue', kind: 'queue', name: 'Queue' }], layout: { 'structure:root': { queue: { x: 9, y: 9 } } } }],
+  ['removes a schema that others reference', { remove: { elements: ['order'] } }],
+  ['sets and clears positions', { layout: { 'map:root': { api: null, db: { x: 1, y: 2 } }, data: { order: { x: 5, y: 6 } } } }],
+  ['creates and positions in one change set', { elements: [{ id: 'queue', kind: 'queue', name: 'Queue' }], layout: { 'map:root': { queue: { x: 9, y: 9 } } } }],
   ['fills defaults of list entries', { elements: [{ id: 'order', fields: [{ name: 'note' }] }] }],
   [
     'creates a diagram with geometry',
