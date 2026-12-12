@@ -179,6 +179,11 @@ function ScopeLabel({ text, count }: { text: string; count?: number }) {
   );
 }
 
+/** Adding a target to a project-wide record would narrow its scope. Do that in the record's own inspector. */
+export function canLinkToElement(about: readonly string[], elementId: string) {
+  return about.length > 0 && !about.includes(elementId);
+}
+
 /** In an element inspector, start a new record or attach an existing one without leaving the canvas. */
 export function AddToElement({
   noun, create, options, onAdd,

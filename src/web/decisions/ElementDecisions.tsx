@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { DECISION_STATUS_LABEL, decisionsWithin, HISTORY } from '../../shared/decisions.ts';
 import type { Element } from '../../shared/model.ts';
-import { AddToElement } from '../inspector/ElementScope.tsx';
+import { AddToElement, canLinkToElement } from '../inspector/ElementScope.tsx';
 import { Section } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
@@ -33,10 +33,10 @@ export function ElementDecisions({ el }: { el: Element }) {
             { label: 'Question', icon: STATUS_ICON.open, onSelect: () => setDraft('question') },
             { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => setDraft('decision') },
           ]}
-          options={model.decisions.filter((d) => !d.about.includes(el.id) && applies(d.status)).map((d) => ({
+          options={model.decisions.filter((d) => canLinkToElement(d.about, el.id) && applies(d.status)).map((d) => ({
             id: d.id,
             label: d.title,
-            detail: d.about.length ? DECISION_STATUS_LABEL[d.status] : 'Whole project → here only',
+            detail: DECISION_STATUS_LABEL[d.status],
             icon: <StatusGlyph status={d.status} size={13} />,
           }))}
           onAdd={(id) => patchDecision(id, { addAbout: [el.id] })}

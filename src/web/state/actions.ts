@@ -3,7 +3,7 @@ import { slugify, uniqueId, type ElementKind, type Position, type RelationKind }
 import { descendantsOf } from '../../shared/projection.ts';
 import { confirmAction } from '../chrome/Confirm.tsx';
 import { plural } from '../lib/format.ts';
-import { clearSelection, commit, getState, openRequirement, select, setState, toast } from './store.ts';
+import { clearSelection, commit, getState, openRequirement, openRequirementsAbout, select, setState, toast } from './store.ts';
 
 export function canvasKey(scopeId?: string): string {
   return `structure:${scopeId ?? 'root'}`;
@@ -67,15 +67,15 @@ export async function deleteSelection() {
   if (!elements.length && !relations.length) return;
   const descendants = new Set<string>();
   for (const id of elements) for (const d of descendantsOf(id, model.elements)) if (!elements.includes(d.id)) descendants.add(d.id);
-  const unassigned = model.requirements.find((r) => r.about.length && r.about.every((id) => descendants.has(id) || elements.includes(id)));
-  if (unassigned) {
+  const unassigned = model.requirements.filter((r) => r.about.length && r.about.every((id) => descendants.has(id) || elements.includes(id)));
+  if (unassigned.length) {
+    const single = unassigned.length === 1 ? unassigned[0] : undefined;
     toast({
       tone: 'info',
-      text: 'This would leave a requirement without a target',
-      detail: `Reassign or remove “${unassigned.title}” first.`,
-      actionLabel: 'Open requirement',
-      action: () => openRequirement(unassigned.id),
-    });
+      text: `Reassign or remove ${single ? `“${single.title}”` : plural(unassigned.length, 'requirement')} before deleting.`,
+      actionLabel: single ? 'Open requirement' : 'Review list',
+      action: () => single ? openRequirement(single.id) : openRequirementsAbout(elements.length === 1 ? elements[0] : undefined),
+    }, 7000);
     return;
   }
   const names = elements.map((id) => model.elements.find((e) => e.id === id)!.name);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import type { Element, Requirement } from '../../shared/model.ts';
 import { REQUIREMENT_STATUS_LABEL, requirementsFor, requirementsWithin } from '../../shared/requirements.ts';
-import { AddToElement } from '../inspector/ElementScope.tsx';
+import { AddToElement, canLinkToElement } from '../inspector/ElementScope.tsx';
 import { Section } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
@@ -27,8 +27,8 @@ export function ElementRequirements({ el }: { el: Element }) {
         <AddToElement
           noun="requirement"
           create={[{ label: 'New requirement', icon: RequirementIcon, onSelect: () => setDraft(true) }]}
-          options={model.requirements.filter((r) => !r.about.includes(el.id)).map((r) => ({
-            id: r.id, label: r.title, detail: r.about.length ? REQUIREMENT_STATUS_LABEL[r.status] : 'Whole project → here only',
+          options={model.requirements.filter((r) => canLinkToElement(r.about, el.id)).map((r) => ({
+            id: r.id, label: r.title, detail: REQUIREMENT_STATUS_LABEL[r.status],
             icon: <RequirementGlyph status={r.status} size={13} />,
           }))}
           onAdd={(id) => patchRequirement(id, { addAbout: [el.id] })}

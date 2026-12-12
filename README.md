@@ -4,9 +4,9 @@ A shared architecture workspace for a developer and a coding agent. The develope
 
 Beside the model there are diagrams: freeform drawings of boxes, groups, notes and arrows that you or the agent draw to explain one idea. A shape can link to a model element and then shows its live name; the drawing itself never changes the model. Diagrams export as SVG and PNG.
 
-Decisions keep the questions that come up while you and the agent work out a design, and how they were settled, at the elements they concern: open questions, assumptions the agent made to keep going, and binding answers, so the same questions do not come back.
+Requirements describe what must hold across the project or for specific elements. Proposed requirements are under discussion. Accepted requirements are binding, even when implementation is still pending. Decisions capture open questions, assumptions and settled choices. Each requirement can link to the decisions it motivated.
 
-The model lives in your repository as plain JSON (`.archweave/model.json`, `.archweave/layout.json` and one file per diagram in `.archweave/diagrams/`), so it is versioned and reviewed like code.
+Docs can show selected requirements and decisions or live lists that update as records match a filter. ArchWeave stores the model, layout, diagrams and documents as plain JSON in `.archweave/`, so you can version and review them like code.
 
 ## Quick start
 
@@ -69,7 +69,7 @@ Four things to ask your agent for, each backed by a playbook, a procedure the se
 
 The playbooks live in [`playbooks/`](playbooks). The agent reads them, and the modeling, diagrams and documents guides, with the `get_guide` tool; the server's MCP instructions tell it when. Clients that show MCP prompts (Claude Code, Gemini CLI, opencode) also offer each playbook as a slash command, for example `/mcp__archweave__document-codebase` in Claude Code.
 
-Tools: `get_guide`, `get_context` (what you are looking at and have selected), `get_model`, `get_element`, `get_document`, `list_decisions`, `search`, `find_by_code`, `apply_changes`, `check_code_links`, `get_changes`, `focus_ui`, `render_diagram`, `export`, `publish_documents`.
+The MCP tools are `get_guide`, `get_context` (what you are looking at and have selected), `get_model`, `get_element`, `get_document`, `list_requirements`, `list_decisions`, `search`, `find_by_code`, `apply_changes`, `check_code_links`, `get_changes`, `focus_ui`, `render_diagram`, `export`, `publish_documents`.
 
 ## Configuration
 
@@ -88,15 +88,16 @@ Requests whose `Host` or `Origin` header names another host (or an opaque `null`
 
 ```
 .archweave/
-  model.json      elements, relations, flows, decisions; sorted by id, defaults omitted
+  model.json      elements, relations, flows, requirements and decisions sorted by id with defaults omitted
   layout.json     positions on the structure canvases
   diagrams/       one file per diagram, named after its id
+  docs/           one file per document, named after its id
   .gitignore      ignores state/
   state/
     journal.jsonl activity journal (last 500 entries)
 ```
 
-Commit `model.json`, `layout.json` and `diagrams/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A model with broken references (unknown ids, containment cycles, data references to non-data elements) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
+Commit `model.json`, `layout.json`, `diagrams/` and `docs/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A model with broken references (unknown ids, containment cycles, data references to non-data elements) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
 
 ## Development
 

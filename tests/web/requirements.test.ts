@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
 import { requirementList, revealRequirement } from '../../src/web/requirements/filter.ts';
 import { DecisionInspector } from '../../src/web/decisions/DecisionInspector.tsx';
+import { canLinkToElement } from '../../src/web/inspector/ElementScope.tsx';
 import { RequirementInspector } from '../../src/web/requirements/RequirementInspector.tsx';
 import { RequirementsView } from '../../src/web/requirements/RequirementsView.tsx';
 import { buildIndex } from '../../src/web/state/selectors.ts';
+import { deleteSelection } from '../../src/web/state/actions.ts';
 import { clearSelection, openDecision, openRequirement, useStore } from '../../src/web/state/store.ts';
 
 vi.mock('../../src/web/api.ts', () => ({ ApiError: class extends Error {}, api: {} }));
@@ -32,6 +34,23 @@ const model = Model.parse({
     { ...author, id: 'atomic', title: 'Atomic writes', about: ['checkout'], description: 'No partial updates', decisions: ['transaction'], updatedAt: '2026-01-03T00:00:00Z' },
     { ...author, id: 'offline', title: 'Offline operation' },
   ],
+});
+
+it('offers only records that gain a target when linked from an element', () => {
+  expect(canLinkToElement([], 'api')).toBe(false);
+  expect(canLinkToElement(['db', 'api'], 'api')).toBe(false);
+  expect(canLinkToElement(['db'], 'api')).toBe(true);
+});
+
+it('counts requirements losing their last target and opens the affected subtree for review', async () => {
+  const scoped = Model.parse({ ...model, requirements: [...model.requirements, { ...author, id: 'local', title: 'Local', about: ['api'] }] });
+  useStore.setState({ model: scoped, selection: { elementIds: ['api'], relationIds: [] }, toasts: [] });
+  await deleteSelection();
+  const warning = useStore.getState().toasts[0]!;
+  expect(warning.text).toContain('2 requirements');
+  warning.action?.();
+  expect(useStore.getState()).toMatchObject({ perspective: 'requirements', requirementAbout: 'api', requirementOnly: false });
+  expect(useStore.getState().model).toBe(scoped);
 });
 
 describe('Requirements list', () => {
