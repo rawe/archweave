@@ -36,6 +36,8 @@ export function embedViews(model: RefModel, ref: ItemRef): EmbedViewInfo[] {
       return model.flows.some((f) => f.id === ref.id) ? views('sequence', 'steps') : [];
     case 'relation':
       return model.relations.some((r) => r.id === ref.id) ? views('card') : [];
+    case 'requirement':
+      return model.requirements.some((r) => r.id === ref.id) ? views('card') : [];
     case 'decision':
       return model.decisions.some((d) => d.id === ref.id) ? views('card') : [];
     case 'element': {

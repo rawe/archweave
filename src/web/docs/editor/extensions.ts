@@ -12,6 +12,7 @@ import { UniqueID } from '@tiptap/extension-unique-id';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
+import { listUri, parseListUri } from '../../../shared/docs/lists.ts';
 import { embedLine, newBlockId } from '../../../shared/docs/pages.ts';
 import { formatRef, parseRef } from '../../../shared/docs/refs.ts';
 
@@ -40,8 +41,11 @@ export const EmbedNode = Node.create({
     return {
       item: {
         default: null,
-        parseHTML: (el) => parseRef(`archweave:${el.getAttribute('data-item') ?? ''}`) ?? null,
-        renderHTML: (attrs) => (attrs.item ? { 'data-item': formatRef(attrs.item).slice('archweave:'.length) } : {}),
+        parseHTML: (el) => {
+          const uri = `archweave:${el.getAttribute('data-item') ?? ''}`;
+          return parseRef(uri) ?? parseListUri(uri) ?? null;
+        },
+        renderHTML: ({ item }) => (item ? { 'data-item': ('id' in item ? formatRef(item) : listUri(item)).slice('archweave:'.length) } : {}),
       },
       view: { default: null, parseHTML: (el) => el.getAttribute('data-view'), renderHTML: (attrs) => (attrs.view ? { 'data-view': attrs.view } : {}) },
       caption: { default: null, parseHTML: (el) => el.getAttribute('data-caption'), renderHTML: (attrs) => (attrs.caption ? { 'data-caption': attrs.caption } : {}) },

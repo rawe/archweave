@@ -71,6 +71,7 @@ export function StructureCanvas() {
   const stale = useStore((s) => s.stale);
   const leaving = useStore((s) => s.leaving);
   const revealToken = useStore((s) => s.revealToken);
+  const showRequirements = useStore((s) => s.requirementMarks);
   const showDecisions = useStore((s) => s.decisionMarks);
 
   const rf = useReactFlow<ElementNodeType, ThreadEdgeType>();
@@ -168,6 +169,22 @@ export function StructureCanvas() {
     for (const [id, m] of decisionMarks(model)) out.set(id, { attention: m.attention.length, decided: m.decided.length, tip: marksTip(m) });
     return out;
   }, [showDecisions, model]);
+  const requirementCounts = useMemo(() => {
+    if (!showRequirements) return;
+    const parents = new Map(model.elements.map((e) => [e.id, e.parentId]));
+    const counts = new Map<string, number>();
+    for (const requirement of model.requirements) {
+      // A shared ancestor of two targets still has just one requirement.
+      const seen = new Set<string>();
+      for (const target of requirement.about) {
+        for (let id: string | undefined = target; id && !seen.has(id); id = parents.get(id)) {
+          seen.add(id);
+          counts.set(id, (counts.get(id) ?? 0) + 1);
+        }
+      }
+    }
+    return counts;
+  }, [showRequirements, model.elements, model.requirements]);
   const staleOwners = useMemo(() => new Set(stale.filter((s) => s.ownerType === 'element').map((s) => s.ownerId)), [stale]);
   const unseenInside = useMemo(() => {
     const out = new Set<string>();
@@ -219,6 +236,7 @@ export function StructureCanvas() {
         unseenInside: unseenInside.has(id),
         stale: staleOwners.has(id),
         openNotes: n.element.notes.filter((note) => !note.resolved).length,
+        requirements: n.role === 'inside' ? requirementCounts?.get(id) : undefined,
         decisions: n.role === 'inside' ? marks?.get(id) : undefined,
         dropTarget: dropTarget === id,
         leaving: false,
@@ -244,7 +262,7 @@ export function StructureCanvas() {
       }
     }
     return out;
-  }, [projection.nodes, positions, hasFocus, focus, selectedIds, fresh, unseen, staleOwners, unseenInside, marks, dropTarget, openElement, leaving]);
+  }, [projection.nodes, positions, hasFocus, focus, selectedIds, fresh, unseen, staleOwners, unseenInside, marks, requirementCounts, dropTarget, openElement, leaving]);
   useEffect(() => {
     // Ghosts stay remembered too, so a re-render in the middle of their fade does not drop them.
     lastNodes.current = derivedNodes.filter((n) => !String(n.className ?? '').includes('is-unplaced'));

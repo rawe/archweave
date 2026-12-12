@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { blockToNodes, loadedForm, nodeToBlock, type Block } from '../../src/web/docs/editor/blocks.ts';
 import { schemaExtensions } from '../../src/web/docs/editor/extensions.ts';
 import { inHeaderRow } from '../../src/web/docs/editor/menus.tsx';
+import { filterSlash } from '../../src/web/docs/editor/slash.ts';
 import { selectionReport } from '../../src/web/docs/editor/selection.ts';
 import { diffBlocks, planMerge } from '../../src/web/docs/editor/syncPlan.ts';
 
@@ -40,6 +41,17 @@ describe('block Markdown round trip', () => {
   it('keeps an embed, its view, caption and sources', () => {
     const block: Block = { id: 'b-2', embed: { item: { type: 'flow', id: 'checkout' }, view: 'steps', caption: 'Checkout' }, sources: [{ type: 'element', id: 'api' }] };
     expect(roundTrip(block)).toEqual([block]);
+  });
+
+  it('distinguishes single records from lists on the slash menu', () => {
+    for (const id of ['decision', 'requirement', 'decisions', 'requirements']) expect(filterSlash(id)[0]?.id).toBe(id);
+  });
+
+  it('keeps a document list through editing and patches its saved filter in place', () => {
+    const block: Block = { id: 'b-2', embed: { item: { type: 'requirements', ids: ['second', 'first'] }, caption: 'Scope' } };
+    expect(roundTrip(block)).toEqual([block]);
+    const change: Block = { ...block, embed: { item: { type: 'requirements', filter: { about: 'api', only: true, statuses: ['accepted'] } } } };
+    expect(diffBlocks('page', [block], roundTrip(change))).toMatchObject({ setBlocks: [{ id: 'b-2', embed: change.embed }] });
   });
 
   it('keeps the sources of a text block', () => {

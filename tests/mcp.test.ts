@@ -111,6 +111,7 @@ describe('get_model', () => {
       diagrams: 0,
       documents: 0,
       decisions: {},
+      requirements: {},
     });
     const api = outline.elements.find((e: any) => e.id === 'api');
     expect(api).toMatchObject({ childCount: 2, dataCount: 1 });
@@ -562,5 +563,78 @@ describe('decisions', () => {
     const { call } = await harness();
     expect(await call('get_guide')).toMatch(/## Decisions and questions[\s\S]*list_decisions[\s\S]*supersededBy/);
     expect(INSTRUCTIONS).toMatch(/## Always\n- Design questions[^\n]*list_decisions/);
+  });
+});
+
+describe('requirements across UI and MCP', () => {
+  it('lets either actor accept or reopen a requirement and settle a linked decision', async () => {
+    const { call, store } = await harness();
+    store.apply({ requirements: [{ id: 'retain', title: 'Retain invoices', about: ['billing'] }], decisions: [{ id: 'archive', title: 'Archive invoices?' }] }, 'human');
+    await call('apply_changes', {
+      summary: 'Accept retention and choose archival',
+      requirements: [{ id: 'retain', status: 'accepted', addAbout: ['db'], addDecisions: ['archive'] }],
+      decisions: [{ id: 'archive', status: 'decided', outcome: 'Archive invoices.' }],
+    });
+    expect(await call('get_element', { id: 'retain' })).toMatchObject({
+      type: 'requirement', status: 'accepted', author: 'human', about: [{ id: 'billing' }, { id: 'db' }],
+      decisions: [{ id: 'archive', status: 'decided' }],
+    });
+    expect((await call('get_element', { id: 'archive' })).requirements).toMatchObject([{ id: 'retain' }]);
+    store.apply({ requirements: [{ id: 'retain', status: 'proposed' }] }, 'human');
+    expect((await call('list_requirements')).counts).toEqual({ proposed: 1 });
+    await call('apply_changes', { summary: 'Revisit archival', decisions: [{ id: 'archive', status: 'open' }], requirements: [{ id: 'retain', removeDecisions: ['archive'] }] });
+    expect((await call('get_element', { id: 'retain' })).decisions).toEqual([]);
+  });
+
+  it('finds scoped constraints, resolves overlapping ids and reports the selection', async () => {
+    const { call, session } = await harness();
+    await call('apply_changes', {
+      summary: 'Model constraints',
+      requirements: [
+        { id: 'privacy', title: 'Keep customer records private', status: 'accepted' },
+        { id: 'api', title: 'Limit API response time', about: ['api'] },
+        { id: 'double-charge', title: 'Never charge twice', about: ['billing'], description: 'Retries use an idempotency key.' },
+      ],
+    });
+    expect((await call('get_model')).counts.requirements).toEqual({ accepted: 1, proposed: 2 });
+    expect((await call('get_element', { id: 'api', type: 'requirement' })).title).toBe('Limit API response time');
+    const api = await call('get_element', { id: 'api' });
+    expect(api.requirementsInside).toBe(1);
+    expect(api.requirements).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'privacy', projectWide: true })]));
+    expect((await call('get_element', { id: 'billing' })).requirements).toHaveLength(3);
+    expect((await call('list_requirements', { about: 'api', query: 'billing IDempotency' })).requirements).toMatchObject([{ id: 'double-charge' }]);
+    expect((await call('list_requirements', { about: 'api', includeInside: false })).requirements).toMatchObject([{ id: 'api' }]);
+    expect((await call('list_requirements', { status: ['accepted'] })).requirements).toMatchObject([{ id: 'privacy' }]);
+    await expect(call('list_requirements', { about: 'unknown' })).rejects.toThrow(/Unknown element/);
+    expect(await call('search', { query: 'idempotency' })).toMatchObject([{ type: 'requirement', id: 'double-charge' }]);
+    const sent: unknown[] = [];
+    session.subscribe((e) => e.event === 'focus' && sent.push(e.data));
+    await call('focus_ui', { requirementId: 'double-charge' });
+    expect(sent).toEqual([{ elementIds: [], perspective: 'requirements', requirementId: 'double-charge' }]);
+    session.setUi({ perspective: 'requirements', requirementId: 'double-charge', requirementAbout: 'api' });
+    const context = await call('get_context');
+    expect(context.hint).toBeUndefined();
+    expect(context.ui).toMatchObject({ requirement: { id: 'double-charge' }, requirementFilter: { id: 'api' } });
+  });
+
+  it('keeps the fixed and live lists in a document in sync with MCP changes', async () => {
+    const { call } = await harness();
+    await call('apply_changes', {
+      summary: 'Document constraints',
+      decisions: [{ id: 'retry', title: 'Use request keys', status: 'decided' }],
+      requirements: [{ id: 'charge', title: 'Never charge twice', about: ['billing'], decisions: ['retry'] }],
+      documents: [{ id: 'spec', name: 'Spec', insertBlocks: [{ blocks: [
+        { embed: { item: { type: 'decisions', ids: ['retry'] } } },
+        { embed: { item: { type: 'requirements', filter: { about: 'api', statuses: ['accepted'] } } } },
+      ] }] }],
+    });
+    const doc = await call('get_document', { id: 'spec' });
+    expect(doc.markdown).toContain('archweave:requirements?about=api&statuses=accepted');
+    expect(doc.markdown).toContain('archweave:decisions?ids=retry');
+    const read = () => call('export', { format: 'markdown', document: 'spec' });
+    expect(await read()).not.toContain('Never charge twice');
+    await call('apply_changes', { summary: 'Adopt the rule', requirements: [{ id: 'charge', status: 'accepted' }] });
+    expect(await read()).toContain('Never charge twice');
+    expect(await read()).toContain('Use request keys');
   });
 });

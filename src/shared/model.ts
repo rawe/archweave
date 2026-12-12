@@ -294,12 +294,31 @@ export const Decision = z.object({
 });
 export type Decision = z.infer<typeof Decision>;
 
+/** A constraint on the architecture. Acceptance says the rule applies, independently of implementation. */
+export const REQUIREMENT_STATUSES = ['proposed', 'accepted'] as const;
+export const RequirementStatus = z.enum(REQUIREMENT_STATUSES);
+export type RequirementStatus = z.infer<typeof RequirementStatus>;
+export const Requirement = z.object({
+  id: Id,
+  title: z.string().trim().min(1).max(200),
+  description: z.string().optional(),
+  status: RequirementStatus.default('proposed'),
+  /** Element ids. An empty list means the whole project. */
+  about: z.array(Id).default([]),
+  /** Decision ids. The reverse links are derived from this list. */
+  decisions: z.array(Id).default([]),
+  author: Actor,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Requirement = z.infer<typeof Requirement>;
+
 // ─── Documents ──────────────────────────────────────────────────────────────
 // A document is a page of blocks written beside the model. It points at model items
 // (links, embeds, sources) by type and id; it never copies them.
 
 /** What a document points at: a model item or another document (see `shared/docs/refs.ts`). */
-export const DocRef = z.object({ type: z.enum(['element', 'relation', 'flow', 'diagram', 'decision', 'doc']), id: z.string().min(1).max(200) });
+export const DocRef = z.object({ type: z.enum(['element', 'relation', 'flow', 'diagram', 'decision', 'requirement', 'doc']), id: z.string().min(1).max(200) });
 export type DocRef = z.infer<typeof DocRef>;
 
 /** Block ids are short and random ("b-k3f9x2"), unique in their document, and never change. */
@@ -309,8 +328,17 @@ export const BlockId = z
   .max(40)
   .regex(/^[a-z0-9][a-z0-9_-]*$/, 'lowercase letters, digits, "_" or "-"');
 
-/** A model item shown live in a document, through one of its views (see `embedViews`); without `view`, its default view. */
-export const DocEmbed = z.object({ item: DocRef, view: z.string().max(40).optional(), caption: z.string().max(400).optional() });
+/** A list either pins the chosen ids in reading order or reruns a filter against the current model. */
+const listScope = { about: Id.optional(), only: z.boolean().optional(), query: z.string().optional() };
+export const DocList = z.union([
+  z.strictObject({ type: z.enum(['requirements', 'decisions']), ids: z.array(Id).min(1).refine((ids) => new Set(ids).size === ids.length, 'Choose each entry once') }),
+  z.strictObject({ type: z.literal('requirements'), filter: z.strictObject({ ...listScope, statuses: z.array(RequirementStatus).optional() }) }),
+  z.strictObject({ type: z.literal('decisions'), filter: z.strictObject({ ...listScope, statuses: z.array(DecisionStatus).optional() }) }),
+]);
+export type DocList = z.infer<typeof DocList>;
+
+/** A live list or one model item shown through its chosen view (default when absent). */
+export const DocEmbed = z.object({ item: z.union([DocRef, DocList]), view: z.string().max(40).optional(), caption: z.string().max(400).optional() });
 export type DocEmbed = z.infer<typeof DocEmbed>;
 
 /**
@@ -351,6 +379,7 @@ export const Model = z.object({
   /** Stored one file per document, in `docs/` beside model.json. */
   documents: z.array(Document).default([]),
   decisions: z.array(Decision).default([]),
+  requirements: z.array(Requirement).default([]),
 });
 export type Model = z.infer<typeof Model>;
 
@@ -563,6 +592,17 @@ export const DecisionPatch = z
   });
 export type DecisionPatch = z.infer<typeof DecisionPatch>;
 
+export const RequirementPatch = z
+  .object(patchShape(Requirement.shape))
+  .omit({ author: true, createdAt: true, updatedAt: true })
+  .extend({
+    addAbout: z.array(Id).optional(),
+    removeAbout: z.array(Id).optional(),
+    addDecisions: z.array(Id).optional(),
+    removeDecisions: z.array(Id).optional(),
+  });
+export type RequirementPatch = z.infer<typeof RequirementPatch>;
+
 export const ChangeSet = z.object({
   /** One line for the activity feed: "Split billing out of order-service". */
   summary: z.string().max(200).optional(),
@@ -578,6 +618,7 @@ export const ChangeSet = z.object({
   diagrams: z.array(DiagramPatch).optional(),
   documents: z.array(DocumentPatch).optional(),
   decisions: z.array(DecisionPatch).optional(),
+  requirements: z.array(RequirementPatch).optional(),
   /**
    * Removing an element also removes its descendants, attached relations and flow steps.
    * Diagram shapes that linked to something removed stay, as plain shapes keeping the name they showed.
@@ -593,6 +634,7 @@ export const ChangeSet = z.object({
       documents: z.array(Id).optional(),
       /** Removing a decision clears `supersededBy` where it pointed at it; the status stays. */
       decisions: z.array(Id).optional(),
+      requirements: z.array(Id).optional(),
     })
     .optional(),
   /** Partial layout update: canvas key → element id → position (null clears). */
@@ -608,6 +650,7 @@ export interface IdLists {
   diagrams: string[];
   documents: string[];
   decisions: string[];
+  requirements: string[];
 }
 
 export interface ChangeResult {
@@ -634,7 +677,7 @@ export interface JournalEntry {
 
 // ─── Session ────────────────────────────────────────────────────────────────
 
-export const PERSPECTIVES = ['structure', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
+export const PERSPECTIVES = ['structure', 'requirements', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
 export const Perspective = z.enum(PERSPECTIVES);
 export type Perspective = z.infer<typeof Perspective>;
 
@@ -652,6 +695,8 @@ export const UiState = z.object({
   decisionId: Id.optional(),
   /** Decisions perspective: the element filter; the list shows decisions about it and its descendants. */
   decisionAbout: Id.optional(),
+  requirementId: Id.optional(),
+  requirementAbout: Id.optional(),
   selectedElementIds: z.array(Id).default([]),
   selectedRelationIds: z.array(Id).default([]),
   /** Diagrams perspective: selected shapes and connectors of the open diagram. */
@@ -692,6 +737,7 @@ export interface FocusRequest {
   blockId?: string;
   /** A decision to select in the Decisions perspective. */
   decisionId?: string;
+  requirementId?: string;
   elementIds: string[];
   message?: string;
 }

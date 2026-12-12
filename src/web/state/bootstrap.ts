@@ -1,7 +1,7 @@
 /** Connects the store to the server and to the address bar. Called once from main. */
 import { type Perspective, PERSPECTIVES, type UiState } from '../../shared/model.ts';
 import { api, subscribe } from '../api.ts';
-import { decisionsHash, parseDecisionsAddress } from '../decisions/address.ts';
+import { decisionsHash, parseDecisionsAddress, recordHash, parseRecordAddress } from '../decisions/address.ts';
 import { refreshStale } from './codeLinks.ts';
 import { NavHistory, restorable, type NavSelection } from './navHistory.ts';
 import { dataFocusId, getState, handleFocusRequest, receiveSnapshot, setAgent, setState, useStore, type State } from './store.ts';
@@ -71,6 +71,9 @@ export function bootstrap(): () => void {
           flowId: ui.flowId,
           diagramId: ui.diagramId,
           docId: ui.docId,
+          requirementId: ui.requirementId,
+          requirementAbout: ui.requirementAbout,
+          requirementOnly: false,
           decisionId: ui.decisionId,
           decisionAbout: ui.decisionAbout,
           decisionOnly: false,
@@ -176,6 +179,10 @@ export function bootstrap(): () => void {
       navMax: nav.max,
     };
     // A decision or element filter removed since this entry was made is dropped, and the entry's address with it.
+    const goneRequirement = !!patch.requirementId && !s.model.requirements.some((r) => r.id === patch.requirementId);
+    const goneScope = !!patch.requirementAbout && !s.model.elements.some((e) => e.id === patch.requirementAbout);
+    if (goneRequirement) patch.requirementId = undefined;
+    if (goneScope) Object.assign(patch, { requirementAbout: undefined, requirementOnly: false });
     const goneDecision = !!patch.decisionId && !s.model.decisions.some((d) => d.id === patch.decisionId);
     const goneAbout = !!patch.decisionAbout && !s.model.elements.some((e) => e.id === patch.decisionAbout);
     if (goneDecision) patch.decisionId = undefined;
@@ -183,7 +190,7 @@ export function bootstrap(): () => void {
     // What this sets is the entry just shown: it must not count as a new view.
     lastHash = hashOf({ ...s, ...patch } as State);
     setState(patch);
-    if (goneDecision || goneAbout) nav.replace(navSelection(getState()), lastHash);
+    if (goneDecision || goneAbout || goneRequirement || goneScope) nav.replace(navSelection(getState()), lastHash);
   };
   window.addEventListener('popstate', onPop);
 
@@ -208,6 +215,8 @@ function uiStateOf(s: State): UiState {
     flowId: s.perspective === 'flows' ? s.flowId : undefined,
     diagramId: s.perspective === 'diagrams' ? s.diagramId : undefined,
     docId: s.perspective === 'docs' ? s.docId : undefined,
+    requirementId: s.perspective === 'requirements' ? s.requirementId : undefined,
+    requirementAbout: s.perspective === 'requirements' ? s.requirementAbout : undefined,
     decisionId: s.perspective === 'decisions' ? s.decisionId : undefined,
     decisionAbout: s.perspective === 'decisions' ? s.decisionAbout : undefined,
     selectedElementIds: s.selection.elementIds,
@@ -238,6 +247,7 @@ function hashOf(s: State): string {
   if (s.perspective === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
   // A document id may be a path with slashes; encoded, it stays one segment of the address.
   if (s.perspective === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
+  if (s.perspective === 'requirements') return recordHash('requirements', s.requirementId, s.requirementAbout, s.requirementOnly);
   if (s.perspective === 'decisions') return decisionsHash(s);
   // The focused structure is part of the address, so Back returns to the previous focus.
   const focus = dataFocusId(s);
@@ -249,6 +259,10 @@ function parseHash(hash: string): Partial<State> | null {
   const [perspective, id] = path.split('/') as [string, string | undefined];
   if (!(PERSPECTIVES as readonly string[]).includes(perspective)) return null;
   const p = perspective as Perspective;
+  if (p === 'requirements') {
+    const record = parseRecordAddress(id, query);
+    return { perspective: p, requirementId: record.id, requirementAbout: record.about, requirementOnly: record.only, scopeId: undefined, flowId: undefined };
+  }
   return {
     perspective: p,
     scopeId: p === 'structure' && id ? decodeURIComponent(id) : undefined,

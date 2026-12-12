@@ -514,10 +514,27 @@ describe('Persistence', () => {
     );
     const { store, logs } = await boot(dir);
     expect(store.currentRevision).toBe(4);
-    const none = { elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
+    const none = { elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [], requirements: [] };
     expect(store.journal()).toEqual([{ ...good, created: { ...none, elements: ['a'] }, updated: none, removed: none }]);
     expect(logs.filter((l) => /journal/.test(l))).toHaveLength(5);
     expect(logs.join('\n')).toMatch(/line 2/);
+  });
+
+  it('round-trips requirements and their journal entries without changing the format of older models', async () => {
+    const dir = tempDir();
+    const first = await boot(dir);
+    first.store.apply({ requirements: [{ id: 'z', title: 'Z', status: 'accepted' }, { id: 'a', title: 'A' }] }, 'agent');
+    await first.persistence.flush();
+    const [a, z] = readModel(dir).requirements;
+    expect(a.id).toBe('a');
+    expect(a.status).toBeUndefined();
+    expect(a.about).toBeUndefined();
+    expect(a.decisions).toBeUndefined();
+    expect(z).toMatchObject({ id: 'z', status: 'accepted' });
+    await first.persistence.close();
+    const second = await boot(dir);
+    expect(second.store.snapshot().model.requirements).toEqual(first.store.snapshot().model.requirements.toSorted((x, y) => x.id.localeCompare(y.id)));
+    expect(second.store.journal()[0]?.created.requirements).toEqual(['z', 'a']);
   });
 
   describe('documents', () => {
@@ -535,6 +552,8 @@ describe('Persistence', () => {
 
       const second = await boot(dir);
       expect(second.store.snapshot().model.documents).toEqual(first.store.snapshot().model.documents);
+      // Let the new directory watcher settle before simulating an external editor.
+      await settle();
       fs.writeFileSync(file, JSON.stringify({ name: 'Guide', blocks: [{ id: 'b-1', md: '# Edited by hand' }] }));
       await waitFor(() => second.store.snapshot().model.documents[0]?.blocks[0]?.md === '# Edited by hand');
       second.store.apply({ remove: { documents: ['guide'] } }, 'human');

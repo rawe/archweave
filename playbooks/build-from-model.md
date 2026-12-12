@@ -6,7 +6,7 @@ description: The human wants code written from an architecture that already exis
 ---
 # Playbook: build what is planned
 
-The model is the specification: planned elements say what to build, their relations say what may depend on what, data structures are the contracts, flows say how it works end to end, and decided decisions are binding. The goal is working code that matches it, with the model updated as the code appears, so that at the end model and code say the same thing.
+The model is the specification: planned elements say what to build, their relations say what may depend on what, data structures are the contracts, flows say how it works end to end, and accepted requirements and settled decisions are binding. The goal is working code that matches it, with the model updated as the code appears, so that at the end model and code say the same thing.
 
 Read `get_guide` with topic "modeling" first; "Link the code" and "Keep code links working" matter most here.
 
@@ -14,7 +14,7 @@ Read `get_guide` with topic "modeling" first; "Link the code" and "Keep code lin
 
 1. `get_context`: the human may have selected what they want built, or left notes.
 2. `get_model` with `depth: 3` and `includeData: true`: what is planned, what is built already.
-3. `list_decisions`: `decided` ones are binding. An `open` one may block you. An `assumed` one that shapes what you build should be confirmed first.
+3. Check `list_requirements` and `list_decisions`. Use `get_element` for inherited requirements. Test each slice against accepted constraints. Flag open questions and assumptions that affect the build.
 4. `get_document` without an id lists the pages; read the overview page if there is one. It may hold the build order.
 5. `get_element` for each flow: how the parts are meant to work together.
 6. The repository: what exists already, and its conventions (language, layout, tests).

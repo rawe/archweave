@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link2, Plus, Trash, X } from 'lucide-react';
+import { Link2, Trash, X } from 'lucide-react';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
 import { DECISION_STATUSES, type Decision, type DecisionStatus } from '../../shared/model.ts';
 import { Picker } from '../chrome/Picker.tsx';
@@ -7,11 +7,11 @@ import { Tip } from '../chrome/primitives.tsx';
 import { InlineText, MarkdownField, Section, Segmented } from '../inspector/fields.tsx';
 import { Documents } from '../inspector/sections.tsx';
 import { relativeTime } from '../lib/format.ts';
-import { KindIcon } from '../lib/kinds.tsx';
-import { scopePath, type ModelIndex } from '../state/selectors.ts';
+import type { ModelIndex } from '../state/selectors.ts';
 import { openDecision, useStore } from '../state/store.ts';
 import { copyDecisionLink, deleteDecision, patchDecision } from './actions.ts';
-import { AboutChips } from './DecisionRow.tsx';
+import { ElementScope } from '../inspector/ElementScope.tsx';
+import { DecisionRequirements } from '../requirements/RecordLinks.tsx';
 import { StatusIcon, statusTip } from './glyph.tsx';
 
 const OUTCOME: Record<DecisionStatus, { label: string; placeholder: string }> = {
@@ -45,7 +45,7 @@ export function DecisionInspector({ decision, index }: { decision: Decision; ind
       </header>
       <Segmented label="Status" className="dec-status" value={decision.status} options={STATUS_OPTIONS} onChange={(status) => patch({ status })} />
 
-      <About decision={decision} index={index} />
+      <ElementScope label="About" about={decision.about} index={index} onAdd={(id) => patch({ addAbout: [id] })} onRemove={(id) => patch({ removeAbout: [id] })} />
       <Section label="Context">
         <MarkdownField value={decision.context} onCommit={(context) => patch({ context })} placeholder="Why it came up, the options considered" label="Context" />
       </Section>
@@ -54,6 +54,7 @@ export function DecisionInspector({ decision, index }: { decision: Decision; ind
       </Section>
       {(decision.status === 'superseded' || decision.supersededBy) && <SupersededBy decision={decision} />}
       <Replaces decision={decision} />
+      <DecisionRequirements decision={decision} />
       <Documents type="decision" id={decision.id} label="Mentioned in" />
 
       <p className="dec-insp-dates">
@@ -73,43 +74,6 @@ export function DecisionInspector({ decision, index }: { decision: Decision; ind
         </Tip>
       </footer>
     </div>
-  );
-}
-
-/** The elements it is about; none means the whole project. */
-function About({ decision, index }: { decision: Decision; index: ModelIndex }) {
-  const [picking, setPicking] = useState(false);
-  const addRef = useRef<HTMLButtonElement>(null);
-  const candidates = [...index.byId.values()].filter((e) => !decision.about.includes(e.id));
-  return (
-    <Section
-      label="About"
-      action={
-        candidates.length > 0 ? (
-          <button ref={addRef} type="button" className="section-action" onClick={() => setPicking(true)}>
-            <Plus size={13} strokeWidth={1.8} aria-hidden />
-            Add
-          </button>
-        ) : undefined
-      }
-    >
-      {decision.about.length ? (
-        <div className="chips">
-          <AboutChips decision={decision} index={index} onRemove={(id) => patchDecision(decision.id, { removeAbout: [id] })} />
-        </div>
-      ) : (
-        <p className="dec-insp-quiet">The whole project</p>
-      )}
-      {picking && (
-        <Picker
-          anchor={addRef}
-          placeholder="About…"
-          items={candidates.map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index) || undefined, icon: <KindIcon kind={e.kind} size={13} /> }))}
-          onClose={() => setPicking(false)}
-          onPick={(item) => patchDecision(decision.id, { addAbout: [item.id] })}
-        />
-      )}
-    </Section>
   );
 }
 

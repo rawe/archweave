@@ -1,5 +1,6 @@
-import { type CodeRef, type Decision, type Diagram, type Element, type ElementKind, type Flow, type Model, type ModelLink, normalizeCodePath, type Relation } from '../shared/model.ts';
+import { type CodeRef, type Decision, type Diagram, type Element, type ElementKind, type Flow, type Model, type ModelLink, normalizeCodePath, type Relation, type Requirement } from '../shared/model.ts';
 import { decisionsOn, decisionsWithin } from '../shared/decisions.ts';
+import { requirementsFor, requirementsWithin } from '../shared/requirements.ts';
 import { mentions } from '../shared/docs/pages.ts';
 import type { RefType } from '../shared/docs/refs.ts';
 import { ancestorsOf, indexById } from '../shared/projection.ts';
@@ -38,6 +39,10 @@ export function decisionEntry(decision: Decision): Record<string, unknown> {
   return { id: decision.id, title: decision.title, status: decision.status };
 }
 
+export function requirementEntry(r: Requirement) {
+  return { id: r.id, title: r.title, status: r.status };
+}
+
 export function compactRelation(relation: Relation): Record<string, unknown> {
   return pruned({
     id: relation.id,
@@ -56,12 +61,14 @@ export class ModelView {
   readonly byId: Map<string, Element>;
   readonly relationsById: Map<string, Relation>;
   readonly flowsById: Map<string, Flow>;
+  readonly requirementsById: Map<string, Requirement>;
   readonly decisionsById: Map<string, Decision>;
 
   constructor(readonly model: Model) {
     this.byId = indexById(model.elements);
     this.relationsById = indexById(model.relations);
     this.flowsById = indexById(model.flows);
+    this.requirementsById = indexById(model.requirements);
     this.decisionsById = indexById(model.decisions);
   }
 
@@ -84,6 +91,9 @@ export class ModelView {
       .map((f) => ({ flow: f, steps: f.steps.flatMap((s, i) => (s.from === id || s.to === id || s.dataIds.includes(id) ? [i + 1] : [])) }))
       .filter((x) => x.steps.length)
       .map((x) => ({ id: x.flow.id, name: x.flow.name, steps: x.steps }));
+    const requirements = requirementsFor(this.model, id);
+    const applicable = new Set(requirements.map((r) => r.id));
+    const requirementsInside = requirementsWithin(this.model, id).filter((r) => !applicable.has(r.id)).length;
     const decisions = decisionsOn(this.model, id);
     const listed = new Set(decisions.map((d) => d.decision.id));
     const inside = decisionsWithin(this.model, id).filter((d) => !listed.has(d.id)).length;
@@ -99,9 +109,23 @@ export class ModelView {
       referencedByFields: element.kind === 'data' ? this.fieldRefsTo(id) : undefined,
       diagrams: this.diagramsShowing({ type: 'element', id }),
       documents: this.documentsMentioning('element', id),
+      requirements: requirements.map((r) => ({ ...requirementEntry(r), ...(r.about.length ? { about: r.about } : { projectWide: true }) })),
+      requirementsInside: requirementsInside || undefined,
       decisions: decisions.map(({ decision, on, projectWide }) => ({ ...decisionEntry(decision), ...(on ? { on } : {}), ...(projectWide ? { projectWide } : {}) })),
       decisionsInside: inside || undefined,
     });
+  }
+
+  expandRequirement(id: string): Record<string, unknown> | undefined {
+    const r = this.requirementsById.get(id);
+    if (!r) return undefined;
+    return {
+      type: 'requirement',
+      ...r,
+      about: r.about.map((target) => this.ref(target)),
+      decisions: r.decisions.map((key) => decisionEntry(this.decisionsById.get(key)!)),
+      documents: this.documentsMentioning('requirement', id),
+    };
   }
 
   /** One decision in full: the elements it is about, what it superseded and what superseded it, the documents that mention it. */
@@ -116,6 +140,7 @@ export class ModelView {
       about: decision.about.map((a) => this.ref(a)),
       supersededBy: successor ? titled(successor) : decision.supersededBy,
       supersedes: this.model.decisions.filter((d) => d.supersededBy === id).map(titled),
+      requirements: this.model.requirements.filter((r) => r.decisions.includes(id)).map(requirementEntry),
       documents: this.documentsMentioning('decision', id),
     });
   }
@@ -299,15 +324,16 @@ export class ModelView {
         flows: this.model.flows.length,
         diagrams: this.model.diagrams.length,
         documents: this.model.documents.length,
-        decisions: this.decisionCounts(this.model.decisions),
+        decisions: this.statusCounts(this.model.decisions),
+        requirements: this.statusCounts(this.model.requirements),
       },
     });
   }
 
-  /** How many of these decisions have each status; statuses without any are left out. */
-  decisionCounts(decisions: readonly Decision[]): Record<string, number> {
+  /** How many of these records have each status; statuses without any are left out. */
+  statusCounts(records: readonly (Decision | Requirement)[]): Record<string, number> {
     const counts: Record<string, number> = {};
-    for (const d of decisions) counts[d.status] = (counts[d.status] ?? 0) + 1;
+    for (const d of records) counts[d.status] = (counts[d.status] ?? 0) + 1;
     return counts;
   }
 
@@ -425,6 +451,17 @@ export class ModelView {
             ['text', doc.blocks.map((b) => b.md ?? b.embed?.caption ?? '').join('\n'), 2],
           ],
           () => ({ type: 'document', ...pruned({ id: doc.id, name: doc.name, summary: doc.summary, blocks: doc.blocks.length }) }),
+        );
+      }
+      for (const r of this.model.requirements) {
+        consider(
+          r.title,
+          [
+            ['title', r.title, 10],
+            ['id', r.id, 6],
+            ['description', r.description ?? '', 2],
+          ],
+          () => ({ type: 'requirement', ...requirementEntry(r) }),
         );
       }
       for (const decision of this.model.decisions) {

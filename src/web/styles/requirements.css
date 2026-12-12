@@ -1,0 +1,45 @@
+/* The same reading column as Decisions. A row names its status, keeping all scopes in one list. */
+.dec-row.req-row {
+  grid-template-columns: minmax(0, 1fr) 82px minmax(68px, auto);
+  gap: 4px 12px;
+}
+
+.req-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 22px;
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
+.req-row .dec-meta {
+  justify-self: end;
+}
+
+@media (max-width: 600px) {
+  .dec-row.req-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .req-row .dec-row-body {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Scope pickers also appear in narrow document dialogs. Keep the clear button reachable. */
+.dec-about-filter,
+.dec-about-btn {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dec-about-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dec-about-clear {
+  flex: none;
+}

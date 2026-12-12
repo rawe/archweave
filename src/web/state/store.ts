@@ -1,16 +1,20 @@
 import { create } from 'zustand';
-import type {
-  AgentPresence,
-  Diagram,
-  FocusRequest,
-  JournalEntry,
-  Layout,
-  Model,
-  Perspective,
-  Snapshot,
-  StaleLink,
-  UiState,
+import {
+  REQUIREMENT_STATUSES,
+  type Requirement,
+  type AgentPresence,
+  type Diagram,
+  type FocusRequest,
+  type JournalEntry,
+  type Layout,
+  type Model,
+  type Perspective,
+  type RequirementStatus,
+  type Snapshot,
+  type StaleLink,
+  type UiState,
 } from '../../shared/model.ts';
+import { revealRequirement } from '../requirements/filter.ts';
 import { api, ApiError } from '../api.ts';
 import { DEFAULT_STATUS_CHIPS, revealIn, type DecisionFilter, type StatusChip } from '../decisions/filter.ts';
 import { applyLocal, isLayoutOnly, type PlainChangeSet } from './apply.ts';
@@ -53,9 +57,10 @@ export interface Selection {
 }
 
 const EMPTY_SELECTION: Selection = { elementIds: [], relationIds: [] };
-const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [] };
+const EMPTY_MODEL: Model = { version: 1, name: 'Architecture', description: '', elements: [], relations: [], flows: [], diagrams: [], documents: [], decisions: [], requirements: [] };
 const UNSEEN_KEY = 'archweave.unseen';
 const NAMES_ONLY_KEY = 'archweave.namesOnly';
+const REQUIREMENT_MARKS_KEY = 'archweave.requirementMarks';
 const DECISION_MARKS_KEY = 'archweave.decisionMarks';
 
 function loadFlag(key: string): boolean {
@@ -63,6 +68,16 @@ function loadFlag(key: string): boolean {
     return localStorage.getItem(key) === '1';
   } catch {
     return false;
+  }
+}
+
+export function toggleRequirementMarks() {
+  const requirementMarks = !get().requirementMarks;
+  set({ requirementMarks });
+  try {
+    localStorage.setItem(REQUIREMENT_MARKS_KEY, requirementMarks ? '1' : '0');
+  } catch {
+    /* storage unavailable */
   }
 }
 
@@ -138,6 +153,12 @@ export interface State {
   decisionStatuses: readonly StatusChip[];
   /** Decisions perspective: the text filter. */
   decisionQuery: string;
+  requirementId?: string;
+  requirementAbout?: string;
+  requirementOnly: boolean;
+  requirementQuery: string;
+  requirementStatuses: RequirementStatus[];
+  requirementMarks: boolean;
   /** Bumped to ask the active canvas to center on the selection. */
   revealToken: number;
   /** Bumped by a deliberate jump (a link followed, the agent showing something): it gets its own Back entry. */
@@ -188,6 +209,10 @@ export const useStore = create<State>(() => ({
   decisionOnly: false,
   decisionStatuses: DEFAULT_STATUS_CHIPS,
   decisionQuery: '',
+  requirementQuery: '',
+  requirementOnly: false,
+  requirementStatuses: [...REQUIREMENT_STATUSES],
+  requirementMarks: loadFlag(REQUIREMENT_MARKS_KEY),
   revealToken: 0,
   navToken: 0,
   navIndex: 0,
@@ -342,6 +367,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   const touched = [...entry.created.elements, ...entry.updated.elements, ...entry.created.relations, ...entry.updated.relations];
   const diagrams = [...entry.created.diagrams, ...entry.updated.diagrams];
   const documents = [...entry.created.documents, ...entry.updated.documents];
+  const requirements = [...entry.created.requirements, ...entry.updated.requirements];
   const decisions = [...entry.created.decisions, ...entry.updated.decisions];
   const { fresh, unseen, leaving } = get();
   const nextFresh = { ...fresh };
@@ -353,6 +379,10 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   for (const id of redrawn) nextFresh[id] = now;
   for (const id of diagrams) if (get().perspective !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
   for (const id of documents) if (get().perspective !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
+  for (const id of requirements) {
+    nextFresh[`requirement:${id}`] = now;
+    if (get().perspective !== 'requirements' || get().requirementId !== id) nextUnseen[`requirement:${id}`] = true;
+  }
   for (const id of decisions) {
     nextFresh[`decision:${id}`] = now;
     if (get().perspective !== 'decisions' || get().decisionId !== id) nextUnseen[`decision:${id}`] = true;
@@ -371,7 +401,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   }, FRESH_MS);
 
   const navigable =
-    touched.length > 0 || diagrams.length > 0 || documents.length > 0 || decisions.length > 0 || entry.created.flows.length + entry.updated.flows.length > 0;
+    touched.length > 0 || diagrams.length > 0 || documents.length > 0 || requirements.length > 0 || decisions.length > 0 || entry.created.flows.length + entry.updated.flows.length > 0;
   toast({
     tone: 'agent',
     text: entry.summary,
@@ -431,9 +461,11 @@ export function select(selection: Partial<Selection>, opts: { reveal?: boolean }
 }
 
 export function clearSelection() {
-  const { selection, stepIndex, selectedShapeIds, decisionId } = get();
-  if (selection.elementIds.length || selection.relationIds.length || stepIndex !== null || selectedShapeIds.length || decisionId)
-    set({ selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [], decisionId: undefined });
+  const { perspective, selection, stepIndex, selectedShapeIds } = get();
+  if (perspective === 'requirements') return selectRequirement(undefined);
+  if (perspective === 'decisions') return selectDecision(undefined);
+  if (selection.elementIds.length || selection.relationIds.length || stepIndex !== null || selectedShapeIds.length)
+    set({ selection: EMPTY_SELECTION, stepIndex: null, selectedShapeIds: [] });
 }
 
 /** Selects shapes and connectors of the open diagram. */
@@ -466,6 +498,7 @@ export function setPerspective(perspective: Perspective) {
   set({ perspective, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (perspective === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
   if (perspective === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
+  if (perspective === 'requirements' && s.requirementId) markSeen([`requirement:${s.requirementId}`]);
   if (perspective === 'decisions' && s.decisionId) markSeen([`decision:${s.decisionId}`]);
 }
 
@@ -521,6 +554,55 @@ export function openDecisionsAbout(elementId: string | undefined) {
 export function selectDecision(decisionId: string | undefined) {
   set({ decisionId });
   if (decisionId) markSeen([`decision:${decisionId}`]);
+}
+
+/** Update the selection and scope in a single history entry when following a link. */
+export function requirementRevealState(s: State, requirement: Requirement) {
+  const filter = { about: s.requirementAbout, only: s.requirementOnly, query: s.requirementQuery, statuses: s.requirementStatuses };
+  const next = revealRequirement(s.model, requirement, filter);
+  if (next === filter) return undefined;
+  return {
+    requirementAbout: next.about,
+    requirementOnly: !!next.only,
+    requirementQuery: next.query ?? '',
+    requirementStatuses: [...(next.statuses ?? REQUIREMENT_STATUSES)],
+  };
+}
+
+export function openRequirement(requirementId: string) {
+  const requirement = get().model.requirements.find((r) => r.id === requirementId);
+  if (!requirement) return;
+  set((s) => ({
+    perspective: 'requirements',
+    requirementId,
+    ...requirementRevealState(s, requirement),
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    revealToken: s.revealToken + 1,
+    navToken: s.navToken + 1,
+  }));
+  markSeen([`requirement:${requirementId}`]);
+}
+
+export function selectRequirement(requirementId: string | undefined) {
+  set({ requirementId });
+  if (requirementId) markSeen([`requirement:${requirementId}`]);
+}
+
+export function openRequirementsAbout(requirementAbout?: string) {
+  set((s) => ({
+    perspective: 'requirements',
+    requirementId: undefined,
+    requirementAbout,
+    requirementOnly: false,
+    requirementQuery: '',
+    requirementStatuses: [...REQUIREMENT_STATUSES],
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    navToken: s.navToken + 1,
+  }));
 }
 
 /** Opens a document in the Docs perspective, or the Docs perspective without one. */
@@ -627,6 +709,8 @@ export function navigateToEntry(entry: JournalEntry) {
     openDiagram(diagramId, changed);
     return;
   }
+  const requirementId = [...entry.created.requirements, ...entry.updated.requirements].find((id) => model.requirements.some((r) => r.id === id));
+  if (requirementId) return openRequirement(requirementId);
   const decisionId = [...entry.created.decisions, ...entry.updated.decisions].find((id) => model.decisions.some((d) => d.id === id));
   if (decisionId) return openDecision(decisionId);
   const docId = [...entry.created.documents, ...entry.updated.documents].find((id) => model.documents.some((d) => d.id === id));
@@ -664,6 +748,13 @@ export function handleFocusRequest(req: FocusRequest) {
     const blockId = req.blockId && doc.blocks.some((b) => b.id === req.blockId) ? req.blockId : undefined;
     openDoc(doc.id, blockId);
     set((s) => ({ navToken: s.navToken + 1 }));
+    toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
+    return;
+  }
+  if (req.requirementId && model.requirements.some((r) => r.id === req.requirementId)) {
+    const id = req.requirementId;
+    openRequirement(id);
+    set((s) => ({ fresh: { ...s.fresh, [`requirement:${id}`]: Date.now() } }));
     toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
     return;
   }
@@ -721,6 +812,8 @@ function sanitizeView(before: Model) {
     const kept = s.selectedShapeIds.filter((id) => known.has(id));
     if (kept.length !== s.selectedShapeIds.length) patch.selectedShapeIds = kept;
   }
+  if (s.requirementId && !s.model.requirements.some((r) => r.id === s.requirementId)) patch.requirementId = undefined;
+  if (s.requirementAbout && !ids.has(s.requirementAbout)) Object.assign(patch, { requirementAbout: undefined, requirementOnly: false });
   if (s.decisionId && !s.model.decisions.some((d) => d.id === s.decisionId)) patch.decisionId = undefined;
   if (s.decisionAbout && !ids.has(s.decisionAbout)) Object.assign(patch, { decisionAbout: undefined, decisionOnly: false });
   if (Object.keys(patch).length) set(patch);

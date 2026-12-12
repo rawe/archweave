@@ -1,11 +1,11 @@
 /**
- * References from a document to the things it talks about: model items, diagrams, decisions and other documents.
+ * References from a document to the things it talks about: model items, diagrams, requirements, decisions and other documents.
  * A reference names its target by type and id only, so it follows renames and can outlive its target;
  * `describeRef` says whether the target still exists and what to call it now.
  */
 import type { Model } from '../model.ts';
 
-export const REF_TYPES = ['element', 'relation', 'flow', 'diagram', 'decision', 'doc'] as const;
+export const REF_TYPES = ['element', 'relation', 'flow', 'diagram', 'decision', 'requirement', 'doc'] as const;
 export type RefType = (typeof REF_TYPES)[number];
 
 export interface ItemRef {
@@ -65,11 +65,11 @@ export interface RefInfo {
   exists: boolean;
   /** The target's current name; its id when it no longer exists. */
   name: string;
-  /** A short kind word: the element kind ("service", "data"), "relation", "flow", "diagram", "decision" or "doc". */
+  /** A short kind word: the element kind ("service", "data"), "relation", "flow", "diagram", "requirement", "decision" or "doc". */
   label: string;
 }
 
-export type RefModel = Pick<Model, 'elements' | 'relations' | 'flows' | 'diagrams' | 'decisions'>;
+export type RefModel = Pick<Model, 'elements' | 'relations' | 'flows' | 'diagrams' | 'decisions' | 'requirements'>;
 
 export function describeRef(model: RefModel, ref: ItemRef, docs?: DocLookup): RefInfo {
   const missing = (label: string): RefInfo => ({ exists: false, name: ref.id, label });
@@ -92,6 +92,10 @@ export function describeRef(model: RefModel, ref: ItemRef, docs?: DocLookup): Re
       const diagram = model.diagrams.find((d) => d.id === ref.id);
       return diagram ? { exists: true, name: diagram.name, label: 'diagram' } : missing('diagram');
     }
+    case 'requirement': {
+      const requirement = model.requirements.find((r) => r.id === ref.id);
+      return requirement ? { exists: true, name: requirement.title, label: 'requirement' } : missing('requirement');
+    }
     case 'decision': {
       const decision = model.decisions.find((d) => d.id === ref.id);
       return decision ? { exists: true, name: decision.title, label: 'decision' } : missing('decision');
@@ -105,6 +109,6 @@ export function describeRef(model: RefModel, ref: ItemRef, docs?: DocLookup): Re
 
 /** The sentence a document shows where a referenced item used to be. */
 export function missingText(ref: ItemRef): string {
-  const what = { element: 'element', relation: 'relation', flow: 'flow', diagram: 'diagram', decision: 'decision', doc: 'document' }[ref.type];
+  const what = { element: 'element', relation: 'relation', flow: 'flow', diagram: 'diagram', decision: 'decision', requirement: 'requirement', doc: 'document' }[ref.type];
   return `This ${what} no longer exists`;
 }

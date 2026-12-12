@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, Download, Moon, Search, Sun } from 'lucide-react';
-import type { Perspective } from '../../shared/model.ts';
+import { PERSPECTIVES, type Perspective } from '../../shared/model.ts';
 import { ancestorsOf, indexById } from '../../shared/projection.ts';
 import { renameModel } from '../state/actions.ts';
-import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, selectDecision, setOverlay, setPerspective, useStore } from '../state/store.ts';
+import { enterScope, goBack, goForward, openDiagram, openDoc, openFlow, selectDecision, selectRequirement, setOverlay, setPerspective, useStore } from '../state/store.ts';
 import { cx } from '../lib/dom.ts';
 import { ALT, MOD } from '../lib/format.ts';
 import { toggleTheme, useTheme } from '../lib/theme.ts';
@@ -19,14 +19,15 @@ export function Mark() {
   );
 }
 
-const PERSPECTIVES: { id: Perspective; label: string; key: string }[] = [
-  { id: 'structure', label: 'Structure', key: '1' },
-  { id: 'decisions', label: 'Decisions', key: '2' },
-  { id: 'data', label: 'Data', key: '3' },
-  { id: 'flows', label: 'Flows', key: '4' },
-  { id: 'diagrams', label: 'Diagrams', key: '5' },
-  { id: 'docs', label: 'Docs', key: '6' },
-];
+const LABELS: Record<Perspective, string> = {
+  structure: 'Structure',
+  requirements: 'Requirements',
+  decisions: 'Decisions',
+  data: 'Data',
+  flows: 'Flows',
+  diagrams: 'Diagrams',
+  docs: 'Docs',
+};
 
 export function TopBar() {
   const theme = useTheme();
@@ -74,18 +75,23 @@ function BackForward() {
 
 function PerspectiveSwitch() {
   const perspective = useStore((s) => s.perspective);
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = tabs.current;
+    if (bar && bar.scrollWidth > bar.clientWidth) bar.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [perspective]);
   return (
-    <div className="segmented" role="tablist" aria-label="Perspective">
-      {PERSPECTIVES.map((p) => (
-        <Tip key={p.id} label={`${p.label} perspective`} keys={p.key}>
+    <div ref={tabs} className="segmented" role="tablist" aria-label="Perspective">
+      {PERSPECTIVES.map((id, i) => (
+        <Tip key={id} label={`${LABELS[id]} perspective`} keys={String(i + 1)}>
           <button
             type="button"
             role="tab"
-            aria-selected={perspective === p.id}
-            className={cx('segment', perspective === p.id && 'is-active')}
-            onClick={() => setPerspective(p.id)}
+            aria-selected={perspective === id}
+            className={cx('segment', perspective === id && 'is-active')}
+            onClick={() => setPerspective(id)}
           >
-            {p.label}
+            {LABELS[id]}
           </button>
         </Tip>
       ))}
@@ -142,7 +148,9 @@ function Breadcrumb() {
                   ? openDoc(undefined)
                   : perspective === 'decisions'
                     ? selectDecision(undefined)
-                    : enterScope(undefined)
+                    : perspective === 'requirements'
+                      ? selectRequirement(undefined)
+                      : enterScope(undefined)
           }
           onDoubleClick={() => setEditing(true)}
           title={atRoot ? `${rootName} · Double-click to rename` : rootName}

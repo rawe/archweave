@@ -8,7 +8,8 @@ import { buildScene, renderSvg } from '../../../shared/diagram/scene.ts';
 import { LIGHT_THEME, THEMES } from '../../../shared/diagram/theme.ts';
 import { relationRows } from '../../../shared/docs/embedMarkdown.ts';
 import { aboutNames, DECISION_STATUS_LABEL, elementDecisions, outcomeLabel } from '../../../shared/decisions.ts';
-import type { Decision, Diagram, Element, Flow, Relation } from '../../../shared/model.ts';
+import { REQUIREMENT_STATUS_LABEL } from '../../../shared/requirements.ts';
+import type { Decision, Diagram, Element, Flow, Relation, Requirement } from '../../../shared/model.ts';
 import { StatusIcon } from '../../decisions/glyph.tsx';
 import { languageFor, highlightLines } from '../../code/highlight.ts';
 import { Markdown } from '../../inspector/fields.tsx';
@@ -279,5 +280,19 @@ export function ElementDecisionList({ el }: { el: Element }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+export function RequirementCard({ requirement }: { requirement: Requirement }) {
+  const index = useIndex();
+  const about = requirement.about.map((id) => index.byId.get(id)?.name ?? id);
+  return (
+    <div className="embed-card">
+      <p className="embed-facts">
+        <span>{REQUIREMENT_STATUS_LABEL[requirement.status]}</span>
+        <span>{about.length ? `Applies to ${about.join(', ')}` : 'Whole project'}</span>
+      </p>
+      {requirement.description?.trim() && <Markdown source={requirement.description} className="embed-markdown" />}
+    </div>
   );
 }

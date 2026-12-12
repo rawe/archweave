@@ -4,15 +4,13 @@
  * as the chips: needs attention (open, assumed), decided, history.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Download, Plus, X } from 'lucide-react';
+import { ChevronDown, Download, Plus } from 'lucide-react';
 import type { Decision, Element } from '../../shared/model.ts';
-import { Picker } from '../chrome/Picker.tsx';
 import { IconButton, Menu, Tip } from '../chrome/primitives.tsx';
-import { Segmented } from '../inspector/fields.tsx';
+import { ScopeFilter } from '../inspector/ElementScope.tsx';
 import { onCanvasCommand } from '../lib/commands.ts';
 import { cx } from '../lib/dom.ts';
-import { KindIcon } from '../lib/kinds.tsx';
-import { scopePath, useIndex, type ModelIndex } from '../state/selectors.ts';
+import { useIndex, type ModelIndex } from '../state/selectors.ts';
 import { decisionFilterOf, decisionFilterState, openDecision, setState, useStore } from '../state/store.ts';
 import { createDecision, exportDecisions, type DraftKind } from './actions.ts';
 import { DecisionDraft } from './DecisionDraft.tsx';
@@ -86,7 +84,7 @@ export function DecisionsView() {
             <div className="docs-empty decisions-empty">
               <p>
                 Decisions keep the questions that came up about the architecture and how they were settled, at the elements they concern, so
-                nobody has to ask twice. Your agent records its open questions and assumptions here too, for you to decide.
+                nobody has to ask twice. Open questions and assumptions stay visible until they are settled.
               </p>
               <div className="decisions-empty-actions">
                 <button type="button" className="btn" onClick={() => setDraft('question')}>
@@ -121,7 +119,7 @@ export function DecisionsView() {
   );
 }
 
-const ATTENTION_TIP = 'Open and assumed: what still needs a human decision. Click to show only these.';
+const ATTENTION_TIP = 'Open and assumed items still need a decision. Click to show only these.';
 
 /** One status group of the list; `sub` inside "Needs attention", with a quieter heading. */
 function Group({ label, decisions, index, marked, sub }: { label: string; decisions: Decision[]; index: ModelIndex; marked?: string; sub?: boolean }) {
@@ -155,14 +153,8 @@ function Filters({
   const statuses = useStore((s) => s.decisionStatuses);
   const only = useStore((s) => s.decisionOnly);
   const query = useStore((s) => s.decisionQuery);
-  const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(false);
-  const aboutRef = useRef<HTMLButtonElement>(null);
   const newRef = useRef<HTMLButtonElement>(null);
-  const elements = useMemo(
-    () => [...index.byId.values()].map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index) || undefined, icon: <KindIcon kind={e.kind} size={13} /> })),
-    [index],
-  );
   const chip = (c: (typeof STATUS_CHIPS)[number]) => {
     const on = statuses.includes(c.id);
     const count = filtered.counts[c.id];
@@ -212,65 +204,16 @@ function Filters({
           <IconButton icon={Download} label="Export the list as Markdown" size={15} disabled={!list.length} onClick={() => exportDecisions(list, aboutEl ? `Decisions about ${aboutEl.name}` : undefined)} />
         </span>
       </div>
-      <div className="dec-filter-row">
-        <span className={cx('dec-about-filter', aboutEl && 'is-set')}>
-          <Tip label={aboutEl ? 'Choose another element' : 'Only decisions about one element'}>
-            <button ref={aboutRef} type="button" className="dec-about-btn" aria-haspopup="dialog" onClick={() => setPicking(true)}>
-              {aboutEl ? (
-                <>
-                  <KindIcon kind={aboutEl.kind} size={13} />
-                  <span>{aboutEl.name}</span>
-                </>
-              ) : (
-                <>
-                  All elements
-                  <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
-                </>
-              )}
-            </button>
-          </Tip>
-          {aboutEl && (
-            <button type="button" className="dec-about-clear" aria-label="Show decisions about all elements" onClick={() => setState({ decisionAbout: undefined, decisionOnly: false })}>
-              <X size={13} strokeWidth={1.8} aria-hidden />
-            </button>
-          )}
-        </span>
-        {aboutEl && filtered.scope && (
-          <Segmented
-            label="Which decisions about the element"
-            className="dec-scope"
-            value={only ? 'only' : 'inside'}
-            onChange={(v) => setState({ decisionOnly: v === 'only' })}
-            options={[
-              { value: 'only', label: <ScopeLabel text="This element" count={filtered.scope.only} />, tip: `Only decisions about ${aboutEl.name} itself` },
-              { value: 'inside', label: <ScopeLabel text="Including inside" count={filtered.scope.inside} />, tip: `Also decisions about what is inside ${aboutEl.name}` },
-            ]}
-          />
-        )}
-        <input
-          className="rail-filter dec-query"
-          value={query}
-          placeholder="Filter decisions"
-          aria-label="Filter decisions"
-          onChange={(e) => setState({ decisionQuery: e.target.value })}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              setState({ decisionQuery: '' });
-              e.currentTarget.blur();
-            }
-          }}
-        />
-      </div>
-      {picking && (
-        <Picker
-          anchor={aboutRef}
-          placeholder="Decisions about…"
-          items={elements}
-          onClose={() => setPicking(false)}
-          onPick={(item) => setState({ decisionAbout: item.id })}
-        />
-      )}
+      <ScopeFilter
+        records="decisions"
+        index={index}
+        about={aboutEl?.id}
+        only={only}
+        query={query}
+        counts={filtered.scope}
+        onScope={(decisionAbout, decisionOnly) => setState({ decisionAbout, decisionOnly })}
+        onQuery={(decisionQuery) => setState({ decisionQuery })}
+      />
       {menu && (
         <Menu
           anchor={newRef}
@@ -283,14 +226,5 @@ function Filters({
         />
       )}
     </div>
-  );
-}
-
-function ScopeLabel({ text, count }: { text: string; count: number }) {
-  return (
-    <>
-      {text}
-      <span className="dec-count">{count}</span>
-    </>
   );
 }

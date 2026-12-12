@@ -10,7 +10,7 @@ const SHORTCUTS: { group: string; items: [string, string][] }[] = [
     group: 'Anywhere',
     items: [
       [`${MOD} K`, 'Search and commands'],
-      ['1 2 3 4 5 6', 'Structure, Decisions, Data, Flows, Diagrams, Docs'],
+      ['1 2 3 4 5 6 7', 'Structure, Requirements, Decisions, Data, Flows, Diagrams, Docs'],
       [`${ALT} ← ${ALT} →`, 'Back and Forward through views and selections'],
       [`${MOD} Z`, 'Undo'],
       [`${MOD} E`, 'Export'],
@@ -31,6 +31,10 @@ const SHORTCUTS: { group: string; items: [string, string][] }[] = [
       ['⇧ 1', 'Fit to screen'],
       ['⇧ 0', 'Zoom to 100%'],
     ],
+  },
+  {
+    group: 'Requirements and Decisions',
+    items: [['N', 'New requirement or question in the current list']],
   },
   {
     group: 'Flows',
@@ -88,9 +92,9 @@ export function HelpSheet() {
               toward it and mark things built as the code catches up. Changes by the agent glow in saffron until you have looked at them.
             </p>
             <p>
-              Decisions keep the questions that came up and how they were settled, at the elements they are about, so nobody asks twice.
-              The agent records what it needs you to decide and what it assumed to keep going; you confirm, change or drop it. Open and
-              assumed together need attention; nodes show how many do, and how many are decided, inside them too.
+              Requirements say what must hold across the project or on specific elements. Acceptance makes a requirement binding.
+              Decisions explain the choices behind the design. You can ask the agent to accept a requirement or make a decision for you.
+              Open questions and assumptions stay visible until settled. In Docs, type /requirements or /decisions to insert a list.
             </p>
             <p>
               Diagrams are drawings beside the model, made to explain one idea to people. A shape can stand for an element, flow or diagram

@@ -5,6 +5,7 @@
 import { type Editor, Extension, type Range } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
+import type { DocList } from '../../../shared/model.ts';
 import type { RefType } from '../../../shared/docs/refs.ts';
 import { fuzzyScore } from '../../lib/fuzzy.ts';
 
@@ -12,6 +13,7 @@ import { fuzzyScore } from '../../lib/fuzzy.ts';
 export interface PickRequest {
   mode: 'embed' | 'link' | 'source';
   types?: RefType[];
+  list?: DocList['type'];
   /** Only data structures, or only other elements. */
   elements?: 'data' | 'other';
   /** Opened by typing `@`: cancelling types it after all. */
@@ -51,6 +53,14 @@ const embed = (id: string, label: string, keywords: string, types: RefType[], el
   run: (_editor, range, ask) => ask({ mode: 'embed', types, elements, range }),
 });
 
+const list = (id: DocList['type'], label: string): SlashItem => ({
+  id,
+  label,
+  keywords: 'live list selection filter embed',
+  group: 'Model',
+  run: (_editor, range, ask) => ask({ mode: 'embed', list: id, range }),
+});
+
 export const SLASH_ITEMS: SlashItem[] = [
   block('text', 'Text', 'paragraph plain', (e) => e.chain().setParagraph().run()),
   block('h1', 'Heading 1', 'title h1 #', (e) => e.chain().setHeading({ level: 1 }).run(), '#'),
@@ -67,6 +77,9 @@ export const SLASH_ITEMS: SlashItem[] = [
   embed('flow', 'Flow', 'sequence steps scenario embed', ['flow']),
   embed('data', 'Data structure', 'fields schema payload json embed', ['element'], 'data'),
   embed('element', 'Element', 'service component card embed relation', ['element', 'relation'], 'other'),
+  list('requirements', 'Requirements list'),
+  list('decisions', 'Decisions list'),
+  embed('requirement', 'Requirement', 'constraint rule embed', ['requirement']),
   embed('decision', 'Decision', 'question answer assumption adr embed', ['decision']),
   {
     id: 'link',
@@ -81,7 +94,7 @@ export const SLASH_ITEMS: SlashItem[] = [
 export function filterSlash(query: string): SlashItem[] {
   const q = query.trim();
   if (!q) return SLASH_ITEMS;
-  return SLASH_ITEMS.map((item) => ({ item, score: fuzzyScore(q, `${item.label} ${item.keywords}`) }))
+  return SLASH_ITEMS.map((item) => ({ item, score: item.id === q.toLowerCase() ? Infinity : fuzzyScore(q, `${item.label} ${item.keywords}`) }))
     .filter((x) => x.score >= 0)
     .sort((a, b) => b.score - a.score)
     .map((x) => x.item);

@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { diagramLints } from '../shared/diagram/lints.ts';
 import { buildScene } from '../shared/diagram/scene.ts';
 import { LIGHT_THEME } from '../shared/diagram/theme.ts';
-import { decisionsWithin, NEEDS_ATTENTION } from '../shared/decisions.ts';
+import { filterDecisionRecords, filterRequirements } from '../shared/recordFilter.ts';
+import { NEEDS_ATTENTION } from '../shared/decisions.ts';
 import {
   type ChangeResult,
   ChangeSet,
@@ -21,6 +22,7 @@ import {
   type Model,
   normalizeCodePath,
   Perspective,
+  RequirementStatus,
   type UiState,
 } from '../shared/model.ts';
 import { ancestorsOf, descendantsOf, projectStructure } from '../shared/projection.ts';
@@ -143,7 +145,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'What the human is looking at',
       description:
-        'Returns what the human is doing in ArchWeave right now: the perspective and scope they are viewing (with breadcrumb), what is visible there (in the structure perspective: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in the data perspective: `dataView`, either the catalog of all structures by owner or the focused structure with its fields, the structures it references and that reference it, and the elements using it by verb; in the diagrams perspective: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in the docs perspective: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence, expect: block}]}]`), the selected elements and relations expanded in full (in the diagrams perspective also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data; in the decisions perspective `decision`, the selected decision in full, and `decisionFilter`, the element whose decisions the list shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20), the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
+        'Returns what the human is doing in ArchWeave right now: the perspective and scope they are viewing (with breadcrumb), what is visible there (in the structure perspective: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in the data perspective: `dataView`, either the catalog of all structures by owner or the focused structure with its fields, the structures it references and that reference it, and the elements using it by verb; in the diagrams perspective: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in the docs perspective: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence, expect: block}]}]`), the selected elements and relations expanded in full (in the diagrams perspective also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data and applicable requirements; in the requirements perspective `requirement` and `requirementFilter`; in the decisions perspective `decision`, the selected decision in full, and `decisionFilter`, the element whose decisions the list shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20), the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
       annotations: { ...readOnly, idempotentHint: false },
     },
     async () => {
@@ -166,6 +168,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
         !drawn?.shapes.length &&
         !drawn?.connectors.length &&
         !(ui.perspective === 'docs' && ui.docSelection) &&
+        !(ui.perspective === 'requirements' && ui.requirementId) &&
         !(ui.perspective === 'decisions' && ui.decisionId);
       const browserConnected = session.browserCount > 0;
       const uiHint = browserConnected
@@ -202,7 +205,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Model outline',
       description:
-        'Returns an outline of the architecture: nested elements as {id, kind, name, summary, status, childCount, dataCount, children} starting at the top level or at `scopeId`, `depth` levels deep. `childCount` counts non-data children and `dataCount` the data structures an element owns; `children` is present only above the depth limit, so call again with a deeper `scopeId` or `depth` to expand. `relations` shows connectivity at the level returned: a single relation between two listed elements appears as itself (with `id`); relations between their descendants are lifted to the listed ancestors and merged into threads {from, to, count, relationIds (at most 10), kinds}. With `scopeId`, connections to elements outside the scope are lifted to outside `neighbors`, as on the diagram. `counts` covers the whole model, per kind including data. Data structures are left out of the outline unless `includeData` is true. `diagrams` lists every diagram as {id, name, summary, shapes} (shape count); read one with get_element. `documents` lists every document (page) as {id, name, summary, parent, blocks}; read one with get_document. `counts.decisions` counts the decisions per status; list them with list_decisions.',
+        'Returns an outline of the architecture: nested elements as {id, kind, name, summary, status, childCount, dataCount, children} starting at the top level or at `scopeId`, `depth` levels deep. `childCount` counts non-data children and `dataCount` the data structures an element owns; `children` is present only above the depth limit, so call again with a deeper `scopeId` or `depth` to expand. `relations` shows connectivity at the level returned: a single relation between two listed elements appears as itself (with `id`); relations between their descendants are lifted to the listed ancestors and merged into threads {from, to, count, relationIds (at most 10), kinds}. With `scopeId`, connections to elements outside the scope are lifted to outside `neighbors`, as on the diagram. `counts` covers the whole model, per kind including data. Data structures are left out of the outline unless `includeData` is true. `diagrams` lists every diagram as {id, name, summary, shapes} (shape count); read one with get_element. `documents` lists every document (page) as {id, name, summary, parent, blocks}; read one with get_document. `counts.decisions` counts the decisions per status; list them with list_decisions. Use list_requirements for the constraints counted in `counts.requirements`.',
       inputSchema: {
         scopeId: Id.optional().describe('Element whose inside to outline. Omit for the whole system.'),
         depth: z.number().int().min(1).max(10).optional().describe('Levels of nesting to include. Default 2.'),
@@ -224,19 +227,30 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Element in full',
       description:
-        'Returns one element in full: all fields, code refs, notes, parent chain, children, relations in and out (with the other end\'s name), flows it takes part in, the data it touches (for a data structure: who uses it and which fields reference it), the `diagrams` that show it, the `documents` that mention it (with the block ids), and `decisions`: those about it or about one of its ancestors, then the project-wide ones ({id, title, status, on: the ancestor, when inherited, projectWide: true for one about the whole project}), which bind it, plus `decisionsInside`, how many more are about elements inside it. Also accepts a relation id, a flow id, a diagram id or a decision id. A decision comes in full: `about` with names and kinds, `context`, `outcome`, `supersededBy` and `supersedes` with titles, `author`, `createdAt`, `decidedAt`, and the `documents` that mention it. A diagram comes as an outline: `direction`, `counts`, `shapes` nested in their groups (each with `label`, what it shows; `text` only when its own text replaces a linked name; `detail`; `link` {type, id, name, and for elements kind and status}; the style properties set on it; `at: [x, y, w, h]`), `connectors` with the properties set on them, and `lints`, the problems a reviewer would see.',
-      inputSchema: { id: z.string().min(1).describe('Element, relation, flow, diagram or decision id.') },
+        'Returns one element in full: all fields, code refs, notes, parent chain, children, relations in and out (with the other end\'s name), flows it takes part in, the data it touches (for a data structure: who uses it and which fields reference it), the `diagrams` that show it, the `documents` that mention it (with the block ids), and `decisions`: those about it or about one of its ancestors, then the project-wide ones ({id, title, status, on: the ancestor, when inherited, projectWide: true for one about the whole project}), which bind it, plus `decisionsInside`, how many more are about elements inside it. The same scope rules apply to `requirements` and `requirementsInside`. Also accepts a relation, flow, diagram, document, requirement or decision id. Requirements and decisions include links to each other. A decision comes in full: `about` with names and kinds, `context`, `outcome`, `supersededBy` and `supersedes` with titles, `author`, `createdAt`, `decidedAt`, and the `documents` that mention it. A diagram comes as an outline: `direction`, `counts`, `shapes` nested in their groups (each with `label`, what it shows; `text` only when its own text replaces a linked name; `detail`; `link` {type, id, name, and for elements kind and status}; the style properties set on it; `at: [x, y, w, h]`), `connectors` with the properties set on them, and `lints`, the problems a reviewer would see.',
+      inputSchema: {
+        id: z.string().min(1).describe('Element, relation, flow, diagram, document, requirement or decision id.'),
+        type: z.enum(['requirement', 'decision']).optional().describe('Select a requirement or decision explicitly when multiple items share an id.'),
+      },
       annotations: readOnly,
     },
-    async ({ id }) => {
+    async ({ id, type }) => {
       const v = view();
       const diagram = v.model.diagrams.find((d) => d.id === id);
       const doc = v.model.documents.find((d) => d.id === id);
+      if (type) {
+        const record = type === 'requirement' ? v.expandRequirement(id) : v.expandDecision(id);
+        const collection = type === 'requirement' ? v.model.requirements : v.model.decisions;
+        if (!record) throw new Error(`Unknown ${type} \`${id}\`.${didYouMean(id, collection.map((d) => ({ id: d.id, name: d.title })))}`);
+        return ok(record);
+      }
       const found =
-        v.expandElement(id) ?? v.expandRelation(id) ?? flowDetail(v, id) ?? (diagram && diagramOutline(v.model, diagram)) ?? (doc && documentDetail(v.model, doc)) ?? v.expandDecision(id);
+        v.expandElement(id) ?? v.expandRelation(id) ?? flowDetail(v, id) ?? (diagram && diagramOutline(v.model, diagram)) ??
+        (doc && documentDetail(v.model, doc)) ?? v.expandDecision(id) ?? v.expandRequirement(id);
       if (!found) {
-        const decisions = v.model.decisions.map((d) => ({ id: d.id, name: d.title }));
-        throw new Error(`No element, relation, flow, diagram or decision \`${id}\`.${didYouMean(id, [...v.byId.values(), ...v.relationsById.values(), ...v.flowsById.values(), ...v.model.diagrams, ...decisions])}`);
+        const records = [...v.model.decisions, ...v.model.requirements].map((d) => ({ id: d.id, name: d.title }));
+        const choices = [...v.byId.values(), ...v.relationsById.values(), ...v.flowsById.values(), ...v.model.diagrams, ...v.model.documents, ...records];
+        throw new Error(`No element, relation, flow, diagram, document, decision or requirement \`${id}\`.${didYouMean(id, choices)}`);
       }
       return ok(found);
     },
@@ -261,6 +275,32 @@ export function createMcpServer(deps: McpDeps): McpServer {
   );
 
   server.registerTool(
+    'list_requirements',
+    {
+      title: 'Requirements',
+      description:
+        'List constraints, newest edits first, with their element and decision links. Proposed means under consideration. Accepted means binding, with no assertion about implementation. Omit filters for the full list. Use get_element on an element for requirements inherited from ancestors or the project.',
+      inputSchema: {
+        about: Id.optional().describe('Element id to narrow the list to.'),
+        includeInside: z.boolean().optional().describe('With about, also include descendants. Default true.'),
+        status: z.array(RequirementStatus).optional().describe('Only these statuses. Counts are before this filter.'),
+        query: z.string().optional().describe('Match all words in id, title, description or names of linked elements.'),
+      },
+      annotations: readOnly,
+    },
+    async ({ about, includeInside, status, query }) => {
+      const v = view();
+      if (about && !v.byId.has(about)) throw new Error(`Unknown element \`${about}\`.${didYouMean(about, v.byId.values())}`);
+      const matches = filterRequirements(v.model, { about, only: includeInside === false, query });
+      const requirements = matches
+        .filter((r) => !status?.length || status.includes(r.status))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title))
+        .map((r) => ({ ...r, about: r.about.map((id) => v.ref(id)), decisions: r.decisions.map((id) => decisionEntry(v.decisionsById.get(id)!)) }));
+      return ok({ requirements, counts: v.statusCounts(matches) });
+    },
+  );
+
+  server.registerTool(
     'list_decisions',
     {
       title: 'Decisions',
@@ -270,17 +310,15 @@ export function createMcpServer(deps: McpDeps): McpServer {
         about: Id.optional().describe('Only decisions about this element. Omit for all decisions, including those about the whole project.'),
         includeInside: z.boolean().optional().describe('With `about`: also decisions about elements inside it. Default true.'),
         status: z.array(DecisionStatus).optional().describe('Only these statuses. Default all.'),
-        query: z.string().optional().describe('Only decisions whose title, context or outcome contain this text (case-insensitive).'),
+        query: z.string().optional().describe('Match all words in id, title, context, outcome or names of linked elements.'),
       },
       annotations: readOnly,
     },
     async ({ about, includeInside, status, query }) => {
       const v = view();
       if (about && !v.byId.has(about)) throw new Error(`Unknown element \`${about}\`.${didYouMean(about, v.byId.values())}`);
-      let found = !about ? v.model.decisions : (includeInside ?? true) ? decisionsWithin(v.model, about) : v.model.decisions.filter((d) => d.about.includes(about));
-      const needle = query?.trim().toLowerCase();
-      if (needle) found = found.filter((d) => [d.title, d.context, d.outcome].some((text) => text.toLowerCase().includes(needle)));
-      const counts = v.decisionCounts(found);
+      let found = filterDecisionRecords(v.model, { about, only: includeInside === false, query });
+      const counts = v.statusCounts(found);
       if (status?.length) found = found.filter((d) => status.includes(d.status));
       const newest = [...found].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return ok({ decisions: newest.map((d) => decisionListEntry(v, d)), counts });
@@ -292,7 +330,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Search the model',
       description:
-        'Finds elements whose name, id, summary, description, tags, technology, field names or code paths contain all words of `query`, diagrams whose name, id, summary or shape and connector texts do, documents whose name, id, summary or text do, and decisions whose title, id, context or outcome do. Returns compact elements, diagrams ({type: "diagram", id, name, summary, shapes}), documents ({type: "document", id, name, summary, blocks}) and decisions ({type: "decision", id, title, status}), best matches first, each with where it matched. With `kinds`, only elements of those kinds.',
+        'Finds elements whose name, id, summary, description, tags, technology, field names or code paths contain all words of `query`, diagrams whose name, id, summary or shape and connector texts do, documents whose name, id, summary or text do, requirements whose title, id or description do, and decisions whose title, id, context or outcome do. Returns compact elements, diagrams ({type: "diagram", id, name, summary, shapes}), documents ({type: "document", id, name, summary, blocks}) and records ({type: "decision" or "requirement", id, title, status}), best matches first, each with where it matched. With `kinds`, only elements of those kinds.',
       inputSchema: {
         query: z.string().min(1).describe('Words to look for, e.g. "order payload" or "src/billing".'),
         kinds: z.array(ElementKind).optional().describe('Only these element kinds.'),
@@ -389,7 +427,12 @@ Documents (read get_guide with topic "documents" first):
 - A document is a list of blocks, each one top-level Markdown block (\`md\`) or an embed (\`embed: {item: {type, id}, view?, caption?}\`), with optional \`sources\` ([{type, id}]). Block ids come from get_document or get_context.
 - \`markdown\` replaces the body (unchanged blocks keep their ids); \`setBlocks\` [{id, md? | embed?, sources?, expect?}] (expect: the md you read; when the block changed since, nothing is applied); \`insertBlocks\` [{after?: blockId | null, blocks: [{md? | embed?, sources?}]}]; \`removeBlocks\` [blockId | {id, expect}]; \`moveBlocks\` [{id, after}]; \`replaceText\` [{block, find, replace, occurrence?, expect?}]. Order: markdown, remove, set, replaceText, insert, move.
 - \`replaceText\` is how you edit what the human selected: \`find\` is \`docSelection.markdown\`, \`occurrence\` its \`occurrence\`, \`expect\` its \`block\` (when the block changed since, nothing is applied). Not found, or found several times without \`occurrence\`: nothing is applied and the error shows the block as it reads now. Never retry with a guess; read it again.
-- Links: \`[text](archweave:element/<id>)\`, also flow, diagram, relation, decision, \`doc/<id>\`. An embed written in \`markdown\` is a paragraph of its own: \`![caption](archweave:flow/<id>?view=steps)\`.
+- Links: \`[text](archweave:element/<id>)\`, also flow, diagram, relation, requirement, decision, \`doc/<id>\`. An embed written in \`markdown\` is a paragraph of its own: \`![caption](archweave:flow/<id>?view=steps)\`.
+
+- For a live list use \`embed.item\` with \`type\` "requirements" or "decisions" and either ordered \`ids\` or \`filter\` with optional \`about\`, \`only\`, \`query\`, \`statuses\`.
+
+Requirements:
+- \`requirements\` upserts by id. New entries need a title. Use \`description\` for Markdown, \`status\` proposed (default) or accepted, \`about\` for element ids (empty for project-wide), \`decisions\` for linked decision ids. Edit links with addAbout/removeAbout and addDecisions/removeDecisions. Delete with \`remove.requirements\`. When deleting the last target, reassign the requirement, set \`about: []\` for the whole project or remove it in the same change set. Acceptance and decision changes are supported through MCP and the UI.
 
 Decisions (the modeling guide says when to record one):
 - \`decisions\`: upserts by \`id\`; a new decision needs \`title\` (the question or the decision, one line); its id is a slug of the title. \`status\`: open (default), assumed, decided, superseded, dropped. \`about\`: element ids (empty: the whole project); \`addAbout\` / \`removeAbout\` change single entries. \`context\` (Markdown: why it came up, the options) and \`outcome\` (Markdown: what was decided or assumed, and why).
@@ -483,22 +526,23 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
     {
       title: 'Show something to the human',
       description:
-        'Asks the browser to navigate to and highlight these elements, optionally in a given perspective, scope or flow, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to a block of it, or to open a decision in the decisions perspective, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
+        'Asks the browser to navigate to and highlight these elements, optionally in a given perspective, scope or flow, or to open a diagram and highlight shapes and connectors on it, or to open a document and scroll to a block of it, or to open a requirement or decision in its perspective, with a short message shown to the human. Use it to point at what you are talking about. Returns whether a browser is connected to receive it.',
       inputSchema: {
         elementIds: z.array(Id).default([]).describe('Elements to highlight. May be empty when only navigating.'),
-        perspective: Perspective.optional().describe('structure, decisions, data, flows, diagrams or docs. Omit to let the browser choose; with `diagramId` it is diagrams.'),
+        perspective: Perspective.optional().describe('structure, requirements, decisions, data, flows, diagrams or docs. Omit to let the browser choose; with `diagramId` it is diagrams.'),
         scopeId: Id.nullable().optional().describe('Structure scope to open; null for the top level. Omit to let the browser pick a scope that shows the elements.'),
         flowId: Id.optional().describe('Flow to open in the flows perspective.'),
         diagramId: Id.optional().describe('Diagram to open in the diagrams perspective.'),
         shapeIds: z.array(Id).optional().describe('Shapes and connectors of `diagramId` to highlight.'),
         docId: Id.optional().describe('Document to open in the docs perspective.'),
         blockId: z.string().optional().describe('Block of `docId` to scroll to and highlight.'),
+        requirementId: Id.optional().describe('Requirement to open in the requirements perspective.'),
         decisionId: Id.optional().describe('Decision to open and select in the decisions perspective.'),
         message: z.string().max(280).optional().describe('One short sentence shown to the human.'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ elementIds, perspective, scopeId, flowId, diagramId, shapeIds, docId, blockId, decisionId, message }) => {
+    async ({ elementIds, perspective, scopeId, flowId, diagramId, shapeIds, docId, blockId, decisionId, requirementId, message }) => {
       const v = view();
       const problems: string[] = [];
       for (const id of [...elementIds, ...(scopeId ? [scopeId] : [])]) {
@@ -510,6 +554,12 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
       if (docId && !focusDoc) problems.push(`unknown document \`${docId}\`.${didYouMean(docId, v.model.documents)}`);
       if (blockId && !docId) problems.push('`blockId` needs `docId`, the document it is in.');
       if (focusDoc && blockId && !focusDoc.blocks.some((b) => b.id === blockId)) problems.push(`document \`${docId}\`: unknown block \`${blockId}\`.`);
+      if (requirementId && !v.requirementsById.has(requirementId)) {
+        problems.push(`unknown requirement \`${requirementId}\`.${didYouMean(requirementId, v.model.requirements.map((r) => ({ id: r.id, name: r.title })))}`);
+      }
+      if (requirementId && (decisionId || docId || diagramId || flowId || (perspective && perspective !== 'requirements'))) {
+        problems.push('Use requirementId on its own or with the requirements perspective.');
+      }
       if (decisionId && !v.decisionsById.has(decisionId)) {
         problems.push(`unknown decision \`${decisionId}\`.${didYouMean(decisionId, v.model.decisions.map((d) => ({ id: d.id, name: d.title })))}`);
       }
@@ -523,6 +573,7 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
         ...(shapeIds?.length ? { shapeIds } : {}),
         ...(docId ? { docId, perspective: 'docs' as const } : {}),
         ...(blockId ? { blockId } : {}),
+        ...(requirementId ? { requirementId, perspective: 'requirements' as const } : {}),
         ...(decisionId ? { decisionId, perspective: 'decisions' as const } : {}),
         ...(message ? { message } : {}),
       };
@@ -634,6 +685,12 @@ function diagramFocusProblems(diagrams: Diagram[], diagramId: string | undefined
 
 /** What the browser draws for this perspective, as far as the agent needs it. */
 function visibleIn(v: ModelView, ui: UiState, scopeId: string | undefined): Record<string, unknown> {
+  if (ui.perspective === 'requirements') {
+    return {
+      ...(ui.requirementId ? { requirement: v.expandRequirement(ui.requirementId) ?? { id: ui.requirementId, missing: true } } : {}),
+      ...(ui.requirementAbout ? { requirementFilter: v.ref(ui.requirementAbout) } : {}),
+    };
+  }
   if (ui.perspective === 'decisions') {
     return {
       ...(ui.decisionId ? { decision: v.expandDecision(ui.decisionId) ?? { id: ui.decisionId, missing: true } } : {}),

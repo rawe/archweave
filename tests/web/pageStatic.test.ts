@@ -62,6 +62,24 @@ describe('a page rendered for the HTML export', () => {
   useStore.setState({ model });
   const html = renderToStaticMarkup(createElement(StaticRender.Provider, { value: true }, createElement(PageStatic, { doc: model.documents[0]! })));
 
+  it('includes list results and live requirement cards, leaving out editing controls', () => {
+    const updated = Model.parse({
+      ...model,
+      requirements: [{ id: 'r', title: 'Prevent duplicates', status: 'accepted', author: 'agent', createdAt: '2026-01-10', updatedAt: '2026-01-10' }],
+      documents: [{ id: 'list', name: 'Rules', blocks: [
+        { id: 'a', embed: { item: { type: 'requirements', ids: ['r'] } } },
+        { id: 'b', embed: { item: { type: 'decisions', filter: { about: 'api' } } } },
+        { id: 'c', embed: { item: { type: 'requirement', id: 'r' } } },
+      ] }],
+    });
+    useStore.setState({ model: updated });
+    const output = renderToStaticMarkup(createElement(PageStatic, { doc: updated.documents[0]! }));
+    useStore.setState({ model });
+    expect(output.match(/Prevent duplicates/g)).toHaveLength(2);
+    expect(output).toContain('Retry failed payments?');
+    expect(output).not.toMatch(/<button|Use Postgres for orders|Edit list/);
+  });
+
   it('has no scripts, requests nothing, and draws pictures inline', () => {
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/\b(src|srcset|poster|xlink:href)=["']?(https?:)?\/\//i);

@@ -6,7 +6,8 @@ import { cx } from '../lib/dom.ts';
 import { KindIcon, KIND_LABEL } from '../lib/kinds.tsx';
 import { chipWidth } from './nodeSize.ts';
 import { StatusIcon } from '../decisions/glyph.tsx';
-import { openDecisionsAbout } from '../state/store.ts';
+import { RequirementIcon } from '../requirements/glyph.tsx';
+import { openRequirementsAbout, openDecisionsAbout } from '../state/store.ts';
 
 export interface ElementNodeData extends Record<string, unknown> {
   element: Element;
@@ -22,6 +23,7 @@ export interface ElementNodeData extends Record<string, unknown> {
   openNotes: number;
   /** Decisions about it and inside it that still apply, when the view option shows them. */
   decisions?: NodeDecisions;
+  requirements?: number;
   dropTarget: boolean;
   leaving: boolean;
   onOpen?: (id: string) => void;
@@ -110,6 +112,22 @@ function ElementNodeImpl({ id, data, selected }: NodeProps<ElementNodeType>) {
         )}
       </div>
       {el.summary && <div className="node-summary">{el.summary}</div>}
+      {data.requirements && (
+        <button
+          type="button"
+          className="node-decisions node-requirements nodrag"
+          title="List requirements on this element and inside it"
+          aria-label={`Requirements for ${el.name}`}
+          tabIndex={-1}
+          onClick={(e) => {
+            e.stopPropagation();
+            openRequirementsAbout(id);
+          }}
+        >
+          <RequirementIcon size={12} strokeWidth={1.7} aria-hidden />
+          {data.requirements}
+        </button>
+      )}
       {data.decisions && (
         <button
           type="button"

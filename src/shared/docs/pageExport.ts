@@ -6,6 +6,7 @@
  */
 import { marked, type Token } from 'marked';
 import type { Document, Model } from '../model.ts';
+import { LIST_LABEL } from './lists.ts';
 import { embedMarkdown, type EmbedMarkdownOptions } from './embedMarkdown.ts';
 import { describeRef, type DocLookup, parseLink } from './refs.ts';
 
@@ -123,8 +124,12 @@ export function pageMarkdown(model: Model, doc: Document, options: PageMarkdownO
     if (block.embed) {
       const md = embedMarkdown(model, block.embed.item, block.embed.view, options);
       // A drawn diagram carries its name as the image's text; other embeds get it as a line above them.
-      const info = describeRef(model, block.embed.item, docs);
-      if (block.embed.item.type !== 'diagram' && info.exists) parts.push(`**${info.name}**`);
+      const { item } = block.embed;
+      if (!('id' in item)) parts.push(`**${LIST_LABEL[item.type]}**`);
+      else {
+        const info = describeRef(model, item, docs);
+        if (item.type !== 'diagram' && info.exists) parts.push(`**${info.name}**`);
+      }
       parts.push(md.markdown);
       if (block.embed.caption?.trim()) parts.push(`_${block.embed.caption.trim()}_`);
       Object.assign(assets, md.assets);

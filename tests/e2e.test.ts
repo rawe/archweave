@@ -137,7 +137,7 @@ describe('ArchWeave end to end', () => {
   it('offers the tools and the guide', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['apply_changes', 'check_code_links', 'export', 'find_by_code', 'focus_ui', 'get_changes', 'get_context', 'get_document', 'get_element', 'get_guide', 'get_model', 'list_decisions', 'publish_documents', 'render_diagram', 'search'].sort(),
+      ['apply_changes', 'check_code_links', 'export', 'find_by_code', 'focus_ui', 'get_changes', 'get_context', 'get_document', 'get_element', 'get_guide', 'get_model', 'list_decisions', 'list_requirements', 'publish_documents', 'render_diagram', 'search'].sort(),
     );
     expect(client.getInstructions()).toContain('get_guide');
     expect(await call('get_guide')).toContain('Model in levels');
@@ -248,7 +248,7 @@ describe('ArchWeave end to end', () => {
     const outline = await call('get_model', {});
     expect(outline.elements.map((e: any) => e.id)).toEqual(['web', 'api']);
     expect(outline.elements[1].children.map((e: any) => e.id)).toEqual(['orders', 'billing']);
-    expect(outline.counts).toEqual({ elements: 5, byKind: { app: 1, service: 1, component: 2, data: 1 }, relations: 2, flows: 1, diagrams: 0, documents: 0, decisions: {} });
+    expect(outline.counts).toEqual({ elements: 5, byKind: { app: 1, service: 1, component: 2, data: 1 }, relations: 2, flows: 1, diagrams: 0, documents: 0, decisions: {}, requirements: {} });
     expect(outline.relations.map((r: any) => r.id)).toEqual(['web-calls-orders', 'orders-calls-billing']);
     expect((await call('get_model', { depth: 1 })).relations).toEqual([{ from: 'web', to: 'api', count: 1, relationIds: ['web-calls-orders'], kinds: ['calls'] }]);
     const flow = await call('get_element', { id: 'place-order' });
@@ -310,6 +310,19 @@ describe('ArchWeave end to end', () => {
     await archweave.persistence.flush();
     const saved = JSON.parse(fs.readFileSync(path.join(repoDir, '.archweave/model.json'), 'utf8'));
     expect(saved.elements.map((e: any) => e.id)).toEqual(['api', 'billing', 'order', 'orders', 'web']);
+  });
+
+  it('shares requirement status and selection between REST and MCP', async () => {
+    const created = await api('POST', '/api/changes', {
+      summary: 'Propose retention', requirements: [{ id: 'retain', title: 'Retain invoices', about: ['billing'] }],
+    });
+    expect(created.status).toBe(200);
+    const selected = await api('PUT', '/api/session/ui', { perspective: 'requirements', requirementId: 'retain', requirementAbout: 'billing' });
+    expect(selected.status).toBe(200);
+    expect((await call('get_context')).ui.requirement).toMatchObject({ status: 'proposed', author: 'human' });
+    await call('apply_changes', { summary: 'Accept retention', requirements: [{ id: 'retain', status: 'accepted' }] });
+    expect((await api('GET', '/api/snapshot')).json.model.requirements).toMatchObject([{ id: 'retain', author: 'human', status: 'accepted' }]);
+    expect((await api('GET', '/api/export?format=markdown&perspectives=requirements')).text).toContain('Retain invoices');
   });
 
   it('rejects foreign Host and Origin headers', async () => {

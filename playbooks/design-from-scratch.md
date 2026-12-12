@@ -6,7 +6,7 @@ description: The human wants to design something new that has no code yet ("desi
 ---
 # Playbook: design a new system
 
-The goal is an architecture the human understands and agrees with, stored in ArchWeave as planned elements, with the reasons recorded as decisions, and clear enough that a fresh session can build it (playbook "build-from-model"). You lead the conversation; the human decides.
+The goal is an architecture the human understands and agrees with, stored in ArchWeave as planned elements, with the reasons recorded as decisions, and clear enough that a fresh session can build it (playbook "build-from-model"). Lead the conversation and respect any choices the human delegates.
 
 Read `get_guide` with topic "modeling" before the first change. Do not write code in this playbook unless the human asks for it.
 
@@ -20,15 +20,15 @@ Interview the human until you could sketch the top level. Ask one question at a 
 4. Constraints: stack, hosting, existing systems to integrate, team size and skills, deadline.
 5. Data: what is stored, how much, how sensitive.
 
-Record every answer at once as a `decided` decision (project-wide, or about an element once it exists). When the human does not know or does not care, propose a default and record it as `assumed`. Check `list_decisions` before asking: a question that is already answered is not asked again.
+Check `list_requirements` and `list_decisions` before asking. Record constraints as requirements, `accepted` when agreed and `proposed` when uncertain. Record settled choices as `decided`, including choices the human asks you to make. Explain why.
 
-If the human runs out of time or tells you to decide the rest, keep going alone: make each remaining choice the simplest way that fits what they said, record it as `assumed`, and list the assumptions when you hand over. An `assumed` decision does not block building; an `open` one does.
+If time runs out, keep going with the simplest design that fits. Record unconfirmed defaults as `assumed` and list them at handover. Keep unanswered questions `open`.
 
 ## Phase 2: Sketch the top level (checkpoint)
 
 1. Propose one design, and name the main alternative and why you did not choose it. Start with the simplest thing that meets the quality scenarios: a new system rarely needs more than one deployable and one store. Every further service, queue or store must be justified by a quality scenario or a constraint, and that justification goes into its `description`.
 2. Write it as one `apply_changes`: actors, external systems, apps or services, stores, and the relations with label and technology. At most about eight elements. Everything that has to be built gets status `planned`, elements and relations alike; set it on relations yourself, they do not default to it.
-3. Show it with `focus_ui` and talk it through. Change it until the human agrees. Record what was settled as decisions.
+3. Show it with `focus_ui` and talk it through. Change it until the human agrees. Attach requirements to the elements they affect and link the decisions they motivated. Leave project-wide requirements unscoped.
 
 ## Phase 3: Walk the scenarios
 
@@ -57,7 +57,7 @@ Leave the inside of a component to whoever builds it. A design that fixes every 
 ## Phase 6: Hand over
 
 1. Draw one overview diagram seeded from the top level (`get_guide` topic "diagrams").
-2. Write one page, "Architecture overview" (`get_guide` topic "documents"): goals and scope, the parts with links, the diagram and the main flows as embeds, the important decisions with links, and a build order. Keep what is built and what is not out of the prose and out of diagram notes; the status on the elements says that and stays true.
+2. Write one page, "Architecture overview" (`get_guide` topic "documents"): goals and scope, the parts with links, the diagram and the main flows as embeds, the key requirements and decisions as live lists, and a build order. Keep what is built and what is not out of the prose and out of diagram notes; the status on the elements says that and stays true.
 3. The build order starts with a walking skeleton: the thinnest slice of the main flow that runs end to end, touching every element on its path. Then one slice per further flow.
 4. Tell the human it is ready, and that the next step is a fresh session with "Build what is planned in ArchWeave".
 

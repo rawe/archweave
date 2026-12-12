@@ -44,6 +44,9 @@ const SEED = {
     },
     { id: 'child', name: 'Child', parent: 'guide', order: 1 },
   ],
+  requirements: [
+    { id: 'durable', title: 'No lost orders', about: ['db', 'checkout'], decisions: ['use-sqlite'], author: 'agent', createdAt: '2026-12-01T09:00:00.000Z', updatedAt: '2026-12-01T09:00:00.000Z' },
+  ],
   decisions: [
     { id: 'use-sqlite', title: 'Use SQLite', status: 'decided', about: ['db', 'checkout'], author: 'human', createdAt: '2026-12-01T09:00:00.000Z', decidedAt: '2026-12-01T09:00:00.000Z' },
     { id: 'use-mysql', title: 'Use MySQL', status: 'superseded', supersededBy: 'use-sqlite', about: ['db'], author: 'human', createdAt: '2026-11-01T09:00:00.000Z' },
@@ -102,6 +105,11 @@ const CASES: [string, PlainChangeSet][] = ([
   ['renames and moves a page', { documents: [{ id: 'child', name: 'Appendix', parent: null, order: null }] }],
   ['skips a document patch the server refuses', { elements: [{ id: 'api', summary: 'Still applied locally.' }], documents: [{ id: 'guide', setBlocks: [{ id: 'b-text', md: 'Mine.', expect: 'An older text.' }] }] }],
   ['removes a page with children', { remove: { documents: ['guide'] } }],
+  ['creates a requirement with a generated id', { requirements: [{ title: 'Audit access', status: 'accepted', about: ['api', 'api'], decisions: ['retries'] }] }],
+  ['accepts and relinks a requirement', { requirements: [{ id: 'durable', status: 'accepted', removeAbout: ['db'], addAbout: ['api'], addDecisions: ['retries'] }] }],
+  ['removes an element and reassigns its requirement', { remove: { elements: ['api', 'db'] }, requirements: [{ id: 'durable', about: ['order'] }] }],
+  ['removes a requirement without recycling its id for a new one', { remove: { requirements: ['durable'] }, requirements: [{ title: 'Durable' }] }],
+  ['removes a requirement', { remove: { requirements: ['durable'] } }],
   ['creates a question with a generated id', { decisions: [{ title: 'Which queue?', about: ['api', 'db', 'api'], context: 'Kafka or SQS.' }] }],
   ['creates a decision as decided', { decisions: [{ id: 'english', title: 'English only', status: 'decided', outcome: 'Everywhere.' }] }],
   ['confirms an assumption', { decisions: [{ id: 'retries', status: 'decided', outcome: 'Three times, then alert.' }] }],

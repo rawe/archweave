@@ -3,6 +3,8 @@ import { FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
 import { describeRef, formatRef, type ItemRef, type RefType } from '../../shared/docs/refs.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
+import { REQUIREMENT_STATUS_LABEL } from '../../shared/requirements.ts';
+import { RequirementIcon } from '../requirements/glyph.tsx';
 import { StatusIcon } from '../decisions/glyph.tsx';
 import { KindIcon, RELATION_VERB } from '../lib/kinds.tsx';
 import { scopePath, useIndex } from '../state/selectors.ts';
@@ -22,7 +24,7 @@ const ICON = { size: 13, strokeWidth: 1.6, 'aria-hidden': true } as const;
 
 /**
  * A keyboard-driven popover for choosing what a document embeds or links to: elements, data structures, flows,
- * diagrams, decisions and relations, plus the caller's `extra` entries, fuzzy filtered and grouped by type.
+ * diagrams, requirements, decisions and relations, plus the caller's `extra` entries, fuzzy filtered and grouped by type.
  * `types` narrows the choice (an embed cannot show a document, for instance).
  */
 export function TargetPicker({
@@ -54,6 +56,10 @@ export function TargetPicker({
           add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, group: data ? 'Data' : 'Elements' });
     for (const f of model.flows) add({ type: 'flow', id: f.id }, { label: f.name, detail: f.summary || undefined, icon: <Workflow {...ICON} />, group: 'Flows' });
     for (const d of model.diagrams) add({ type: 'diagram', id: d.id }, { label: d.name, detail: d.summary || undefined, icon: <Shapes {...ICON} />, group: 'Diagrams' });
+    for (const r of model.requirements) {
+      const about = r.about.map((id) => index.byId.get(id)?.name ?? id).join(', ');
+      add({ type: 'requirement', id: r.id }, { label: r.title, detail: [REQUIREMENT_STATUS_LABEL[r.status], about].filter(Boolean).join(' · '), icon: <RequirementIcon {...ICON} />, group: 'Requirements' });
+    }
     for (const d of model.decisions) {
       const about = d.about.map((id) => index.byId.get(id)?.name ?? id).join(', ');
       add({ type: 'decision', id: d.id }, { label: d.title, detail: about ? `${DECISION_STATUS_LABEL[d.status]} · ${about}` : DECISION_STATUS_LABEL[d.status], icon: <StatusIcon status={d.status} size={13} />, group: 'Decisions' });

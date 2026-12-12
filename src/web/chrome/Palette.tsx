@@ -12,16 +12,20 @@ import {
   navigateToElement,
   openCode,
   openDecision,
+  openRequirement,
   openDiagram,
   openFlow,
   setOverlay,
   setPerspective,
   toast,
   toggleDecisionMarks,
+  toggleRequirementMarks,
   toggleNamesOnly,
   undo,
   useStore,
 } from '../state/store.ts';
+import { startNewRequirement } from '../requirements/actions.ts';
+import { RequirementIcon, RequirementGlyph } from '../requirements/glyph.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
 import { startNewDecision } from '../decisions/actions.ts';
 import { DecisionIcon, StatusIcon } from '../decisions/glyph.tsx';
@@ -36,7 +40,7 @@ interface Entry {
   hint?: string;
   keys?: string;
   icon: ReactNode;
-  group: 'Elements' | 'Data' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
+  group: 'Elements' | 'Data' | 'Requirements' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
   mono?: boolean;
   run: () => void;
 }
@@ -67,6 +71,16 @@ export function Palette() {
         run: () => navigateToElement(el.id),
       });
     }
+    for (const r of model.requirements)
+      out.push({
+        id: `requirement:${r.id}`,
+        label: r.title,
+        detail: r.about.map((id) => index.byId.get(id)?.name ?? id).join(', ') || 'Project-wide',
+        hint: r.status,
+        icon: <RequirementGlyph status={r.status} size={15} />,
+        group: 'Requirements',
+        run: () => openRequirement(r.id),
+      });
     for (const d of model.decisions)
       out.push({
         id: `decision:${d.id}`,
@@ -97,12 +111,14 @@ export function Palette() {
     const cmd = (id: string, label: string, icon: ReactNode, run: () => void, keys?: string): Entry => ({ id: `cmd:${id}`, label, icon, run, keys, group: 'Commands' });
     out.push(
       cmd('structure', 'Go to Structure', <Network {...ICON} />, () => setPerspective('structure'), '1'),
-      cmd('decisions', 'Go to Decisions', <DecisionIcon {...ICON} />, () => setPerspective('decisions'), '2'),
-      cmd('data', 'Go to Data', <Braces {...ICON} />, () => setPerspective('data'), '3'),
-      cmd('flows', 'Go to Flows', <Rows3 {...ICON} />, () => setPerspective('flows'), '4'),
-      cmd('diagrams', 'Go to Diagrams', <Shapes {...ICON} />, () => setPerspective('diagrams'), '5'),
-      cmd('docs', 'Go to Docs', <FileText {...ICON} />, () => setPerspective('docs'), '6'),
-      ...(perspective === 'diagrams' || perspective === 'docs' || perspective === 'decisions' ? [] : [cmd('new', perspective === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
+      cmd('requirements', 'Go to Requirements', <RequirementIcon {...ICON} />, () => setPerspective('requirements'), '2'),
+      cmd('decisions', 'Go to Decisions', <DecisionIcon {...ICON} />, () => setPerspective('decisions'), '3'),
+      cmd('data', 'Go to Data', <Braces {...ICON} />, () => setPerspective('data'), '4'),
+      cmd('flows', 'Go to Flows', <Rows3 {...ICON} />, () => setPerspective('flows'), '5'),
+      cmd('diagrams', 'Go to Diagrams', <Shapes {...ICON} />, () => setPerspective('diagrams'), '6'),
+      cmd('docs', 'Go to Docs', <FileText {...ICON} />, () => setPerspective('docs'), '7'),
+      ...(perspective === 'diagrams' || perspective === 'docs' || perspective === 'decisions' || perspective === 'requirements' ? [] : [cmd('new', perspective === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
+      cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, startNewRequirement),
       cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewDecision('question')),
       cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewDecision('decision')),
       cmd('new-diagram', 'New diagram', <Plus {...ICON} />, () => {
@@ -115,6 +131,7 @@ export function Palette() {
         : []),
       cmd('tidy', 'Tidy layout', <LayoutGrid {...ICON} />, () => sendCanvasCommand('tidy')),
       cmd('names-only', useStore.getState().namesOnly ? 'Show summaries on nodes' : 'Names only on nodes', <Text {...ICON} />, toggleNamesOnly),
+      cmd('requirement-marks', useStore.getState().requirementMarks ? 'Hide requirements on canvas' : 'Show requirements on canvas', <RequirementIcon {...ICON} />, toggleRequirementMarks),
       cmd('decision-marks', useStore.getState().decisionMarks ? 'Hide decisions on canvas' : 'Show decisions on canvas', <DecisionIcon {...ICON} />, toggleDecisionMarks),
       cmd('fit', 'Fit to screen', <Maximize {...ICON} />, () => sendCanvasCommand('fit'), '⇧ 1'),
       cmd('check-links', 'Check code links', <FileCheck {...ICON} />, () =>
@@ -137,7 +154,7 @@ export function Palette() {
       const diagrams = entries.filter((e) => e.group === 'Diagrams').slice(0, 3);
       return [...here, ...flows, ...diagrams, ...entries.filter((e) => e.group === 'Commands')];
     }
-    const weight: Record<Entry['group'], number> = { Elements: 30, Data: 28, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
+    const weight: Record<Entry['group'], number> = { Elements: 30, Data: 28, Requirements: 27, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
     return entries
       .map((e) => ({ e, score: Math.max(fuzzyScore(q, e.label), fuzzyScore(q, `${e.detail ?? ''} ${e.label}`) - 40) }))
       .filter((x) => x.score >= 0)
@@ -164,7 +181,7 @@ export function Palette() {
           className="palette-input"
           autoFocus
           value={query}
-          placeholder="Search elements, data, decisions, flows, diagrams, files, commands"
+          placeholder="Search elements, data, requirements, decisions, flows, diagrams, files, commands"
           role="combobox"
           aria-expanded
           aria-controls="palette-list"

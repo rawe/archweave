@@ -6,8 +6,8 @@
  * The UI only ever sends plain patches: full lists, never the list helpers
  * (`addCodeRefs`, `setFields`, `updateSteps`, …), which stay a convenience for
  * agents. `PlainChangeSet` makes that a type-level guarantee on the commit path.
- * Diagram, document and decision patches are the exception: they run through the same `applyDiagramPatch`,
- * `applyDocumentPatch` and `applyDecisionPatch` as on the server, so they are carried as they are.
+ * Diagram, document, decision and requirement patches use the same functions as on the server
+ * so they are carried as they are.
  */
 import {
   Element,
@@ -25,6 +25,7 @@ import {
 import { applyDecisionPatch, withoutRemoved } from '../../shared/decisions.ts';
 import { applyDiagramPatch, unlinkLost } from '../../shared/diagram/patch.ts';
 import { applyDocumentPatch } from '../../shared/docs/pages.ts';
+import { applyRequirementPatch, pruneRequirementLinks } from '../../shared/requirements.ts';
 import { descendantsOf } from '../../shared/projection.ts';
 
 export interface Doc {
@@ -190,7 +191,7 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
   }
 
   const remove = cs.remove;
-  if (remove?.elements?.length || remove?.relations?.length || remove?.flows?.length || remove?.diagrams?.length || remove?.decisions?.length) {
+  if (remove?.elements?.length || remove?.relations?.length || remove?.flows?.length || remove?.diagrams?.length || remove?.decisions?.length || remove?.requirements?.length) {
     const goneElements = new Set<string>();
     for (const id of remove.elements ?? []) {
       goneElements.add(id);
@@ -199,6 +200,16 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
     const goneRelations = new Set(remove.relations ?? []);
     const goneFlows = new Set(remove.flows ?? []);
     const goneDecisions = new Set(remove.decisions ?? []);
+    const goneRequirements = new Set(remove.requirements ?? []);
+    const requirements: Model['requirements'] = [];
+    const removed = { elements: goneElements, decisions: goneDecisions };
+    const time = new Date(now).toISOString();
+    for (const r of model.requirements) {
+      if (goneRequirements.has(r.id)) continue;
+      const next = pruneRequirementLinks(r, removed, cs.requirements ?? [], time);
+      if (!next) return doc; // The server rejects the whole edit when a requirement would lose its last target.
+      requirements.push(next);
+    }
     // As on the server: references to removed structures are dropped along with them.
     const keptData = (ids: string[]) => (ids.some((id) => goneElements.has(id)) ? ids.filter((id) => !goneElements.has(id)) : ids);
     model = {
@@ -221,6 +232,7 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
             : f,
         ),
       diagrams: remove.diagrams?.length ? model.diagrams.filter((d) => !remove.diagrams!.includes(d.id)) : model.diagrams,
+      requirements,
       // As on the server: decisions lose removed elements from `about` (moving to the nearest remaining parent when none is left) and a removed successor from `supersededBy`.
       decisions: model.decisions.filter((d) => !goneDecisions.has(d.id)).map((d) => withoutRemoved(d, { decisions: goneDecisions, elements: goneElements }, model.elements)),
     };
@@ -237,6 +249,21 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
       }
       layout = next;
     }
+  }
+
+  if (cs.requirements?.length) {
+    const requirements = [...model.requirements];
+    const time = new Date(now).toISOString();
+    for (const patch of cs.requirements) {
+      const at = patch.id ? requirements.findIndex((r) => r.id === patch.id) : -1;
+      if (at < 0 && !patch.title) continue;
+      const id = patch.id ?? uniqueId(slugify(patch.title!), new Set([...requirements.map((r) => r.id), ...(remove?.requirements ?? [])]));
+      const { requirement } = applyRequirementPatch(requirements[at], patch, { id, actor: 'human', now: time });
+      if (!requirement) continue;
+      if (at >= 0) requirements[at] = requirement;
+      else requirements.push(requirement);
+    }
+    model = { ...model, requirements };
   }
 
   if (cs.layout) {
@@ -265,6 +292,7 @@ export function isLayoutOnly(cs: PlainChangeSet): boolean {
     !cs.diagrams?.length &&
     !cs.documents?.length &&
     !cs.decisions?.length &&
+    !cs.requirements?.length &&
     !cs.remove
   );
 }

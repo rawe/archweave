@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 import { ArrowUpRight, CircleDashed, FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
+import type { DocEmbed } from '../../../shared/model.ts';
+import { RequirementIcon } from '../../requirements/glyph.tsx';
+import { ListEmbed } from './ListEmbed.tsx';
 import { describeRef, type DocLookup, type ItemRef, missingText } from '../../../shared/docs/refs.ts';
 import { DecisionIcon } from '../../decisions/glyph.tsx';
 import { KindIcon } from '../../lib/kinds.tsx';
@@ -16,6 +19,7 @@ export function RefIcon({ item }: { item: ItemRef }) {
   if (item.type === 'relation') return <MoveRight {...ICON} />;
   if (item.type === 'flow') return <Workflow {...ICON} />;
   if (item.type === 'diagram') return <Shapes {...ICON} />;
+  if (item.type === 'requirement') return <RequirementIcon {...ICON} />;
   if (item.type === 'decision') return <DecisionIcon {...ICON} />;
   return <FileText {...ICON} />;
 }
@@ -65,7 +69,8 @@ export function EmbedFrame({
 }
 
 /** A framed view of an item: what a document places where it embeds something. */
-export function Embed({ item, view, docs, static: isStatic, actions }: { item: ItemRef; view?: string; docs?: DocLookup; static?: boolean; actions?: ReactNode }) {
+export function Embed({ item, view, docs, static: isStatic, actions }: { item: DocEmbed['item']; view?: string; docs?: DocLookup; static?: boolean; actions?: ReactNode }) {
+  if (!('id' in item)) return <ListEmbed item={item} static={isStatic} actions={actions} />;
   return (
     <EmbedFrame item={item} docs={docs} static={isStatic} actions={actions}>
       <EmbedView item={item} view={view} static={isStatic} />
