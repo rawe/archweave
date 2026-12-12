@@ -13,10 +13,10 @@ import {
   type Viewport,
 } from '@xyflow/react';
 import { ArrowUpRight, Copy, Crosshair, LayoutGrid, PenTool, Plus, Trash, Maximize } from 'lucide-react';
-import type { Element } from '../../shared/model.ts';
+import { type Element, mapCanvasKey } from '../../shared/model.ts';
 import { focusSet, projectMap, type ProjectedEdge } from '../../shared/projection.ts';
 import { Menu, type MenuItem } from '../chrome/primitives.tsx';
-import { canvasKey, connect, createElement, deleteSelection, reparent } from '../state/actions.ts';
+import { connect, createElement, deleteSelection, reparent } from '../state/actions.ts';
 import { drawAsDiagram } from '../diagrams/actions.ts';
 import {
   clearSelection,
@@ -56,7 +56,7 @@ const DWELL_MS = 280;
 /** The kinds Tab cycles through in the composer: elements first, then a question or decision about the target. */
 const COMPOSER_KINDS: ComposerKind[] = [...STRUCTURE_KINDS, 'question', 'decision'];
 
-/** Remembered viewports per canvas, so switching perspectives returns to the same view. */
+/** Remembered viewports per canvas, so switching views returns to the same view. */
 export const viewports = new Map<string, Viewport>();
 
 type Transition = { kind: 'in'; from: { x: number; y: number; w: number; h: number } } | { kind: 'out'; child: string } | { kind: 'jump' };
@@ -79,7 +79,7 @@ export function ArchitectureMap() {
   const wrapper = useRef<HTMLDivElement>(null);
   const zoomClass = useZoomClass(wrapper);
   const reduced = prefersReducedMotion();
-  const key = canvasKey(scopeId);
+  const key = mapCanvasKey(scopeId);
 
   const projection = useMemo(() => projectMap(model, scopeId), [model, scopeId]);
   const scope = projection.scope;

@@ -93,13 +93,13 @@ Requests whose `Host` or `Origin` header names another host (or an opaque `null`
   model.json      elements, relations, flows, requirements and decisions sorted by id with defaults omitted
   layout.json     positions on the structure canvases
   diagrams/       one file per diagram, named after its id
-  docs/           one file per document, named after its id
+  documents/      one file per document, named after its id
   .gitignore      ignores state/
   state/
     journal.jsonl activity journal (last 500 entries)
 ```
 
-Commit `model.json`, `layout.json`, `diagrams/` and `docs/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A model with broken references (unknown ids, containment cycles, data references to non-data elements) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
+Commit `model.json`, `layout.json`, `diagrams/` and `documents/`. ArchWeave watches these files and reloads what changed on disk, for example after `git checkout` or `git pull`. A damaged diagram file is repaired or skipped with a log line and never stops the server. A data directory written by an older version is migrated when the server starts (for example `docs/` becomes `documents/`); `npm run migrate -- .archweave --dry-run` shows the changes beforehand. A model with broken references (unknown ids, containment cycles, data references to non-data elements) is refused: at startup the server exits with a list of the problems, and a reload that would bring one in is ignored and logged.
 
 ## Development
 

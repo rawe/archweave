@@ -1,5 +1,5 @@
 {
-  "structure:archweave-server": {
+  "map:archweave-server": {
     "code-link-checker": {
       "x": 904,
       "y": 385
@@ -69,7 +69,7 @@
       "y": 300
     }
   },
-  "structure:client-state": {
+  "map:client-state": {
     "model-edits": {
       "x": 40,
       "y": 40
@@ -83,7 +83,7 @@
       "y": 257
     }
   },
-  "structure:code-link-checker": {
+  "map:code-link-checker": {
     "code-link-repair": {
       "x": 205,
       "y": 40
@@ -101,7 +101,7 @@
       "y": 110
     }
   },
-  "structure:mcp-endpoint": {
+  "map:mcp-endpoint": {
     "model-views": {
       "x": 40,
       "y": 40
@@ -115,7 +115,7 @@
       "y": 100
     }
   },
-  "structure:model-store": {
+  "map:model-store": {
     "change-engine": {
       "x": 40,
       "y": 135
@@ -133,13 +133,13 @@
       "y": 240
     }
   },
-  "structure:persistence": {
+  "map:persistence": {
     "canonical-json": {
       "x": 40,
       "y": 40
     }
   },
-  "structure:root": {
+  "map:root": {
     "archweave-server": {
       "x": 496,
       "y": 210
@@ -173,7 +173,7 @@
       "y": 395
     }
   },
-  "structure:shared-contract": {
+  "map:shared-contract": {
     "archweave-server": {
       "x": 40,
       "y": 152
@@ -195,7 +195,7 @@
       "y": 276
     }
   },
-  "structure:web-ui": {
+  "map:web-ui": {
     "app-chrome": {
       "x": 276,
       "y": 40

@@ -76,7 +76,7 @@ function PageRail() {
   }, [documents, filter]);
   return (
     <Rail
-      view="docs"
+      view="documents"
       open={open}
       onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
       label="Pages"

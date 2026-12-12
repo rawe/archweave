@@ -96,16 +96,16 @@ function Breadcrumb() {
   const scopeId = useStore((s) => s.scopeId);
   const flowId = useStore((s) => s.flowId);
   const diagramId = useStore((s) => s.diagramId);
-  const docTitle = useStore((s) => (s.view === 'docs' && s.docId ? (s.docTitle ?? s.docId) : undefined));
+  const docTitle = useStore((s) => (s.view === 'documents' && s.docId ? (s.docTitle ?? s.docId) : undefined));
   const repo = useStore((s) => s.repo);
   const [editing, setEditing] = useState(false);
   const byId = indexById(model.elements);
   const scope = scopeId ? byId.get(scopeId) : undefined;
-  const crumbs = view === 'structure' && scope ? [...ancestorsOf(scope.id, byId), scope] : [];
+  const crumbs = view === 'map' && scope ? [...ancestorsOf(scope.id, byId), scope] : [];
   const flow = view === 'flows' ? model.flows.find((f) => f.id === flowId) : undefined;
   const diagram = view === 'diagrams' ? model.diagrams.find((d) => d.id === diagramId) : undefined;
   const rootName = model.name && model.name !== 'Architecture' ? model.name : repo.name || model.name;
-  const atRoot = view === 'structure' ? !scopeId : view === 'flows' ? !flow : view === 'diagrams' ? !diagram : view === 'docs' ? !docTitle : true;
+  const atRoot = view === 'map' ? !scopeId : view === 'flows' ? !flow : view === 'diagrams' ? !diagram : view === 'documents' ? !docTitle : true;
 
   return (
     <nav className="breadcrumb" aria-label="Scope">
@@ -135,7 +135,7 @@ function Breadcrumb() {
               ? openFlow(undefined)
               : view === 'diagrams'
                 ? openDiagram(diagramId)
-                : view === 'docs'
+                : view === 'documents'
                   ? openDoc(undefined)
                   : view === 'decisions'
                     ? selectDecision(undefined)

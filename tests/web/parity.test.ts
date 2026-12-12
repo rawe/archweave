@@ -54,7 +54,7 @@ const SEED = {
   ],
 };
 const NOW = new Date('2026-12-08T10:00:00.000Z');
-const LAYOUT = { 'structure:root': { api: { x: 0, y: 0 }, db: { x: 300, y: 0 } }, 'structure:api': { checkout: { x: 10, y: 10 } } };
+const LAYOUT = { 'map:root': { api: { x: 0, y: 0 }, db: { x: 300, y: 0 } }, 'map:api': { checkout: { x: 10, y: 10 } } };
 
 /** Change sets as sent over the wire, so list entries may leave out what the schema defaults. */
 const CASES: [string, PlainChangeSet][] = ([
@@ -72,8 +72,8 @@ const CASES: [string, PlainChangeSet][] = ([
   ['removes an element with its descendants, relations, steps and positions', { remove: { elements: ['api'] } }],
   ['removes a relation and a flow', { remove: { relations: ['checkout-writes-db'], flows: ['buy'] } }],
   ['removes a data structure that others reference', { remove: { elements: ['order'] } }],
-  ['sets and clears positions', { layout: { 'structure:root': { api: null, db: { x: 1, y: 2 } }, data: { order: { x: 5, y: 6 } } } }],
-  ['creates and positions in one change set', { elements: [{ id: 'queue', kind: 'queue', name: 'Queue' }], layout: { 'structure:root': { queue: { x: 9, y: 9 } } } }],
+  ['sets and clears positions', { layout: { 'map:root': { api: null, db: { x: 1, y: 2 } }, data: { order: { x: 5, y: 6 } } } }],
+  ['creates and positions in one change set', { elements: [{ id: 'queue', kind: 'queue', name: 'Queue' }], layout: { 'map:root': { queue: { x: 9, y: 9 } } } }],
   ['fills defaults of list entries', { elements: [{ id: 'order', fields: [{ name: 'note' }] }] }],
   [
     'creates a diagram with geometry',

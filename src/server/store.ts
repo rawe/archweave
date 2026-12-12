@@ -1,7 +1,7 @@
 import { repairDiagram } from '../shared/diagram/patch.ts';
 import { repairDocument } from '../shared/documents/pages.ts';
 import { linkName } from '../shared/diagram/links.ts';
-import { type Actor, type ChangeResult, type ChangeSet, Diagram, Document, type JournalEntry, Layout, Model, type Snapshot } from '../shared/model.ts';
+import { type Actor, type ChangeResult, type ChangeSet, Diagram, Document, type JournalEntry, Layout, mapCanvasScope, Model, type Snapshot } from '../shared/model.ts';
 import { applyChangeSet, type Collection, describeChanges, describeEdit, diffModels, onlyUpdated, parseChangeSet } from './changes.ts';
 import { integrityProblems } from './integrity.ts';
 import type { CodeAccess } from './stale.ts';
@@ -341,7 +341,7 @@ function mergeLayoutForUndo(current: Layout, previous: Layout, model: Model): La
   const ids = new Set(model.elements.map((e) => e.id));
   const out: Layout = {};
   for (const canvas of new Set([...Object.keys(current), ...Object.keys(previous)])) {
-    const scope = canvas.startsWith('structure:') ? canvas.slice('structure:'.length) : undefined;
+    const scope = mapCanvasScope(canvas);
     if (scope && scope !== 'root' && !ids.has(scope)) continue;
     const merged = { ...previous[canvas], ...current[canvas] };
     for (const id of Object.keys(merged)) if (!ids.has(id)) delete merged[id];

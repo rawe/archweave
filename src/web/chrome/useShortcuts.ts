@@ -98,12 +98,12 @@ export function useShortcuts() {
           return;
         case 'n':
         case 'N':
-          if (s.view === 'flows' || s.view === 'docs') return;
+          if (s.view === 'flows' || s.view === 'documents') return;
           e.preventDefault();
           sendCanvasCommand('compose');
           return;
         case 'Enter':
-          const single = s.view === 'diagrams' ? s.selectedShapeIds.length === 1 : s.view === 'structure' && s.selection.elementIds.length === 1;
+          const single = s.view === 'diagrams' ? s.selectedShapeIds.length === 1 : s.view === 'map' && s.selection.elementIds.length === 1;
           if (single && isCanvasFocus(e.target)) {
             e.preventDefault();
             sendCanvasCommand('open-selected');
@@ -111,7 +111,7 @@ export function useShortcuts() {
           return;
         case 'Backspace':
         case 'Delete':
-          if (s.view === 'flows' || s.view === 'docs' || s.view === 'decisions' || s.view === 'requirements') return;
+          if (s.view === 'flows' || s.view === 'documents' || s.view === 'decisions' || s.view === 'requirements') return;
           e.preventDefault();
           if (s.view === 'diagrams') removeShapes(s.selectedShapeIds);
           else void deleteSelection();
@@ -124,7 +124,7 @@ export function useShortcuts() {
             || (before.view === 'requirements' && before.requirementId);
           if (before.selection.elementIds.length || before.selection.relationIds.length || before.selectedShapeIds.length || before.stepIndex !== null || selectedRecord)
             return clearSelection();
-          if (s.view === 'structure') scopeOut();
+          if (s.view === 'map') scopeOut();
           return;
         }
         case 'ArrowRight':

@@ -60,6 +60,6 @@ export function exportDecisions(decisions: readonly Decision[], title?: string) 
  * elsewhere the Decisions view opens with a new row to type into.
  */
 export function startNewDecision(kind: DraftKind) {
-  if (getState().view !== 'structure') setView('decisions');
+  if (getState().view !== 'map') setView('decisions');
   setTimeout(() => sendCanvasCommand(kind === 'question' ? 'new-question' : 'new-decision'), 30);
 }

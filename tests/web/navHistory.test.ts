@@ -38,22 +38,22 @@ const sel = (elementIds: string[], extra: Partial<NavSelection> = {}): NavSelect
 
 describe('the app history', () => {
   it('adopts the entry of a fresh load as the first one', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
     expect(nav.restored).toBeUndefined();
     expect([nav.index, nav.canBack, nav.canForward]).toEqual([0, false, false]);
     expect(readEntry(h.state)).toMatchObject({ idx: 0, max: 0 });
   });
 
   it('Back after a jump restores the previous view and its selection', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
     nav.replace(sel(['api']));
-    nav.push('#/structure/api', sel(['checkout']));
+    nav.push('#/map/api', sel(['checkout']));
     expect([nav.index, nav.canBack]).toEqual([1, true]);
     const back = h.go(-1);
     const entry = nav.pop(back.state, back.url);
-    expect(back.url).toBe('#/structure');
+    expect(back.url).toBe('#/map');
     expect(entry?.elementIds).toEqual(['api']);
     expect([nav.index, nav.canBack, nav.canForward]).toEqual([0, false, true]);
     const forward = h.go(1);
@@ -62,22 +62,22 @@ describe('the app history', () => {
   });
 
   it('gives a link followed within the same view its own entry, but not a plain selection change', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
     nav.replace(sel(['api']));
     nav.replace(sel(['db']));
     expect(h.entries).toHaveLength(1);
     expect(readEntry(h.state)?.elementIds).toEqual(['db']);
-    expect(nav.push('#/structure', sel(['billing']))).toBe(true);
+    expect(nav.push('#/map', sel(['billing']))).toBe(true);
     expect(h.entries).toHaveLength(2);
-    expect(nav.push('#/structure', sel(['billing']))).toBe(false);
+    expect(nav.push('#/map', sel(['billing']))).toBe(false);
     expect(h.entries).toHaveLength(2);
   });
 
   it('drops what Forward led to once a new move is made after going Back', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
-    nav.push('#/data/order', sel(['order']));
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
+    nav.push('#/data-structures/order', sel(['order']));
     nav.push('#/flows/buy', NO_SELECTION);
     let to = h.go(-1);
     nav.pop(to.state, to.url);
@@ -91,9 +91,9 @@ describe('the app history', () => {
   });
 
   it('knows how far Back and Forward reach after a reload on any entry', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
-    nav.push('#/data', NO_SELECTION);
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
+    nav.push('#/data-structures', NO_SELECTION);
     nav.push('#/flows', NO_SELECTION);
     const to = h.go(-1);
     nav.pop(to.state, to.url);
@@ -106,9 +106,9 @@ describe('the app history', () => {
   });
 
   it('adopts an address typed by hand as the next entry, keeping Back working', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
-    nav.push('#/data', NO_SELECTION);
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
+    nav.push('#/data-structures', NO_SELECTION);
     const typed = h.typed('#/flows/buy');
     expect(nav.pop(typed.state, typed.url)).toBeUndefined();
     expect([nav.index, nav.max, nav.canBack, nav.canForward]).toEqual([2, 2, true, false]);
@@ -116,9 +116,9 @@ describe('the app history', () => {
   });
 
   it('never rewrites the entries Forward leads to when the browser moves', () => {
-    const h = new FakeHistory('#/structure');
-    const nav = new NavHistory(h, '#/structure');
-    nav.push('#/data', sel(['order']));
+    const h = new FakeHistory('#/map');
+    const nav = new NavHistory(h, '#/map');
+    nav.push('#/data-structures', sel(['order']));
     const later = structuredClone(h.entries[1]);
     const to = h.go(-1);
     nav.pop(to.state, to.url);

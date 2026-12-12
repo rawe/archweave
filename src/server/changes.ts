@@ -22,6 +22,7 @@ import {
   type FlowPatch,
   type FlowStep,
   type Layout,
+  mapCanvasScope,
   type Model,
   type Note,
   Relation,
@@ -272,7 +273,8 @@ class Draft {
       }
     }
     for (const canvas of Object.keys(this.layout)) {
-      if (canvas.startsWith('structure:') && doomed.has(canvas.slice('structure:'.length))) {
+      const scope = mapCanvasScope(canvas);
+      if (scope && doomed.has(scope)) {
         delete this.layout[canvas];
         this.layoutChanged = true;
         continue;

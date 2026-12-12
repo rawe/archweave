@@ -32,7 +32,7 @@ function shop(): Store {
           ],
         },
       ],
-      layout: { 'structure:api': { checkout: { x: 1, y: 2 }, billing: { x: 3, y: 4 } }, 'structure:checkout': { pricing: { x: 0, y: 0 } } },
+      layout: { 'map:api': { checkout: { x: 1, y: 2 }, billing: { x: 3, y: 4 } }, 'map:checkout': { pricing: { x: 0, y: 0 } } },
     },
     'agent',
   );
@@ -218,7 +218,7 @@ describe('Store.apply', () => {
     expect(model.relations).toEqual([]);
     expect(model.flows[0]!.steps).toEqual([]);
     expect(result.updated.flows).toEqual(['place-order']);
-    expect(layout).toEqual({ 'structure:api': { billing: { x: 3, y: 4 } } });
+    expect(layout).toEqual({ 'map:api': { billing: { x: 3, y: 4 } } });
   });
 
   it('rejects removing unknown ids', () => {
@@ -243,12 +243,12 @@ describe('Store.apply', () => {
     const store = shop();
     const changes: StoreChange[] = [];
     store.subscribe((c) => changes.push(c));
-    const result = store.apply({ layout: { 'structure:root': { web: { x: 10, y: 20 } } } }, 'human');
+    const result = store.apply({ layout: { 'map:root': { web: { x: 10, y: 20 } } } }, 'human');
     expect(result.revision).toBe(1);
     expect(store.journal()).toHaveLength(1);
     expect(changes).toHaveLength(1);
     expect(changes[0]).toMatchObject({ modelChanged: false, layoutChanged: true, entry: undefined });
-    expect(store.snapshot().layout['structure:root']).toEqual({ web: { x: 10, y: 20 } });
+    expect(store.snapshot().layout['map:root']).toEqual({ web: { x: 10, y: 20 } });
     store.undo();
     expect(store.snapshot().model.elements).toEqual([]);
   });
@@ -276,13 +276,13 @@ describe('Store.undo', () => {
   it('restores the previous model and layout entries of restored elements', () => {
     const store = shop();
     store.apply({ remove: { elements: ['billing'] } }, 'human');
-    store.apply({ layout: { 'structure:api': { checkout: { x: 50, y: 50 } } } }, 'human');
+    store.apply({ layout: { 'map:api': { checkout: { x: 50, y: 50 } } } }, 'human');
     const revision = store.undo();
     expect(revision).toBe(3);
     const { model, layout } = store.snapshot();
     expect(model.elements.some((e) => e.id === 'billing')).toBe(true);
     expect(model.relations.some((r) => r.id === 'checkout-calls-billing')).toBe(true);
-    expect(layout['structure:api']).toEqual({ checkout: { x: 50, y: 50 }, billing: { x: 3, y: 4 } });
+    expect(layout['map:api']).toEqual({ checkout: { x: 50, y: 50 }, billing: { x: 3, y: 4 } });
     expect(store.journal().at(-1)).toMatchObject({ actor: 'human', summary: 'Undo: Updated 1 flow; removed 1 element, 1 relation', created: { elements: ['billing'] } });
   });
 
@@ -450,7 +450,7 @@ describe('Store integrity', () => {
   it('validates both documents before replacing either', () => {
     const store = shop();
     const before = store.snapshot();
-    expect(() => store.replace(valid, { 'structure:root': { a: { x: 'left' } } })).toThrow();
+    expect(() => store.replace(valid, { 'map:root': { a: { x: 'left' } } })).toThrow();
     expect(store.snapshot().model).toBe(before.model);
     expect(store.snapshot().layout).toBe(before.layout);
   });
@@ -516,8 +516,8 @@ describe('Store integrity', () => {
     const revision = store.currentRevision;
     expect(() => store.apply({ expectedRevision: revision - 1, elements: [{ id: 'web', summary: 'x' }] }, 'human')).toThrow(RevisionConflict);
     expect(() => store.preview({ expectedRevision: revision - 1, elements: [{ id: 'web', summary: 'x' }] }, 'human')).toThrow(RevisionConflict);
-    store.apply({ expectedRevision: revision - 1, layout: { 'structure:root': { web: { x: 5, y: 5 } } } }, 'human');
-    expect(store.snapshot().layout['structure:root']).toEqual({ web: { x: 5, y: 5 } });
+    store.apply({ expectedRevision: revision - 1, layout: { 'map:root': { web: { x: 5, y: 5 } } } }, 'human');
+    expect(store.snapshot().layout['map:root']).toEqual({ web: { x: 5, y: 5 } });
     expect(store.apply({ expectedRevision: revision, elements: [{ id: 'web', summary: 'x' }] }, 'human').revision).toBe(revision + 1);
   });
 });

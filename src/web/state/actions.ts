@@ -5,10 +5,6 @@ import { confirmAction } from '../chrome/Confirm.tsx';
 import { plural } from '../lib/format.ts';
 import { clearSelection, commit, getState, openRequirement, openRequirementsAbout, select, setState, toast } from './store.ts';
 
-export function canvasKey(scopeId?: string): string {
-  return `structure:${scopeId ?? 'root'}`;
-}
-
 function takenElementIds(): Set<string> {
   return new Set(getState().model.elements.map((e) => e.id));
 }

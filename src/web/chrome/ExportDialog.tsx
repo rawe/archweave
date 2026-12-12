@@ -21,7 +21,7 @@ const FORMATS: { id: Format; label: string; detail: string }[] = [
 ];
 
 /** The views the document export can hold, in tab order. */
-const EXPORT_VIEWS: ViewKey[] = ['structure', 'requirements', 'decisions', 'data', 'flows'];
+const EXPORT_VIEWS: ViewKey[] = ['map', 'requirements', 'decisions', 'data-structures', 'flows'];
 
 export function ExportDialog() {
   const scopeId = useStore((s) => s.scopeId);
@@ -78,7 +78,7 @@ export function ExportDialog() {
       }
       return;
     }
-    const url = api.exportUrl({ format, scope: what === 'scope' ? scopeId : undefined, perspectives: views, code });
+    const url = api.exportUrl({ format, scope: what === 'scope' ? scopeId : undefined, views, code });
     download(url, '');
     close();
   };
@@ -93,7 +93,7 @@ export function ExportDialog() {
           <legend>Format</legend>
           <div className="format-grid">
             {/* Documents have no canvas to capture; a document exports from its own page menu. */}
-            {FORMATS.filter((f) => view !== 'docs' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
+            {FORMATS.filter((f) => view !== 'documents' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
               <label key={f.id} className={cx('format', format === f.id && 'is-active')}>
                 <input type="radio" name="format" value={f.id} checked={format === f.id} onChange={() => setFormat(f.id)} />
                 <span className="format-label">{f.label}</span>

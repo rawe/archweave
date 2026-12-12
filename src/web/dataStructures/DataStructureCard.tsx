@@ -231,7 +231,7 @@ function UsersNodeImpl({ data }: NodeProps<UsersNodeType>) {
           <ul className="dusers-list">
             {g.items.map((u) => (
               <li key={u.key}>
-                <button type="button" className="duser nodrag" onClick={() => data.onOpen(u.element.id)} title={`Show ${u.element.name} in ${VIEWS.structure.name}`}>
+                <button type="button" className="duser nodrag" onClick={() => data.onOpen(u.element.id)} title={`Show ${u.element.name} in ${VIEWS.map.name}`}>
                   <KindIcon kind={u.element.kind} size={12} />
                   <span className="duser-name">{u.element.name}</span>
                   {u.peer && (

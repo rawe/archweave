@@ -202,7 +202,7 @@ export const useStore = create<State>(() => ({
   agentEverSeen: false,
   repo: { name: '' },
   stale: [],
-  view: 'structure',
+  view: 'map',
   stepIndex: null,
   selection: EMPTY_SELECTION,
   selectedShapeIds: [],
@@ -378,7 +378,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   }
   for (const id of redrawn) nextFresh[id] = now;
   for (const id of diagrams) if (get().view !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
-  for (const id of documents) if (get().view !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
+  for (const id of documents) if (get().view !== 'documents' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
   for (const id of requirements) {
     nextFresh[`requirement:${id}`] = now;
     if (get().view !== 'requirements' || get().requirementId !== id) nextUnseen[`requirement:${id}`] = true;
@@ -493,11 +493,11 @@ export function setView(view: ViewKey) {
   const keep = s.selection.elementIds.filter((id) => {
     const el = s.model.elements.find((e) => e.id === id);
     if (!el) return false;
-    return view === 'data' ? el.kind === 'data' : view === 'structure' ? el.kind !== 'data' : false;
+    return view === 'data-structures' ? el.kind === 'data' : view === 'map' ? el.kind !== 'data' : false;
   });
   set({ view, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (view === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
-  if (view === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
+  if (view === 'documents' && s.docId) markSeen([`doc:${s.docId}`]);
   if (view === 'requirements' && s.requirementId) markSeen([`requirement:${s.requirementId}`]);
   if (view === 'decisions' && s.decisionId) markSeen([`decision:${s.decisionId}`]);
 }
@@ -608,7 +608,7 @@ export function openRequirementsAbout(requirementAbout?: string) {
 /** Opens a document in the Documents view, or the Documents view without one. */
 export function openDoc(docId: string | undefined, blockId?: string) {
   set((s) => ({
-    view: 'docs',
+    view: 'documents',
     docId,
     docBlockId: blockId,
     docSelection: s.docId === docId ? s.docSelection : undefined,
@@ -622,7 +622,7 @@ export function openDoc(docId: string | undefined, blockId?: string) {
 
 export function enterScope(scopeId: string | undefined, selectAfter?: string[]) {
   set((s) => ({
-    view: 'structure',
+    view: 'map',
     scopeId,
     selection: { elementIds: selectAfter ?? [], relationIds: [] },
     stepIndex: null,
@@ -647,11 +647,11 @@ export function navigateToElement(id: string, extra: string[] = []) {
   const el = model.elements.find((e) => e.id === id);
   if (!el) return;
   if (el.kind === 'data') {
-    set((s) => ({ view: 'data', selection: { elementIds: [id, ...extra], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
+    set((s) => ({ view: 'data-structures', selection: { elementIds: [id, ...extra], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
   } else {
     const parent = el.parentId && model.elements.some((e) => e.id === el.parentId) ? el.parentId : undefined;
     set((s) => ({
-      view: 'structure',
+      view: 'map',
       scopeId: parent,
       selection: { elementIds: [id, ...extra], relationIds: [] },
       revealToken: s.revealToken + 1,
@@ -670,14 +670,14 @@ export function navigateToRelation(id: string) {
   const to = model.elements.find((e) => e.id === rel.to);
   if (from?.kind === 'data' && to?.kind === 'data') {
     // The Data Structures view shows a relation between structures by focusing its source.
-    set((s) => ({ view: 'data', selection: { elementIds: [rel.from], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
+    set((s) => ({ view: 'data-structures', selection: { elementIds: [rel.from], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
     markSeen([id]);
     return;
   }
   // Show it at the scope of the source's parent; the projection lifts it if needed.
   const anchor = from?.kind === 'data' ? to : from;
   set((s) => ({
-    view: 'structure',
+    view: 'map',
     scopeId: anchor?.parentId,
     selection: { elementIds: [], relationIds: [id] },
     revealToken: s.revealToken + 1,
@@ -765,14 +765,14 @@ export function handleFocusRequest(req: FocusRequest) {
     toast({ tone: 'agent', text: req.message || 'The agent is showing you this' });
     return;
   }
-  if (req.perspective === 'flows' || (req.flowId && !req.perspective)) {
+  if (req.view === 'flows' || (req.flowId && !req.view)) {
     openFlow(req.flowId ?? get().flowId);
     set((s) => ({ navToken: s.navToken + 1 }));
-  } else if (req.perspective || req.scopeId !== undefined) {
-    const view = req.perspective ?? 'structure';
+  } else if (req.view || req.scopeId !== undefined) {
+    const view = req.view ?? 'map';
     set((s) => ({
       view,
-      scopeId: view === 'structure' ? (req.scopeId ?? undefined) : s.scopeId,
+      scopeId: view === 'map' ? (req.scopeId ?? undefined) : s.scopeId,
       selection: { elementIds: ids, relationIds: [] },
       revealToken: s.revealToken + 1,
       navToken: s.navToken + 1,

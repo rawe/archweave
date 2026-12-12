@@ -28,24 +28,26 @@ Every visible name is written once, in `src/shared/labels.ts` (`TERMS` and `VIEW
 |---|---|---|---|
 | Architecture Content | Architekturinhalte | Umbrella term for everything the views hold. | |
 | Architecture Model | Architekturmodell | The one shared technical model behind every view, read and changed through the UI and MCP. | |
-| Views | Ansichten | The tabs. | field `perspective` |
-| Architecture Map | Architekturkarte | Zoomable view of the components and their relations. | `structure` |
+| Views | Ansichten | The tabs. | field `view` |
+| Architecture Map | Architekturkarte | Zoomable view of the components and their relations. | `map` |
 | Requirements | Anforderungen | What must hold, project-wide or for specific elements. | `requirements` |
 | Decisions | Entscheidungen | Choices behind the design, open questions, assumptions. | `decisions` |
-| Data Structures | Datenstrukturen | Definitions of fields, types and references. Never stored payload data. | `data` |
+| Data Structures | Datenstrukturen | Definitions of fields, types and references. Never stored payload data. | `data-structures` |
 | Flows | Abläufe | How elements work together, step by step. | `flows` |
 | Diagrams | Diagramme | Drawings made separately. A diagram is never the Architecture Map. | `diagrams` |
-| Documents | Dokumente | Pages about the architecture with live embeds. | `docs` |
+| Documents | Dokumente | Pages about the architecture with live embeds. | `documents` |
 
 Retired words: "Structure" and "Data" as view names, "Docs", and "perspective" for a view. Do not bring them back in text, names or comments.
 
 ### Internal names and stable keys
 
-- Stable keys are contracts and never change: the view keys (`VIEW_KEYS` in `src/shared/model.ts`) in the browser address (`#/structure`, `#/data`, `#/docs`), in `perspective` of the UI state and of `focus_ui`, and in the export's `perspectives` parameter; the element kind `data`; the `docs/` folder of the data directory; layout keys such as `structure:<scope>`; every stored id. Field names of JSON and MCP contracts (`perspective`, `docId`, `docSelection`, `dataView`) stay as they are.
-- Code uses a key only to identify a view (`view === 'structure'`) and never shows it. Visible text comes from `VIEWS` and `TERMS`.
-- Everything else is named after the current term: types, components, functions, files, folders and CSS classes, for example `ViewKey`, `ArchitectureMap`, `projectMap`, `DataStructuresView` in `src/web/dataStructures/`, `DocumentsView` in `src/web/documents/`, `src/shared/documents/`, `.view-structure`. The store calls the open view `view`.
+- A view key (`VIEW_KEYS` in `src/shared/model.ts`) is the current term in kebab case. It appears in the browser address (`#/map/<scope>`, `#/data-structures/<id>`, `#/documents/<id>`), in `view` of the UI state, of `get_context` and of `focus_ui`, and in the export's `views` parameter. Layout canvases of the Architecture Map are `map:<scope>` (`mapCanvasKey`), and documents live in `documents/` in the data directory.
+- Keys are contracts: renaming one breaks links, stored layouts and agents. Do it only together with the term, and keep the old key readable: `LEGACY_VIEW_KEYS` and `viewKeyOf` map old view keys in addresses and in the export's old `perspectives` parameter, and `src/server/migrate.ts` rewrites old data directories at startup (`npm run migrate -- <dir> --dry-run` shows what it would change). New code reads and writes only the current keys.
+- Not view keys and unchanged: the element kind `data`, every stored id, the item type `doc` in `archweave:doc/<id>` links, and the fields `docId`, `docSelection` and `dataView`.
+- Code uses a key only to identify a view (`view === 'map'`) and never shows it. Visible text comes from `VIEWS` and `TERMS`.
+- Everything else is named after the current term: types, components, functions, files, folders and CSS classes, for example `ViewKey`, `ArchitectureMap`, `projectMap`, `DataStructuresView` in `src/web/dataStructures/`, `DocumentsView` in `src/web/documents/`, `src/shared/documents/`, `.view-map`. The store calls the open view `view`.
 - `doc` remains the short form for one document (`docId`, `openDoc`).
-- Adding or renaming a view: change `VIEWS`, keep or add its key, and update this glossary, the guides and `docs/DESIGN.md` in the same change.
+- Adding or renaming a view: change `VIEWS` and `VIEW_KEYS`, map a renamed key in `LEGACY_VIEW_KEYS` (and in `migrate.ts` if it is stored), and update this glossary, the guides and `docs/DESIGN.md` in the same change.
 
 ## Development Conventions
 

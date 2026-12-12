@@ -31,26 +31,26 @@ export function App() {
   const overlay = useStore((s) => s.overlay);
   const codeOpen = useStore((s) => !!s.code);
   const namesOnly = useStore((s) => s.namesOnly);
-  const dataFocus = useStore((s) => (s.view === 'data' ? focusedDataStructureId(s) : undefined));
+  const dataFocus = useStore((s) => (s.view === 'data-structures' ? focusedDataStructureId(s) : undefined));
   const diagramOpen = useStore((s) => s.view === 'diagrams' && s.model.diagrams.some((d) => d.id === s.diagramId));
 
   return (
     <ReactFlowProvider>
       <div className={cx('app', `view-${view}`, codeOpen && 'has-code', namesOnly && 'names-only')}>
         <main className="stage" aria-label={VIEWS[view].name}>
-          {loaded && view === 'structure' && <ArchitectureMap key="structure" />}
-          {loaded && view === 'structure' && <ViewHeading view="structure" className="view-heading-float" />}
+          {loaded && view === 'map' && <ArchitectureMap key="map" />}
+          {loaded && view === 'map' && <ViewHeading view="map" className="view-heading-float" />}
           {loaded && view === 'requirements' && <RequirementsView />}
           {loaded && view === 'decisions' && <DecisionsView />}
-          {loaded && view === 'data' && <DataStructuresView />}
+          {loaded && view === 'data-structures' && <DataStructuresView />}
           {loaded && view === 'flows' && <FlowsView />}
           {loaded && view === 'diagrams' && <DiagramsView />}
-          {loaded && view === 'docs' && <DocumentsView />}
+          {loaded && view === 'documents' && <DocumentsView />}
           {!loaded && <div className="loading">{connection === 'offline' ? 'Waiting for the ArchWeave server…' : ''}</div>}
-          {empty && view === 'structure' && <EmptyState />}
+          {empty && view === 'map' && <EmptyState />}
         </main>
         <TopBar />
-        <CanvasControls zoomable={view === 'structure' || (view === 'data' && !!dataFocus) || diagramOpen} viewOptions={view === 'structure'} />
+        <CanvasControls zoomable={view === 'map' || (view === 'data-structures' && !!dataFocus) || diagramOpen} viewOptions={view === 'map'} />
         <Inspector />
         <CodeDrawer />
         <Toasts />

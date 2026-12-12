@@ -1,5 +1,5 @@
 /** Connects the store to the server and to the address bar. Called once from main. */
-import { type ViewKey, VIEW_KEYS, type UiState } from '../../shared/model.ts';
+import { LEGACY_VIEW_KEYS, type UiState, viewKeyOf } from '../../shared/model.ts';
 import { api, subscribe } from '../api.ts';
 import { decisionsHash, parseDecisionsAddress, recordHash, parseRecordAddress } from '../decisions/address.ts';
 import { refreshStale } from './codeLinks.ts';
@@ -66,7 +66,7 @@ export function bootstrap(): () => void {
       if (!fromHash && session.ui) {
         const ui = session.ui;
         setState({
-          view: ui.perspective ?? 'structure',
+          view: ui.view ?? 'map',
           scopeId: ui.scopeId,
           flowId: ui.flowId,
           diagramId: ui.diagramId,
@@ -145,9 +145,10 @@ export function bootstrap(): () => void {
     const hash = hashOf(s);
     const jump = s.navToken !== lastJump;
     lastJump = s.navToken;
-    if (hash !== lastHash && (!parseHash(lastHash) || (!jump && opensFirst(lastHash, hash)))) {
-      // The page was opened without a view in its address, or Flows or Diagrams opened their first item by
-      // themselves: that view takes over the entry, so Back does not land on a view that moves on again.
+    if (hash !== lastHash && (!parseHash(lastHash) || isLegacyHash(lastHash) || (!jump && opensFirst(lastHash, hash)))) {
+      // The page was opened without a view in its address, with an address from before the views were renamed,
+      // or Flows or Diagrams opened their first item by themselves: that view takes over the entry, so Back does
+      // not land on a view that moves on again.
       lastHash = hash;
       nav.replace(navSelection(s), hash);
     } else if (hash !== lastHash || jump) {
@@ -190,7 +191,7 @@ export function bootstrap(): () => void {
     // What this sets is the entry just shown: it must not count as a new view.
     lastHash = hashOf({ ...s, ...patch } as State);
     setState(patch);
-    if (goneDecision || goneAbout || goneRequirement || goneScope) nav.replace(navSelection(getState()), lastHash);
+    if (goneDecision || goneAbout || goneRequirement || goneScope || isLegacyHash(location.hash)) nav.replace(navSelection(getState()), lastHash);
   };
   window.addEventListener('popstate', onPop);
 
@@ -210,11 +211,11 @@ export function bootstrap(): () => void {
 
 function uiStateOf(s: State): UiState {
   return {
-    perspective: s.view,
-    scopeId: s.view === 'structure' ? s.scopeId : undefined,
+    view: s.view,
+    scopeId: s.view === 'map' ? s.scopeId : undefined,
     flowId: s.view === 'flows' ? s.flowId : undefined,
     diagramId: s.view === 'diagrams' ? s.diagramId : undefined,
-    docId: s.view === 'docs' ? s.docId : undefined,
+    docId: s.view === 'documents' ? s.docId : undefined,
     requirementId: s.view === 'requirements' ? s.requirementId : undefined,
     requirementAbout: s.view === 'requirements' ? s.requirementAbout : undefined,
     decisionId: s.view === 'decisions' ? s.decisionId : undefined,
@@ -222,13 +223,18 @@ function uiStateOf(s: State): UiState {
     selectedElementIds: s.selection.elementIds,
     selectedRelationIds: s.selection.relationIds,
     selectedShapeIds: s.view === 'diagrams' ? s.selectedShapeIds : [],
-    docSelection: s.view === 'docs' && s.docId ? s.docSelection : undefined,
+    docSelection: s.view === 'documents' && s.docId ? s.docSelection : undefined,
   };
 }
 
 /** `to` is `from`, an empty Flows, Diagrams or Documents view, with the item that view opens on its own. */
 function opensFirst(from: string, to: string): boolean {
-  return /^#\/(flows|diagrams|docs)$/.test(from) && to.startsWith(`${from}/`);
+  return /^#\/(flows|diagrams|documents)$/.test(from) && to.startsWith(`${from}/`);
+}
+
+/** An address that names a view by its key from before the rename (`#/structure`, `#/data`, `#/docs`). */
+function isLegacyHash(hash: string): boolean {
+  return Object.hasOwn(LEGACY_VIEW_KEYS, hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '');
 }
 
 function navSelection(s: State): NavSelection {
@@ -241,37 +247,37 @@ function navSelection(s: State): NavSelection {
   };
 }
 
-/** The address of the view the store shows. Uses the stable view keys, so addresses saved before stay valid. */
+/** The address of the view the store shows: the view's key, then the item it has open. */
 export function hashOf(s: State): string {
-  if (s.view === 'structure') return s.scopeId ? `#/structure/${s.scopeId}` : '#/structure';
+  if (s.view === 'map') return s.scopeId ? `#/map/${s.scopeId}` : '#/map';
   if (s.view === 'flows') return s.flowId ? `#/flows/${s.flowId}` : '#/flows';
   if (s.view === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
   // A document id may be a path with slashes; encoded, it stays one segment of the address.
-  if (s.view === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
+  if (s.view === 'documents') return s.docId ? `#/documents/${encodeURIComponent(s.docId)}` : '#/documents';
   if (s.view === 'requirements') return recordHash('requirements', s.requirementId, s.requirementAbout, s.requirementOnly);
   if (s.view === 'decisions') return decisionsHash(s);
   // The focused structure is part of the address, so Back returns to the previous focus.
   const focus = focusedDataStructureId(s);
-  return focus ? `#/data/${focus}` : '#/data';
+  return focus ? `#/data-structures/${focus}` : '#/data-structures';
 }
 
-/** The view an address names, or null for an address that names none. */
+/** The view an address names, or null for an address that names none. Addresses saved before the views were renamed still open their view. */
 export function parseHash(hash: string): Partial<State> | null {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
   const [view, id] = path.split('/') as [string, string | undefined];
-  if (!(VIEW_KEYS as readonly string[]).includes(view)) return null;
-  const p = view as ViewKey;
+  const p = viewKeyOf(view);
+  if (!p) return null;
   if (p === 'requirements') {
     const record = parseRecordAddress(id, query);
     return { view: p, requirementId: record.id, requirementAbout: record.about, requirementOnly: record.only, scopeId: undefined, flowId: undefined };
   }
   return {
     view: p,
-    scopeId: p === 'structure' && id ? decodeURIComponent(id) : undefined,
+    scopeId: p === 'map' && id ? decodeURIComponent(id) : undefined,
     flowId: p === 'flows' && id ? decodeURIComponent(id) : undefined,
     ...(p === 'diagrams' ? { diagramId: id ? decodeURIComponent(id) : undefined } : {}),
-    ...(p === 'docs' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
+    ...(p === 'documents' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
     ...(p === 'decisions' ? parseDecisionsAddress(id, query) : {}),
-    ...(p === 'data' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
+    ...(p === 'data-structures' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
   };
 }

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { VIEW_KEYS, type ViewKey, slugify } from '../shared/model.ts';
+import { VIEW_KEYS, slugify, viewKeyOf } from '../shared/model.ts';
 import { prepareChanges } from './arrange.ts';
 import { EXPORT_FORMATS, ExportError, type ExportFormat, exportModel } from './export.ts';
 import { publishPages, PublishError } from './publish.ts';
@@ -124,17 +124,19 @@ export function apiRoutes(deps: ApiDeps): Hono {
   api.get('/export', (c) => {
     const format = (c.req.query('format') ?? 'markdown') as ExportFormat;
     if (!EXPORT_FORMATS.includes(format)) throw new BadRequest(`format must be one of ${EXPORT_FORMATS.join(', ')}`);
-    const perspectives = (c.req.query('perspectives') ?? '')
+    // `perspectives` and the old view keys are read for links made before the rename.
+    const asked = (c.req.query('views') ?? c.req.query('perspectives') ?? '')
       .split(',')
       .map((p) => p.trim())
       .filter(Boolean);
-    const unknown = perspectives.filter((p) => !VIEW_KEYS.includes(p as ViewKey));
-    if (unknown.length) throw new BadRequest(`unknown view key ${unknown.join(', ')} in \`perspectives\`; use ${VIEW_KEYS.join(', ')}`);
+    const unknown = asked.filter((p) => !viewKeyOf(p));
+    if (unknown.length) throw new BadRequest(`unknown view key ${unknown.join(', ')} in \`views\`; use ${VIEW_KEYS.join(', ')}`);
+    const views = asked.map((p) => viewKeyOf(p)!);
     const { model, layout } = store.snapshot();
     const file = exportModel(model, layout, {
       format,
       scopeId: c.req.query('scope') || undefined,
-      perspectives: perspectives as ViewKey[],
+      views,
       code: c.req.query('code') !== 'false',
     });
     return c.body(file.content, 200, {

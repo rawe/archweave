@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Trash, FolderInput } from 'lucide-react';
 import { IconButton } from '../chrome/primitives.tsx';
 import { Picker } from '../chrome/Picker.tsx';
-import { deleteSelection, reparent, canvasKey } from '../state/actions.ts';
+import { mapCanvasKey } from '../../shared/model.ts';
+import { deleteSelection, reparent } from '../state/actions.ts';
 import { clearSelection, navigateToElement, useStore } from '../state/store.ts';
 import { scopePath, useIndex } from '../state/selectors.ts';
 import { cx } from '../lib/dom.ts';
@@ -143,7 +144,7 @@ function MultiInspector({ ids }: { ids: string[] }) {
               .map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} /> })),
           ]}
           onClose={() => setMoving(false)}
-          onPick={(item) => reparent(structural.map((e) => e.id), item.id === '__root' ? null : item.id, canvasKey(scopeId))}
+          onPick={(item) => reparent(structural.map((e) => e.id), item.id === '__root' ? null : item.id, mapCanvasKey(scopeId))}
         />
       )}
     </div>

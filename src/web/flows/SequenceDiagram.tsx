@@ -201,8 +201,8 @@ export function SequenceDiagram({ flow, readOnly = false, maxWidth, fitWidth }: 
                   <span className="seq-part-name">{el?.name ?? id}</span>
                   {unseen[id] && <span className="dot-agent" />}
                 </button>
-                <Tip label={`Show in ${VIEWS.structure.name}`} side="top">
-                  <button type="button" className="seq-part-go" aria-label={`Show ${el?.name ?? id} in ${VIEWS.structure.name}`} onClick={() => navigateToElement(id)}>
+                <Tip label={`Show in ${VIEWS.map.name}`} side="top">
+                  <button type="button" className="seq-part-go" aria-label={`Show ${el?.name ?? id} in ${VIEWS.map.name}`} onClick={() => navigateToElement(id)}>
                     <ArrowUpRight size={13} strokeWidth={1.8} />
                   </button>
                 </Tip>

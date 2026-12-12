@@ -188,10 +188,10 @@ describe('ArchWeave end to end', () => {
   });
 
   it('hands the human selection to the agent fully expanded', async () => {
-    const put = await api('PUT', '/api/session/ui', { perspective: 'structure', scopeId: 'api', selectedElementIds: ['orders'], selectedRelationIds: ['orders-calls-billing'] });
+    const put = await api('PUT', '/api/session/ui', { view: 'map', scopeId: 'api', selectedElementIds: ['orders'], selectedRelationIds: ['orders-calls-billing'] });
     expect(put.status).toBe(200);
     const context = await call('get_context');
-    expect(context.ui).toMatchObject({ perspective: 'structure', scope: { id: 'api', name: 'Order API' }, breadcrumb: [{ id: 'api', name: 'Order API' }] });
+    expect(context.ui).toMatchObject({ view: 'map', scope: { id: 'api', name: 'Order API' }, breadcrumb: [{ id: 'api', name: 'Order API' }] });
     expect(context.ui.visible.map((e: any) => [e.id, !!e.neighbor])).toEqual([
       ['web', true],
       ['orders', false],
@@ -235,7 +235,7 @@ describe('ArchWeave end to end', () => {
     const bad = await api('POST', '/api/changes', { relations: [{ from: 'web', to: 'nope' }] });
     expect(bad.status).toBe(400);
     expect(bad.json.error).toMatch(/unknown element `nope`/);
-    expect((await api('PUT', '/api/session/ui', { perspective: 'sideways' })).status).toBe(400);
+    expect((await api('PUT', '/api/session/ui', { view: 'sideways' })).status).toBe(400);
   });
 
   it('finds model entries by code path', async () => {
@@ -286,12 +286,20 @@ describe('ArchWeave end to end', () => {
   });
 
   it('exports documentation over REST and MCP', async () => {
-    const download = await api('GET', '/api/export?format=markdown&perspectives=structure,flows&code=false');
+    const download = await api('GET', '/api/export?format=markdown&views=map,flows&code=false');
     expect(download.headers.get('content-disposition')).toMatch(/attachment; filename=".*\.md"/);
     expect(download.text).toContain('```mermaid');
     expect(download.text).not.toContain('src/orders/service.ts');
     expect(await call('export', { format: 'mermaid', scope: 'api' })).toContain('flowchart LR');
     expect((await api('GET', '/api/export?format=pdf')).status).toBe(400);
+  });
+
+  it('reads export links made before the views were renamed', async () => {
+    const now = await api('GET', '/api/export?format=markdown&views=map,flows&code=false');
+    const legacy = await api('GET', '/api/export?format=markdown&perspectives=structure,flows&code=false');
+    expect(legacy.status).toBe(200);
+    expect(legacy.text).toBe(now.text);
+    expect((await api('GET', '/api/export?format=markdown&views=architecture-map')).status).toBe(400);
   });
 
   it('undoes the last change and journals it', async () => {
@@ -317,12 +325,12 @@ describe('ArchWeave end to end', () => {
       summary: 'Propose retention', requirements: [{ id: 'retain', title: 'Retain invoices', about: ['billing'] }],
     });
     expect(created.status).toBe(200);
-    const selected = await api('PUT', '/api/session/ui', { perspective: 'requirements', requirementId: 'retain', requirementAbout: 'billing' });
+    const selected = await api('PUT', '/api/session/ui', { view: 'requirements', requirementId: 'retain', requirementAbout: 'billing' });
     expect(selected.status).toBe(200);
     expect((await call('get_context')).ui.requirement).toMatchObject({ status: 'proposed', author: 'human' });
     await call('apply_changes', { summary: 'Accept retention', requirements: [{ id: 'retain', status: 'accepted' }] });
     expect((await api('GET', '/api/snapshot')).json.model.requirements).toMatchObject([{ id: 'retain', author: 'human', status: 'accepted' }]);
-    expect((await api('GET', '/api/export?format=markdown&perspectives=requirements')).text).toContain('Retain invoices');
+    expect((await api('GET', '/api/export?format=markdown&views=requirements')).text).toContain('Retain invoices');
   });
 
   it('rejects foreign Host and Origin headers', async () => {

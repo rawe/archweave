@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ClipboardCopy, CornerLeftUp, FolderInput, Trash } from 'lucide-react';
-import { ELEMENT_KINDS, type Element, type ElementKind, type Status } from '../../shared/model.ts';
+import { ELEMENT_KINDS, type Element, type ElementKind, mapCanvasKey, type Status } from '../../shared/model.ts';
 import type { PlainElementPatch } from '../state/apply.ts';
 import { descendantsOf } from '../../shared/projection.ts';
 import { Menu, Tip } from '../chrome/primitives.tsx';
@@ -175,7 +175,7 @@ function Footer({ el, index }: { el: Element; index: ModelIndex }) {
           onPick={(item) => {
             const target = item.id === '__root' ? null : item.id;
             if (isData) void commit({ summary: `Changed the owner of ${el.name}`, elements: [{ id: el.id, parentId: target }] });
-            else reparent([el.id], target, `structure:${el.parentId ?? 'root'}`);
+            else reparent([el.id], target, mapCanvasKey(el.parentId));
           }}
         />
       )}

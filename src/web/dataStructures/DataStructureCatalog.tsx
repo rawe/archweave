@@ -63,7 +63,7 @@ export function DataStructureCatalog() {
           <section key={g.owner || '_'} className="catalog-group">
             <h3 className="catalog-group-title">
               {g.owner ? (
-                <button type="button" className="catalog-owner" title={`Show ${g.path} in ${VIEWS.structure.name}`} onClick={() => navigateToElement(g.owner)}>
+                <button type="button" className="catalog-owner" title={`Show ${g.path} in ${VIEWS.map.name}`} onClick={() => navigateToElement(g.owner)}>
                   {g.name}
                 </button>
               ) : (

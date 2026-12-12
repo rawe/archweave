@@ -12,8 +12,8 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export interface ExportOptions {
   format: ExportFormat;
   scopeId?: string;
-  /** The views to include, by stable key (the `perspectives` query parameter). All when empty. */
-  perspectives?: ViewKey[];
+  /** The views to include, by stable key (the `views` query parameter). All when empty. */
+  views?: ViewKey[];
   code?: boolean;
 }
 
@@ -34,7 +34,7 @@ export function exportModel(model: Model, layout: Layout, options: ExportOptions
     return { content: formatJson({ model: explicitModel(model), layout: canonicalLayout(layout) }), filename: `${base}.archweave.json`, contentType: 'application/json' };
   }
   const doc = new DocumentWriter(model, scope, {
-    perspectives: new Set(options.perspectives?.length ? options.perspectives : VIEW_KEYS),
+    views: new Set(options.views?.length ? options.views : VIEW_KEYS),
     code: options.code ?? true,
     diagramsOnly: options.format === 'mermaid',
   });
@@ -45,7 +45,7 @@ export function exportModel(model: Model, layout: Layout, options: ExportOptions
 }
 
 interface WriterOptions {
-  perspectives: Set<ViewKey>;
+  views: Set<ViewKey>;
   code: boolean;
   diagramsOnly: boolean;
 }
@@ -72,12 +72,12 @@ class DocumentWriter {
       const description = scope ? [scope.summary, scope.description] : [model.description];
       for (const text of description) if (text.trim()) this.line(text.trim());
     }
-    if (options.perspectives.has('structure')) this.architectureMap();
-    if (options.perspectives.has('data')) this.dataStructures();
-    if (options.perspectives.has('flows')) this.flows();
-    if (options.perspectives.has('diagrams') && !scope && !options.diagramsOnly) this.diagrams();
-    if (options.perspectives.has('requirements') && !options.diagramsOnly) this.requirements();
-    if (options.perspectives.has('decisions') && !options.diagramsOnly) this.decisions();
+    if (options.views.has('map')) this.architectureMap();
+    if (options.views.has('data-structures')) this.dataStructures();
+    if (options.views.has('flows')) this.flows();
+    if (options.views.has('diagrams') && !scope && !options.diagramsOnly) this.diagrams();
+    if (options.views.has('requirements') && !options.diagramsOnly) this.requirements();
+    if (options.views.has('decisions') && !options.diagramsOnly) this.decisions();
     return `${this.out.join('\n\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
   }
 
@@ -88,7 +88,7 @@ class DocumentWriter {
   private architectureMap(): void {
     const scopes = this.mapScopes();
     if (!scopes.length) return;
-    this.line(`## ${VIEWS.structure.name}`);
+    this.line(`## ${VIEWS.map.name}`);
     for (const scopeId of scopes) {
       const projection = projectMap(this.model, scopeId);
       if (!projection.nodes.length) continue;
@@ -156,7 +156,7 @@ class DocumentWriter {
   private dataStructures(): void {
     const data = this.dataElements();
     if (!data.length) return;
-    this.line(`## ${VIEWS.data.name}`);
+    this.line(`## ${VIEWS['data-structures'].name}`);
     this.line(fence(dataDiagram(data, this.model)));
     if (this.options.diagramsOnly) return;
     for (const d of data) {

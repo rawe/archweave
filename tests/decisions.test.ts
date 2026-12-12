@@ -310,7 +310,7 @@ describe('decision log', () => {
     expect(scoped).toContain('### Round prices up?');
     expect(scoped).not.toContain('English only');
     expect(scoped).not.toContain('MySQL');
-    expect(exportModel(model, {}, { format: 'markdown', perspectives: ['structure'] }).content).not.toContain('## Decisions');
+    expect(exportModel(model, {}, { format: 'markdown', views: ['map'] }).content).not.toContain('## Decisions');
     expect(exportModel(model, {}, { format: 'mermaid' }).content).not.toContain('## Decisions');
   });
 });

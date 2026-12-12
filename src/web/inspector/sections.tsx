@@ -320,7 +320,7 @@ export function UsedBy({ el, index }: { el: Element; index: ModelIndex }) {
       <ul className="rel-list">
         {unique.map((r) => (
           <li key={`${r.relId}-${r.verb}`} className="rel-row-wrap">
-            <button type="button" className="rel-row" onClick={() => navigateToElement(r.other.id)} title={`Show in ${VIEWS.structure.name}`}>
+            <button type="button" className="rel-row" onClick={() => navigateToElement(r.other.id)} title={`Show in ${VIEWS.map.name}`}>
               <KindIcon kind={r.other.kind} size={13} className="rel-kind" />
               <span className="rel-text">
                 <span className="rel-name">{r.other.name}</span> <span className="rel-verb">{r.verb}</span>

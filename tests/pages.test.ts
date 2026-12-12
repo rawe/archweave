@@ -400,7 +400,7 @@ describe('a page for others to read', () => {
   });
 
   it('gives the agent the selection with its occurrence and surroundings', () => {
-    const ui = { perspective: 'docs' as const, docId: 'guide', selectedElementIds: [], selectedRelationIds: [], selectedShapeIds: [], docSelection: { blockId: 'b-text', text: 'order service', markdown: 'order service', occurrence: 2 } };
+    const ui = { view: 'documents' as const, docId: 'guide', selectedElementIds: [], selectedRelationIds: [], selectedShapeIds: [], docSelection: { blockId: 'b-text', text: 'order service', markdown: 'order service', occurrence: 2 } };
     expect(docContext(model, ui).docSelection).toMatchObject({
       blockId: 'b-text',
       occurrence: 2,

@@ -385,7 +385,7 @@ export type Model = z.infer<typeof Model>;
 
 /**
  * Diagram positions, kept out of the model so model diffs stay semantic.
- * Canvas keys: "structure:<scopeId>" (or "structure:root") and "data".
+ * Canvas keys: "map:<scopeId>" (or "map:root"), one per level of the Architecture Map; see `mapCanvasKey`.
  */
 export const Position = z.object({ x: z.number(), y: z.number() });
 export type Position = z.infer<typeof Position>;
@@ -678,18 +678,39 @@ export interface JournalEntry {
 // ─── Session ────────────────────────────────────────────────────────────────
 
 /**
- * The stable keys of the views (the tabs), in tab order. They are a contract: the `perspective` field of the UI
- * state and of `focus_ui`, the browser address (`#/structure`, `#/data`, `#/docs`) and the export's
- * `perspectives` parameter all use them, so they never change. What a view is called lives in `VIEWS`
- * (`shared/labels.ts`); a key is never shown as text.
+ * The keys of the views (the tabs), in tab order. They name a view in the browser address (`#/map`,
+ * `#/data-structures`, `#/documents`), in `view` of the UI state and of `focus_ui`, and in the export's
+ * `views` parameter. What a view is called lives in `VIEWS` (`shared/labels.ts`); a key is never shown as text.
  */
-export const VIEW_KEYS = ['structure', 'requirements', 'decisions', 'data', 'flows', 'diagrams', 'docs'] as const;
+export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'data-structures', 'flows', 'diagrams', 'documents'] as const;
 export const ViewKey = z.enum(VIEW_KEYS);
 export type ViewKey = z.infer<typeof ViewKey>;
 
+/**
+ * Keys used before the views were renamed, for addresses and export links saved since. Only read, never written:
+ * `viewKeyOf` maps them, and `server/migrate.ts` moves stored data off them.
+ */
+export const LEGACY_VIEW_KEYS: Readonly<Record<string, ViewKey>> = { structure: 'map', data: 'data-structures', docs: 'documents' };
+
+/** The view a key names, accepting the legacy keys; undefined for anything else. */
+export function viewKeyOf(key: string): ViewKey | undefined {
+  if ((VIEW_KEYS as readonly string[]).includes(key)) return key as ViewKey;
+  return Object.hasOwn(LEGACY_VIEW_KEYS, key) ? LEGACY_VIEW_KEYS[key] : undefined;
+}
+
+/** The layout canvas of the Architecture Map at a scope: `map:<scope id>`, or `map:root` at the top level. */
+export const MAP_CANVAS_PREFIX = 'map:';
+export function mapCanvasKey(scopeId?: string | null): string {
+  return `${MAP_CANVAS_PREFIX}${scopeId ?? 'root'}`;
+}
+/** The scope of a map canvas key, or undefined when the key names another canvas. */
+export function mapCanvasScope(canvas: string): string | undefined {
+  return canvas.startsWith(MAP_CANVAS_PREFIX) ? canvas.slice(MAP_CANVAS_PREFIX.length) : undefined;
+}
+
 /** What the human is looking at right now. Pushed by the UI, read by the agent. */
 export const UiState = z.object({
-  perspective: ViewKey.default('structure'),
+  view: ViewKey.default('map'),
   /** Architecture Map: the element whose inside is shown; absent at the top level. */
   scopeId: Id.optional(),
   flowId: Id.optional(),
@@ -732,7 +753,7 @@ export interface AgentPresence {
 
 /** Sent by the agent to steer the human's view. */
 export interface FocusRequest {
-  perspective?: ViewKey;
+  view?: ViewKey;
   scopeId?: string | null;
   flowId?: string;
   diagramId?: string;

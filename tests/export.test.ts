@@ -60,7 +60,7 @@ describe('exportModel', () => {
   });
 
   it('limits the document to a scope and views, and can leave out code', () => {
-    const { content } = exportModel(model, {}, { format: 'markdown', scopeId: 'api', perspectives: ['structure'], code: false });
+    const { content } = exportModel(model, {}, { format: 'markdown', scopeId: 'api', views: ['map'], code: false });
     expect(content.startsWith('# Order API\n\nPart of Shop.\n\nTakes orders.')).toBe(true);
     expect(content).toContain('### Order API');
     expect(content).not.toContain('### Overview');

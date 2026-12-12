@@ -13,7 +13,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "AgentPresence",
-          "startLine": 727,
+          "startLine": 747,
           "digest": "ifHPZnDL7Mav"
         }
       ],
@@ -157,7 +157,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "createArchWeave",
-          "startLine": 40,
+          "startLine": 41,
           "note": "Wires store, persistence, session, routes and MCP",
           "digest": "zSAPQuGamCVP"
         },
@@ -203,19 +203,19 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "applyChangeSet",
-          "startLine": 78,
+          "startLine": 79,
           "digest": "AwaMT2XHGO_J"
         },
         {
           "path": "src/server/changes.ts",
           "symbol": "Draft",
-          "startLine": 94,
+          "startLine": 95,
           "digest": "wZxtEuJ3gt81"
         },
         {
           "path": "src/server/changes.ts",
           "symbol": "parseChangeSet",
-          "startLine": 66,
+          "startLine": 67,
           "digest": "oAUcWTc5OCB5"
         }
       ]
@@ -995,9 +995,9 @@
         {
           "path": "src/server/routes.ts",
           "startLine": 124,
-          "endLine": 144,
+          "endLine": 146,
           "note": "GET /api/export",
-          "digest": "Ow6qTfQYaiRt"
+          "digest": "7TSMBcsgz1Iw"
         }
       ],
       "format": "query string / MCP arguments",
@@ -1308,7 +1308,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FocusRequest",
-          "startLine": 734,
+          "startLine": 754,
           "digest": "cKOJ0ox4aUmy"
         }
       ],
@@ -1586,7 +1586,7 @@
         {
           "path": "src/web/inspector/Inspector.tsx",
           "symbol": "Inspector",
-          "startLine": 18,
+          "startLine": 19,
           "digest": "6DLBf_tzay6T"
         },
         {
@@ -1876,19 +1876,19 @@
         {
           "path": "src/web/state/actions.ts",
           "symbol": "createElement",
-          "startLine": 16,
+          "startLine": 12,
           "digest": "Bm0tYDYLJg0Y"
         },
         {
           "path": "src/web/state/actions.ts",
           "symbol": "connect",
-          "startLine": 34,
+          "startLine": 30,
           "digest": "3w0zlsD_WHYp"
         },
         {
           "path": "src/web/state/actions.ts",
           "symbol": "deleteSelection",
-          "startLine": 63,
+          "startLine": 59,
           "digest": "y_G0fFvkI6JA"
         }
       ]
@@ -1969,7 +1969,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "slugify",
-          "startLine": 799,
+          "startLine": 819,
           "digest": "Q02Oq3HI094t"
         }
       ]
@@ -2248,14 +2248,14 @@
       "kind": "component",
       "name": "REST & event API",
       "summary": "Serves the browser: snapshot, change sets, undo, journal, UI state, code files, stale links and their repair, export and the live event stream.",
-      "description": "Routes under `/api`:\n- `GET /health` (see Health check)\n- `GET /snapshot`, `POST /changes` (actor `human`; 409 when `expectedRevision` is out of date), `POST /undo`, `GET /journal?since=`\n- `GET /session`, `PUT /session/ui` (what the human sees)\n- `GET /events` — SSE: `snapshot`, `agent`, `focus` events, with a keep-alive comment every 25 s; events are queued per connection so they arrive in order\n- `GET /code/file?path=`, `GET /code/files?q=&limit=`, `GET /code/stale`\n- `POST /code/repair` (optional body `{scopeId}`): re-anchors moved refs as the human\n- `GET /export?format=&scope=&perspectives=&code=`\n\n`broadcastStoreChanges` turns every store change into a `snapshot` event carrying the full snapshot (and the journal entry when there is one). `RevisionConflict` maps to 409, `ChangeError`/`PathError` to 400 with `{error, details}`.",
+      "description": "Routes under `/api`:\n- `GET /health` (see Health check)\n- `GET /snapshot`, `POST /changes` (actor `human`; 409 when `expectedRevision` is out of date), `POST /undo`, `GET /journal?since=`\n- `GET /session`, `PUT /session/ui` (what the human sees)\n- `GET /events` — SSE: `snapshot`, `agent`, `focus` events, with a keep-alive comment every 25 s; events are queued per connection so they arrive in order\n- `GET /code/file?path=`, `GET /code/files?q=&limit=`, `GET /code/stale`\n- `POST /code/repair` (optional body `{scopeId}`): re-anchors moved refs as the human\n- `GET /export?format=&scope=&views=&code=` (`perspectives=` from older links is read too)\n\n`broadcastStoreChanges` turns every store change into a `snapshot` event carrying the full snapshot (and the journal entry when there is one). `RevisionConflict` maps to 409, `ChangeError`/`PathError` to 400 with `{error, details}`.",
       "parentId": "archweave-server",
       "technology": "Hono, Server-Sent Events",
       "codeRefs": [
         {
           "path": "src/server/routes.ts",
           "symbol": "broadcastStoreChanges",
-          "startLine": 191,
+          "startLine": 193,
           "digest": "QHc1_pweEM4o"
         },
         {
@@ -2410,25 +2410,25 @@
         {
           "path": "src/server/app.ts",
           "symbol": "createArchWeave",
-          "startLine": 40,
+          "startLine": 41,
           "digest": "zSAPQuGamCVP"
         },
         {
           "path": "src/server/app.ts",
           "symbol": "hostGuard",
-          "startLine": 99,
+          "startLine": 103,
           "digest": "ZF4DngL4edaC"
         },
         {
           "path": "src/server/app.ts",
           "symbol": "jsonBodyGuard",
-          "startLine": 135,
+          "startLine": 139,
           "digest": "SY3NUGVNSI4H"
         },
         {
           "path": "src/server/app.ts",
           "symbol": "serveWeb",
-          "startLine": 157,
+          "startLine": 161,
           "digest": "5GLhtqxMBh61"
         },
         {
@@ -2547,7 +2547,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Snapshot",
-          "startLine": 777,
+          "startLine": 797,
           "digest": "EMfJlbtDbHZw"
         }
       ],
@@ -2580,7 +2580,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "StaleLink",
-          "startLine": 766,
+          "startLine": 786,
           "digest": "NSTVuPXab-Jy"
         }
       ],
@@ -2680,7 +2680,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "UiState",
-          "startLine": 691,
+          "startLine": 711,
           "digest": "xHsDT-MVTSCw"
         }
       ],
@@ -2755,7 +2755,7 @@
           "path": "src/web/chrome/ExportDialog.tsx",
           "symbol": "exportUrl",
           "startLine": 81,
-          "digest": "cO1B2hsD-gwM"
+          "digest": "9MY8fynvcUvs"
         }
       ]
     },
@@ -2775,7 +2775,7 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "integrityProblems",
-          "startLine": 166,
+          "startLine": 167,
           "digest": "dpBEB2Zwrh56"
         }
       ]
@@ -2803,7 +2803,7 @@
         {
           "path": "src/server/changes.ts",
           "symbol": "sealed",
-          "startLine": 407,
+          "startLine": 409,
           "digest": "Rt_bZ62grvS6"
         }
       ]
@@ -3420,8 +3420,8 @@
           "path": "src/server/routes.ts",
           "symbol": "exportModel",
           "startLine": 124,
-          "endLine": 144,
-          "digest": "Ow6qTfQYaiRt"
+          "endLine": 146,
+          "digest": "7TSMBcsgz1Iw"
         }
       ]
     },
@@ -3479,7 +3479,7 @@
         {
           "path": "src/server/routes.ts",
           "symbol": "broadcastStoreChanges",
-          "startLine": 191,
+          "startLine": 193,
           "digest": "QHc1_pweEM4o"
         }
       ]
@@ -3520,7 +3520,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "load",
-          "startLine": 43,
+          "startLine": 47,
           "note": "Persistence.load, then new Store(loaded)",
           "digest": "wcVdYPYShH2X"
         }
@@ -3542,7 +3542,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "handleMcpRequest",
-          "startLine": 60,
+          "startLine": 64,
           "digest": "khAp4kLPE-G6"
         }
       ]
@@ -3556,8 +3556,8 @@
         {
           "path": "src/server/app.ts",
           "symbol": "apiRoutes",
-          "startLine": 57,
-          "endLine": 59,
+          "startLine": 61,
+          "endLine": 63,
           "digest": "PlfRxf-21OCr"
         }
       ]
@@ -3572,7 +3572,7 @@
         {
           "path": "src/server/app.ts",
           "symbol": "serveWeb",
-          "startLine": 157,
+          "startLine": 161,
           "digest": "5GLhtqxMBh61"
         }
       ]
@@ -3613,7 +3613,7 @@
         {
           "path": "src/web/state/bootstrap.ts",
           "symbol": "uiStateOf",
-          "startLine": 211,
+          "startLine": 212,
           "digest": "-xvi_hULXzCg"
         }
       ]
@@ -3726,7 +3726,7 @@
             {
               "path": "src/server/changes.ts",
               "symbol": "run",
-              "startLine": 137,
+              "startLine": 138,
               "digest": "MxIIj4sYL4U7"
             }
           ]
@@ -3752,7 +3752,7 @@
             {
               "path": "src/server/routes.ts",
               "symbol": "broadcastStoreChanges",
-              "startLine": 191,
+              "startLine": 193,
               "digest": "QHc1_pweEM4o"
             }
           ]
@@ -3882,7 +3882,7 @@
               "path": "src/server/mcp.ts",
               "startLine": 549,
               "note": "focus_ui handler: validates ids, publishes",
-              "digest": "6KKGcgyaIgbf"
+              "digest": "ahbv3xlXEAse"
             }
           ]
         },
@@ -4154,7 +4154,7 @@
               "path": "src/web/api.ts",
               "symbol": "exportUrl",
               "startLine": 106,
-              "digest": "ReH9xn-3l_nj"
+              "digest": "sMsgS0Os0PW3"
             }
           ]
         },
@@ -4204,8 +4204,8 @@
               "path": "src/server/routes.ts",
               "symbol": "exportModel",
               "startLine": 124,
-              "endLine": 144,
-              "digest": "Ow6qTfQYaiRt"
+              "endLine": 146,
+              "digest": "7TSMBcsgz1Iw"
             }
           ]
         }

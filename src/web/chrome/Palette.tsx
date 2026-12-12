@@ -53,7 +53,7 @@ export function Palette() {
   const index = useIndex();
   const model = useStore((s) => s.model);
   const view = useStore((s) => s.view);
-  const mapSelection = useStore((s) => (s.view === 'structure' ? s.selection.elementIds : NONE));
+  const mapSelection = useStore((s) => (s.view === 'map' ? s.selection.elementIds : NONE));
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);
@@ -111,14 +111,14 @@ export function Palette() {
       });
     const cmd = (id: string, label: string, icon: ReactNode, run: () => void, keys?: string): Entry => ({ id: `cmd:${id}`, label, icon, run, keys, group: 'Commands' });
     out.push(
-      cmd('structure', `Go to ${VIEWS.structure.name}`, <Network {...ICON} />, () => setView('structure'), '1'),
+      cmd('map', `Go to ${VIEWS.map.name}`, <Network {...ICON} />, () => setView('map'), '1'),
       cmd('requirements', `Go to ${VIEWS.requirements.name}`, <RequirementIcon {...ICON} />, () => setView('requirements'), '2'),
       cmd('decisions', `Go to ${VIEWS.decisions.name}`, <DecisionIcon {...ICON} />, () => setView('decisions'), '3'),
-      cmd('data', `Go to ${VIEWS.data.name}`, <Braces {...ICON} />, () => setView('data'), '4'),
+      cmd('data-structures', `Go to ${VIEWS['data-structures'].name}`, <Braces {...ICON} />, () => setView('data-structures'), '4'),
       cmd('flows', `Go to ${VIEWS.flows.name}`, <Rows3 {...ICON} />, () => setView('flows'), '5'),
       cmd('diagrams', `Go to ${VIEWS.diagrams.name}`, <Shapes {...ICON} />, () => setView('diagrams'), '6'),
-      cmd('docs', `Go to ${VIEWS.docs.name}`, <FileText {...ICON} />, () => setView('docs'), '7'),
-      ...(view === 'diagrams' || view === 'docs' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'data' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
+      cmd('documents', `Go to ${VIEWS.documents.name}`, <FileText {...ICON} />, () => setView('documents'), '7'),
+      ...(view === 'diagrams' || view === 'documents' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'data-structures' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
       cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, startNewRequirement),
       cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewDecision('question')),
       cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewDecision('decision')),

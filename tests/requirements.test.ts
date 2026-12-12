@@ -106,7 +106,7 @@ describe('requirements', () => {
     expect(requirementsWithin(snapshot.model, 'api').map((r) => r.id)).toEqual(['outer', 'inner']);
     expect(requirementsFor(snapshot.model, 'api').map((r) => r.id)).toEqual(['global', 'outer']);
     expect(requirementsFor(snapshot.model, 'orders').map((r) => r.id)).toEqual(['global', 'outer', 'inner']);
-    const { content } = exportModel(snapshot.model, snapshot.layout, { format: 'markdown', scopeId: 'orders', perspectives: ['requirements'] });
+    const { content } = exportModel(snapshot.model, snapshot.layout, { format: 'markdown', scopeId: 'orders', views: ['requirements'] });
     expect(content).toContain('## Requirements');
     expect(content).toContain('### Write atomically');
     expect(content).toContain('**All** writes.');

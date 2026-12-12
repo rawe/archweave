@@ -277,7 +277,7 @@ export class Persistence implements FileHost {
   private writing: Promise<void> = Promise.resolve();
   readonly known: Record<string, string | undefined> = {};
   private readonly diagrams = new ItemFiles<Diagram>({ dir: 'diagrams', noun: 'diagram', schema: Diagram, canonical: canonicalDiagram }, this);
-  private readonly documents = new ItemFiles<ModelDocument>({ dir: 'docs', noun: 'document', schema: ModelDocument, canonical: canonicalDocument }, this);
+  private readonly documents = new ItemFiles<ModelDocument>({ dir: 'documents', noun: 'document', schema: ModelDocument, canonical: canonicalDocument }, this);
   private readonly debounceMs: number;
   readonly log: (message: string) => void;
 

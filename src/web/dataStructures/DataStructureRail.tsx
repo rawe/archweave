@@ -17,7 +17,7 @@ export function DataStructureRail() {
 
   return (
     <Rail
-      view="data"
+      view="data-structures"
       open={open}
       onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
       label="Data structures"

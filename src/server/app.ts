@@ -7,6 +7,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { Config } from './config.ts';
 import { handleMcpRequest } from './mcp.ts';
+import { describeMigration, migrateDataDir } from './migrate.ts';
 import { Persistence } from './persistence.ts';
 import { Repo } from './repo.ts';
 import { apiRoutes, broadcastStoreChanges } from './routes.ts';
@@ -39,6 +40,9 @@ export interface ArchWeave {
 
 export async function createArchWeave(config: Config, tuning: Tuning = {}): Promise<ArchWeave> {
   const repo = new Repo(config.repoDir, config.hostRepoPath);
+  // A data directory from an older version is brought up to date before anything reads it.
+  const log = tuning.log ?? ((message: string) => console.warn(message));
+  for (const line of describeMigration(await migrateDataDir(config.dataDir))) log(line);
   const persistence = new Persistence(config.dataDir, { debounceMs: tuning.debounceMs, defaultName: repo.name, log: tuning.log });
   const loaded = await persistence.load();
   const stale = new StaleLinks(repo);

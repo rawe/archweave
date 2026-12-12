@@ -23,7 +23,7 @@ export interface ViewInfo {
 
 /** The views by stable key, in tab order. The key is the contract; the name is what people read. */
 export const VIEWS: Record<ViewKey, ViewInfo> = {
-  structure: {
+  map: {
     name: 'Architecture Map',
     summary: 'A zoomable map of the components and their relations. Open an element to see what is inside it.',
   },
@@ -35,7 +35,7 @@ export const VIEWS: Record<ViewKey, ViewInfo> = {
     name: 'Decisions',
     summary: 'The choices behind the design, and the questions and assumptions still to settle.',
   },
-  data: {
+  'data-structures': {
     name: 'Data Structures',
     summary: 'Definitions of fields, types and references between them. Not the stored data itself.',
   },
@@ -47,7 +47,7 @@ export const VIEWS: Record<ViewKey, ViewInfo> = {
     name: 'Diagrams',
     summary: 'Drawings made separately to explain one idea. Their shapes can link to the model.',
   },
-  docs: {
+  documents: {
     name: 'Documents',
     summary: 'Pages about the architecture, with live views of the model inside.',
   },

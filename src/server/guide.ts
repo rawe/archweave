@@ -17,7 +17,7 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
 
 ## Views
 
-The browser shows the ${TERMS.content.toLowerCase()} of one ${TERMS.model.toLowerCase()} in seven views, its tabs. Call a view by its name when you talk to the human. \`get_context\` reports the open view and \`focus_ui\` opens one by its key in \`perspective\`:
+The browser shows the ${TERMS.content.toLowerCase()} of one ${TERMS.model.toLowerCase()} in seven views, its tabs. Call a view by its name when you talk to the human. \`get_context\` reports the open view and \`focus_ui\` opens one by its key in \`view\`:
 ${VIEW_GUIDE}
 
 A diagram is drawn separately and never changes the Architecture Map. A data structure is a definition (fields, types, references), never stored data.
@@ -143,7 +143,7 @@ export const INSTRUCTIONS = `ArchWeave holds this repository’s architecture. Y
 - Check applicable constraints with \`get_element\` and \`list_requirements\`. In \`apply_changes\`, use \`requirements\` for what must hold and \`decisions\` for why. Propose uncertain requirements. When asked to accept or decide, do it directly.
 - Modeling is human-directed: reflect the code, answer notes, carry out requests; do not restructure or rename on your own initiative. Planned elements and open human notes are design intent.
 - Keep the model truthful to the code and readable by a person.
-- Call the views by the names the human reads in the tabs: ${VIEW_LIST.map((v) => v.name).join(', ')}. \`perspective\` in \`get_context\` and \`focus_ui\` holds a view's key; ${VIEW_LIST.filter((v) => v.name.toLowerCase() !== v.key).map((v) => `\`${v.key}\` is ${v.name}`).join(', ')}.
+- Call the views by the names the human reads in the tabs: ${VIEW_LIST.map((v) => v.name).join(', ')}. \`view\` in \`get_context\` and \`focus_ui\` holds a view's key: ${VIEW_LIST.map((v) => `\`${v.key}\``).join(', ')}.
 - Diagrams are drawings: shapes may link to model items, connectors are never relations, and the model stays the source of truth.
 - Do not send \`layout\`. Leave diagram positions out unless the human asked for a place.
 - Errors name the entry and suggest the id you probably meant; fix and resend.
@@ -295,7 +295,7 @@ Send exactly:
 Then add \`sources\` with \`setBlocks\` where a paragraph describes a specific element.
 
 ## Publishing
-\`publish_documents\` writes the pages as plain Markdown to \`published/\` in the data directory (beside \`docs/\`), for readers without ArchWeave (GitHub, an IDE preview) and to be committed with the code: \`<id>.md\` per page, \`_index.md\` with the page tree, drawn diagrams as SVG files in \`assets/<page id>/\`. Embeds become Mermaid, tables and images; links to pages become relative links (to a block too), other \`archweave:\` links their text. Without \`document\` it publishes every page and replaces the folder; with \`document\` only that page and \`_index.md\`. It changes nothing in the model. Publish when the human asks for it; never edit the files in \`published/\`, they are overwritten. \`export\` with \`document\` returns one page as Markdown without writing anything.
+\`publish_documents\` writes the pages as plain Markdown to \`published/\` in the data directory (beside \`documents/\`), for readers without ArchWeave (GitHub, an IDE preview) and to be committed with the code: \`<id>.md\` per page, \`_index.md\` with the page tree, drawn diagrams as SVG files in \`assets/<page id>/\`. Embeds become Mermaid, tables and images; links to pages become relative links (to a block too), other \`archweave:\` links their text. Without \`document\` it publishes every page and replaces the folder; with \`document\` only that page and \`_index.md\`. It changes nothing in the model. Publish when the human asks for it; never edit the files in \`published/\`, they are overwritten. \`export\` with \`document\` returns one page as Markdown without writing anything.
 
 ## Style
 Write for a person: short paragraphs, headings that say what follows, links on the first mention of a model item. Prefer an embed to describing a diagram in words. Keep the text truthful to the model; when the model changes, update the prose that describes it.
