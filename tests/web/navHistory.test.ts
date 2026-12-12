@@ -77,7 +77,7 @@ describe('the app history', () => {
   it('drops what Forward led to once a new move is made after going Back', () => {
     const h = new FakeHistory('#/map');
     const nav = new NavHistory(h, '#/map');
-    nav.push('#/data-structures/order', sel(['order']));
+    nav.push('#/schemas/order', sel(['order']));
     nav.push('#/flows/buy', NO_SELECTION);
     let to = h.go(-1);
     nav.pop(to.state, to.url);
@@ -93,7 +93,7 @@ describe('the app history', () => {
   it('knows how far Back and Forward reach after a reload on any entry', () => {
     const h = new FakeHistory('#/map');
     const nav = new NavHistory(h, '#/map');
-    nav.push('#/data-structures', NO_SELECTION);
+    nav.push('#/schemas', NO_SELECTION);
     nav.push('#/flows', NO_SELECTION);
     const to = h.go(-1);
     nav.pop(to.state, to.url);
@@ -108,7 +108,7 @@ describe('the app history', () => {
   it('adopts an address typed by hand as the next entry, keeping Back working', () => {
     const h = new FakeHistory('#/map');
     const nav = new NavHistory(h, '#/map');
-    nav.push('#/data-structures', NO_SELECTION);
+    nav.push('#/schemas', NO_SELECTION);
     const typed = h.typed('#/flows/buy');
     expect(nav.pop(typed.state, typed.url)).toBeUndefined();
     expect([nav.index, nav.max, nav.canBack, nav.canForward]).toEqual([2, 2, true, false]);
@@ -118,7 +118,7 @@ describe('the app history', () => {
   it('never rewrites the entries Forward leads to when the browser moves', () => {
     const h = new FakeHistory('#/map');
     const nav = new NavHistory(h, '#/map');
-    nav.push('#/data-structures', sel(['order']));
+    nav.push('#/schemas', sel(['order']));
     const later = structuredClone(h.entries[1]);
     const to = h.go(-1);
     nav.pop(to.state, to.url);

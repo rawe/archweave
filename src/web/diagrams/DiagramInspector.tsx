@@ -230,7 +230,7 @@ function Promote({ diagram, shape, label }: { diagram: Diagram; shape: DiagramSh
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const preferred = promotedKind(shape.kind);
-  const kinds: ElementKind[] = [preferred, ...[...STRUCTURE_KINDS, 'data' as const].filter((k) => k !== preferred)];
+  const kinds: ElementKind[] = [preferred, ...[...STRUCTURE_KINDS, 'schema' as const].filter((k) => k !== preferred)];
   const name = label.split('\n').map((l) => l.trim()).find(Boolean);
   return (
     <>

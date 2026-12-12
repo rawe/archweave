@@ -20,7 +20,7 @@ This is the modeling guide. Diagrams, the drawings beside the model, have their 
 The browser shows the ${TERMS.content.toLowerCase()} of one ${TERMS.model.toLowerCase()} in seven views, its tabs. Call a view by its name when you talk to the human. \`get_context\` reports the open view and \`focus_ui\` opens one by its key in \`view\`:
 ${VIEW_GUIDE}
 
-A diagram is drawn separately and never changes the Architecture Map. A data structure is a definition (fields, types, references), never stored data.
+A diagram is drawn separately and never changes the Architecture Map. A schema is a definition (fields, types, references), never stored data.
 
 ## When to call what
 
@@ -35,7 +35,7 @@ A diagram is drawn separately and never changes the Architecture Map. A data str
 - Top level (no parentId): the system's apps, services, stores, queues, external systems, actors and agents. At most about a dozen nodes. Use a \`system\` element only if the repository holds several products. When optional integrations or externals would push the top level to more than about a dozen, group them under one element (an \`external\` "Integrations" with the providers inside).
 - Inside each: its components. Inside those, modules only where it helps a reader. Prefer 5 to 9 children per element; group with an intermediate component rather than listing 20 siblings.
 - Containment is \`parentId\`. Relations can connect elements at any depth; the diagram lifts them to the visible level, so connect the elements that really talk to each other (component to component), not their containers.
-- Kinds: actor (person or role), external (third-party system), app (deployable: web app, CLI, worker), service (backend API), component (cohesive part inside an app or service), module (code-level unit), store (database, cache, bucket), queue (topic, stream, bus), agent (LLM-driven actor), data (a data structure), system (whole product).
+- Kinds: actor (person or role), external (third-party system), app (deployable: web app, CLI, worker), service (backend API), component (cohesive part inside an app or service), module (code-level unit), store (database, cache, bucket), queue (topic, stream, bus), agent (LLM-driven actor), schema (the shape of data: entity, payload, event, table, config), system (whole product).
 
 ## Write for a person
 
@@ -60,20 +60,20 @@ A diagram is drawn separately and never changes the Architecture Map. A data str
 - Changed refs are never repaired for you. Read the code: if the ref is wrong, send the corrected ref (\`removeCodeRefs\` plus \`addCodeRefs\`; a new range is sealed afresh). If it is still right as it is, re-send it without its digest in \`addCodeRefs\` (for a flow step: \`updateSteps\` with \`addCodeRefs\`); that seals it to the current code, and so seals a ref that has no seal yet.
 - To remove one of several refs to the same file, narrow \`removeCodeRefs\` with \`symbol\` and/or \`startLine\`.
 
-## Data structures
+## Schemas
 
-- Model data that crosses boundaries or that people discuss: entities, API payloads, events, messages, config. Skip internal helper types.
-- A data structure is an element of kind \`data\` with \`fields\` ({name, type, optional?, description?, ref?}), a \`format\` and, for wire formats, an \`example\` payload. \`format\` and field \`type\` are free text: "json", "sql", "protobuf"; "string", "Order[]", "uuid".
+- A schema describes the shape of data, never the data itself. Model one for data that crosses boundaries or that people discuss: entities, API payloads, events, messages, config. Skip internal helper types. Call them schemas when you talk to the human.
+- A schema is an element of kind \`schema\` with \`fields\` ({name, type, optional?, description?, ref?}), a \`format\` and, for wire formats, an \`example\` payload. \`format\` and field \`type\` are free text: "json", "sql", "protobuf"; "string", "Order[]", "uuid".
 - Nested fields use dotted names ("customer.address.city"). Enum values go in the type string ("'draft' | 'paid'").
 - Give it a \`parentId\` when one element owns or defines it (the service whose schema it is). Persisted records (tables, documents, rows) are owned by the store that keeps them. Shared contracts can stay top level.
-- Link a field to another structure with \`ref\` (an Order's \`items\` field refs \`order-item\`). Link a wire structure to the record it is built from with a \`references\` relation (data to data), or with a field \`ref\` when one field carries it.
-- Connect producers and consumers with relations from the element to the data: \`produces\`, \`consumes\`, \`reads\`, \`writes\`. Data that travels over a call goes in that relation's \`dataIds\`.
+- Link a field to another schema with \`ref\` (an Order's \`items\` field refs \`order-item\`). Link a wire schema to the record it is built from with a \`references\` relation (schema to schema), or with a field \`ref\` when one field carries it.
+- Connect producers and consumers with relations from the element to the schema: \`produces\`, \`consumes\`, \`reads\`, \`writes\`. A schema that travels over a call goes in that relation's \`schemaIds\`, and in the \`schemaIds\` of the flow step that carries it. \`get_element\` returns these as \`schemas\`, resolved with names; \`get_model\` leaves schemas out unless \`includeSchemas\` is true and counts each element's own in \`schemaCount\`.
 
 ## Relations and flows
 
 - A relation is directed: \`from\` acts on \`to\`. \`kind\` is one of uses, calls, reads, writes, publishes, subscribes, produces, consumes, references (default uses). \`label\` is the verb phrase a reader sees ("places order"), \`technology\` the protocol ("HTTPS/JSON", "gRPC", "SQL").
 - Relations have no name. Their generated id is "<from>-<kind>-<to>" ("checkout-calls-billing", with "-2" appended when taken); supplying your own readable id is fine.
-- Add flows only for the handful of scenarios that explain the system: a request end to end, a background job, an agent loop. Each step is \`{from, to, label, description?, dataIds?, codeRefs?}\` in order.
+- Add flows only for the handful of scenarios that explain the system: a request end to end, a background job, an agent loop. Each step is \`{from, to, label, description?, schemaIds?, codeRefs?}\` in order.
 
 ## Changing the model
 
@@ -81,8 +81,8 @@ A diagram is drawn separately and never changes the Architecture Map. A data str
 - Entries are upserts. With an existing \`id\` only the fields you send change; without an id (or with a new one) the entry is created. Choose readable ids yourself (slugs like "order-service") when later entries in the same change set refer to them; otherwise ids are generated from names. Ids never change on rename.
 - A change set is all or nothing. Errors name the entry and suggest the id you probably meant; fix and resend.
 - Removing an element removes its descendants, its relations and the flow steps that touch it. Prefer marking things \`deprecated\` when the code still exists.
-- Lists you send (codeRefs, fields, tags, notes, steps, dataIds) replace the stored list. For small corrections use the helpers: \`addCodeRefs\`/\`removeCodeRefs\` (elements, relations), \`setFields\`/\`removeFields\` and \`addNotes\`/\`resolveNotes\` (elements), \`updateSteps\`/\`insertSteps\`/\`removeSteps\` with 0-based indices (flows). The \`apply_changes\` description has the details.
-- \`dataIds\` and field \`ref\`s must name existing data structures, or the change set is rejected. \`dryRun: true\` checks a large change set without applying it.
+- Lists you send (codeRefs, fields, tags, notes, steps, schemaIds) replace the stored list. For small corrections use the helpers: \`addCodeRefs\`/\`removeCodeRefs\` (elements, relations), \`setFields\`/\`removeFields\` and \`addNotes\`/\`resolveNotes\` (elements), \`updateSteps\`/\`insertSteps\`/\`removeSteps\` with 0-based indices (flows). The \`apply_changes\` description has the details.
+- \`schemaIds\` and field \`ref\`s must name existing schemas, or the change set is rejected. \`dryRun: true\` checks a large change set without applying it.
 - Do not send \`layout\`. The browser arranges new elements.
 
 ## Requirements
@@ -251,7 +251,7 @@ A document is a page of prose about the architecture: an overview, a design note
 ## The block list
 A document's body is a list of blocks, each with a stable \`id\`:
 - a text block: \`md\`, exactly one top-level Markdown block (a paragraph, a heading, a whole list, a quote, a code block, a divider);
-- an embed: \`embed: {item: {type, id}, view?, caption?}\`, a live view of a model item. Types and views: \`diagram\` (\`image\`), \`flow\` (\`sequence\`, \`steps\`), \`relation\`, \`requirement\` and \`decision\` (\`card\`), \`element\` (a data structure: \`fields\`, \`example\`, \`card\`; others: \`card\`, \`children\`, \`relations\`). Leave \`view\` out for the first.
+- an embed: \`embed: {item: {type, id}, view?, caption?}\`, a live view of a model item. Types and views: \`diagram\` (\`image\`), \`flow\` (\`sequence\`, \`steps\`), \`relation\`, \`requirement\` and \`decision\` (\`card\`), \`element\` (a schema: \`fields\`, \`example\`, \`card\`; others: \`card\`, \`children\`, \`relations\`). Leave \`view\` out for the first.
 Any block may carry \`sources\`: [{type, id}], the model items the text is about. They show as chips beside the block, and the block appears under "Documents" for those items.
 
 Block ids are how patches address text. Get them from \`get_document\` (blocks and the whole body as Markdown) or from \`get_context\` (the open page and the human's selection).
@@ -319,7 +319,7 @@ export const GUIDE_DESCRIPTION = [
         'Guides are references for one kind of work:',
       ]
     : []),
-  '- Topic "modeling" (the default): how to structure the model in levels, name things, link code, model data structures and flows, and work with the human; read it once before your first change to the model.',
+  '- Topic "modeling" (the default): how to structure the model in levels, name things, link code, model schemas and flows, and work with the human; read it once before your first change to the model.',
   '- Topic "diagrams": what a diagram is, the workflow, the shape and connector vocabulary, composition conventions and examples; read it once before drawing or changing a diagram.',
   '- Topic "documents": pages of blocks, links into the model, embeds, sources, and how to edit the text the human selected; read it once before writing or editing a document.',
 ].join('\n');

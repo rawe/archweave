@@ -56,8 +56,8 @@ export function embedMarkdown(model: Model, ref: DocEmbed['item'], view?: string
     return text(
       flow.steps
         .map((s, i) => {
-          const data = s.dataIds.map(nameOf);
-          return `${i + 1}. **${nameOf(s.from)} → ${nameOf(s.to)}**: ${oneLine(s.label)}${s.description ? ` — ${oneLine(s.description)}` : ''}${data.length ? ` (data: ${data.join(', ')})` : ''}`;
+          const schemas = s.schemaIds.map(nameOf);
+          return `${i + 1}. **${nameOf(s.from)} → ${nameOf(s.to)}**: ${oneLine(s.label)}${s.description ? ` — ${oneLine(s.description)}` : ''}${schemas.length ? ` (schemas: ${schemas.join(', ')})` : ''}`;
         })
         .join('\n'),
     );
@@ -66,13 +66,13 @@ export function embedMarkdown(model: Model, ref: DocEmbed['item'], view?: string
   if (ref.type === 'relation') {
     const rel = model.relations.find((r) => r.id === ref.id)!;
     const facts = [RELATION_VERB[rel.kind], rel.status !== 'built' ? rel.status : undefined, rel.technology].filter(Boolean);
-    const data = rel.dataIds.map(nameOf);
+    const schemas = rel.schemaIds.map(nameOf);
     return text(
       [
         `**${nameOf(rel.from)} → ${nameOf(rel.to)}**${rel.label ? `: ${oneLine(rel.label)}` : ''}`,
         facts.join(' · '),
         rel.description.trim(),
-        data.length ? `Data: ${data.join(', ')}.` : '',
+        schemas.length ? `Schemas: ${schemas.join(', ')}.` : '',
       ].join('\n\n'),
     );
   }
@@ -120,11 +120,11 @@ export function embedMarkdown(model: Model, ref: DocEmbed['item'], view?: string
 function cardMarkdown(el: Element, byId: ReadonlyMap<string, Element>): string {
   const owner = el.parentId ? byId.get(el.parentId) : undefined;
   const facts =
-    el.kind === 'data'
+    el.kind === 'schema'
       ? [el.format ? `\`${el.format}\`` : undefined, el.status !== 'built' ? el.status : undefined, owner ? `defined in ${owner.name}` : undefined]
       : [KIND_LABEL[el.kind], el.status !== 'built' ? el.status : undefined, el.technology];
   const parts = [facts.filter(Boolean).join(' · '), el.summary, el.description.trim()];
-  if (el.kind === 'data') {
+  if (el.kind === 'schema') {
     if (el.fields.length) parts.push(fieldTable(el.fields, byId));
     if (el.example?.trim()) parts.push(codeFence(el.example.trim(), el.format ?? ''));
   }

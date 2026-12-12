@@ -101,7 +101,7 @@ function MultiInspector({ ids }: { ids: string[] }) {
   const [moving, setMoving] = useState(false);
   const moveRef = useRef<HTMLButtonElement>(null);
   const els = ids.map((id) => index.byId.get(id)).filter((e) => !!e);
-  const structural = els.filter((e) => e.kind !== 'data');
+  const structural = els.filter((e) => e.kind !== 'schema');
   return (
     <div className="inspector-body">
       <header className="insp-head">
@@ -140,7 +140,7 @@ function MultiInspector({ ids }: { ids: string[] }) {
           items={[
             { id: '__root', label: 'Top level' },
             ...[...index.byId.values()]
-              .filter((p) => p.kind !== 'data' && !ids.includes(p.id))
+              .filter((p) => p.kind !== 'schema' && !ids.includes(p.id))
               .map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} /> })),
           ]}
           onClose={() => setMoving(false)}

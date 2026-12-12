@@ -3,14 +3,14 @@ import { hashOf, parseHash } from '../../src/web/state/bootstrap.ts';
 import { Model } from '../../src/shared/model.ts';
 import { getState, type State } from '../../src/web/state/store.ts';
 
-const model = Model.parse({ name: 'Shop', elements: [{ id: 'order', kind: 'data', name: 'Order' }] });
+const model = Model.parse({ name: 'Shop', elements: [{ id: 'order', kind: 'schema', name: 'Order' }] });
 const at = (hash: string) => ({ ...getState(), model, ...parseHash(hash) }) as State;
 
 describe('browser addresses', () => {
   it('opens the view an address names by its key', () => {
     expect(parseHash('#/map')).toMatchObject({ view: 'map', scopeId: undefined });
     expect(parseHash('#/map/api')).toMatchObject({ view: 'map', scopeId: 'api' });
-    expect(parseHash('#/data-structures/order')).toMatchObject({ view: 'data-structures', selection: { elementIds: ['order'], relationIds: [] } });
+    expect(parseHash('#/schemas/order')).toMatchObject({ view: 'schemas', selection: { elementIds: ['order'], relationIds: [] } });
     expect(parseHash('#/docs/guides%2Fsetup.md')).toMatchObject({ view: 'docs', docId: 'guides/setup.md' });
     expect(parseHash('#/flows/checkout')).toMatchObject({ view: 'flows', flowId: 'checkout' });
     expect(parseHash('#/diagrams/overview')).toMatchObject({ view: 'diagrams', diagramId: 'overview' });
@@ -19,7 +19,7 @@ describe('browser addresses', () => {
   });
 
   it('writes the same addresses it reads, so links keep working both ways', () => {
-    for (const hash of ['#/map', '#/map/api', '#/data-structures', '#/data-structures/order', '#/docs', '#/docs/guides%2Fsetup.md', '#/flows/checkout', '#/diagrams/overview', '#/requirements']) {
+    for (const hash of ['#/map', '#/map/api', '#/schemas', '#/schemas/order', '#/docs', '#/docs/guides%2Fsetup.md', '#/flows/checkout', '#/diagrams/overview', '#/requirements']) {
       expect(hashOf(at(hash))).toBe(hash);
     }
   });
@@ -28,8 +28,8 @@ describe('browser addresses', () => {
     const legacy: [string, string][] = [
       ['#/structure', '#/map'],
       ['#/structure/api', '#/map/api'],
-      ['#/data', '#/data-structures'],
-      ['#/data/order', '#/data-structures/order'],
+      ['#/data', '#/schemas'],
+      ['#/data/order', '#/schemas/order'],
     ];
     for (const [old, now] of legacy) {
       expect(parseHash(old)).toEqual(parseHash(now));

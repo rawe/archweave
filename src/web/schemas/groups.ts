@@ -2,8 +2,8 @@ import type { Element } from '../../shared/model.ts';
 import { fuzzyScore } from '../lib/fuzzy.ts';
 import { scopePath, type ModelIndex } from '../state/selectors.ts';
 
-export interface DataStructureGroup {
-  /** Owner element id, or '' for structures without an owner. */
+export interface SchemaGroup {
+  /** Owner element id, or '' for schemas without an owner. */
   owner: string;
   name: string;
   /** Where the owner lives, for a tooltip. */
@@ -12,11 +12,11 @@ export interface DataStructureGroup {
 }
 
 /**
- * Data structures grouped by the element that owns them, as the rail and the
- * catalog list them: structures without an owner first, then owners by name,
- * structures by name inside each group. `filter` matches names and field names.
+ * Schemas grouped by the element that owns them, as the rail and the
+ * catalog list them: schemas without an owner first, then owners by name,
+ * schemas by name inside each group. `filter` matches names and field names.
  */
-export function groupDataStructures(index: ModelIndex, filter = ''): DataStructureGroup[] {
+export function groupSchemas(index: ModelIndex, filter = ''): SchemaGroup[] {
   const q = filter.trim();
   const list = index.data.filter((d) => !q || fuzzyScore(q, `${d.name} ${d.fields.map((f) => f.name).join(' ')}`) >= 0);
   const byOwner = new Map<string, Element[]>();

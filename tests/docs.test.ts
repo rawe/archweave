@@ -12,15 +12,15 @@ const model = Model.parse({
     { id: 'api', kind: 'service', name: 'Order API', summary: 'Takes orders.', technology: 'Node', description: 'Runs **checkout**.' },
     { id: 'checkout', kind: 'component', name: 'Checkout', parentId: 'api', summary: 'Turns carts into orders.' },
     { id: 'billing', kind: 'component', name: 'Billing', parentId: 'api', status: 'planned' },
-    { id: 'order', kind: 'data', name: 'Order', parentId: 'api', format: 'json', fields: [{ name: 'id', type: 'uuid' }, { name: 'items', type: 'Item[]', ref: 'item', optional: true }], example: '{"id": "1"}' },
-    { id: 'item', kind: 'data', name: 'Item', fields: [{ name: 'sku', type: 'string | null' }] },
+    { id: 'order', kind: 'schema', name: 'Order', parentId: 'api', format: 'json', fields: [{ name: 'id', type: 'uuid' }, { name: 'items', type: 'Item[]', ref: 'item', optional: true }], example: '{"id": "1"}' },
+    { id: 'item', kind: 'schema', name: 'Item', fields: [{ name: 'sku', type: 'string | null' }] },
   ],
   relations: [
     { id: 'customer-uses-api', from: 'customer', to: 'api', label: 'buys' },
-    { id: 'checkout-calls-billing', from: 'checkout', to: 'billing', kind: 'calls', technology: 'gRPC', dataIds: ['order'] },
+    { id: 'checkout-calls-billing', from: 'checkout', to: 'billing', kind: 'calls', technology: 'gRPC', schemaIds: ['order'] },
   ],
   flows: [
-    { id: 'place-order', name: 'Place order', steps: [{ from: 'customer', to: 'api', label: 'POST /orders', dataIds: ['order'] }, { from: 'api', to: 'checkout', label: 'check out', description: 'validates' }] },
+    { id: 'place-order', name: 'Place order', steps: [{ from: 'customer', to: 'api', label: 'POST /orders', schemaIds: ['order'] }, { from: 'api', to: 'checkout', label: 'check out', description: 'validates' }] },
     { id: 'empty', name: 'Empty' },
   ],
   diagrams: [{ id: 'overview', name: 'Overview [draft]', shapes: [{ id: 'a', text: 'Shop', x: 0, y: 0, w: 120, h: 60 }, { id: 'b', link: { type: 'element', id: 'api' }, x: 200, y: 0, w: 120, h: 60 }], connectors: [{ id: 'c', from: 'a', to: 'b' }] }],
@@ -49,7 +49,7 @@ describe('item references', () => {
 
   it('describes items by their current name and a short kind word', () => {
     expect(describeRef(model, { type: 'element', id: 'api' })).toEqual({ exists: true, name: 'Order API', label: 'service' });
-    expect(describeRef(model, { type: 'element', id: 'order' })).toEqual({ exists: true, name: 'Order', label: 'data' });
+    expect(describeRef(model, { type: 'element', id: 'order' })).toEqual({ exists: true, name: 'Order', label: 'schema' });
     expect(describeRef(model, { type: 'relation', id: 'customer-uses-api' }).name).toBe('buys');
     expect(describeRef(model, { type: 'relation', id: 'checkout-calls-billing' }).name).toBe('Checkout → Billing');
     expect(describeRef(model, { type: 'flow', id: 'place-order' })).toEqual({ exists: true, name: 'Place order', label: 'flow' });
@@ -106,12 +106,12 @@ describe('embedMarkdown', () => {
     expect(sequence).toContain('```mermaid\nsequenceDiagram\n  actor p0 as Customer\n  participant p1 as Order API');
     expect(sequence).toContain('p0->>p1: POST /orders [Order]');
     expect(embedMarkdown(model, { type: 'flow', id: 'place-order' }, 'steps').markdown).toBe(
-      '1. **Customer → Order API**: POST /orders (data: Order)\n2. **Order API → Checkout**: check out — validates',
+      '1. **Customer → Order API**: POST /orders (schemas: Order)\n2. **Order API → Checkout**: check out — validates',
     );
     expect(embedMarkdown(model, { type: 'flow', id: 'empty' }, 'sequence').markdown).toBe('_No steps yet._');
   });
 
-  it('writes data structures as tables and fenced examples', () => {
+  it('writes schemas as tables and fenced examples', () => {
     expect(embedMarkdown(model, { type: 'element', id: 'order' }, 'fields').markdown).toBe(
       '| Field | Type | Description |\n| --- | --- | --- |\n| id | `uuid` |  |\n| items (optional) | `Item[]` → Item |  |',
     );
@@ -127,7 +127,7 @@ describe('embedMarkdown', () => {
   it('writes elements as a card, their children and their relations', () => {
     expect(embedMarkdown(model, { type: 'element', id: 'api' }, 'card').markdown).toBe('Service · Node\n\nTakes orders.\n\nRuns **checkout**.');
     expect(embedMarkdown(model, { type: 'element', id: 'api' }, 'children').markdown).toBe(
-      '| Name | Kind | Summary |\n| --- | --- | --- |\n| Checkout | Component | Turns carts into orders. |\n| Billing | Component |  |\n| Order | Data structure |  |',
+      '| Name | Kind | Summary |\n| --- | --- | --- |\n| Checkout | Component | Turns carts into orders. |\n| Billing | Component |  |\n| Order | Schema |  |',
     );
     expect(embedMarkdown(model, { type: 'element', id: 'checkout' }, 'children').markdown).toBe('_Checkout contains nothing yet._');
     expect(embedMarkdown(model, { type: 'element', id: 'api' }, 'relations').markdown).toBe('| Direction | Element | Relation |\n| --- | --- | --- |\n| In | Customer | uses · buys |');
@@ -135,7 +135,7 @@ describe('embedMarkdown', () => {
   });
 
   it('writes a relation as a card', () => {
-    expect(embedMarkdown(model, { type: 'relation', id: 'checkout-calls-billing' }).markdown).toBe('**Checkout → Billing**\n\ncalls · gRPC\n\nData: Order.');
+    expect(embedMarkdown(model, { type: 'relation', id: 'checkout-calls-billing' }).markdown).toBe('**Checkout → Billing**\n\ncalls · gRPC\n\nSchemas: Order.');
   });
 
   it('keeps a missing item visible as a sentence', () => {

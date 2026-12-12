@@ -22,7 +22,7 @@ export function buildIndex(model: Model): ModelIndex {
   }
   const children = new Map<string, Element[]>();
   for (const e of model.elements) if (e.parentId) (children.get(e.parentId) ?? children.set(e.parentId, []).get(e.parentId)!).push(e);
-  return { byId, relById, out, in: inn, children, data: model.elements.filter((e) => e.kind === 'data') };
+  return { byId, relById, out, in: inn, children, data: model.elements.filter((e) => e.kind === 'schema') };
 }
 
 export function useIndex(): ModelIndex {

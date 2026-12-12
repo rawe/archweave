@@ -4,7 +4,7 @@ import { fieldLinkTargets } from '../../src/web/lib/fieldLinks.ts';
 
 describe('fieldLinkTargets', () => {
   it('offers every other structure but not the structure itself', () => {
-    const data = ['order', 'customer', 'address'].map((id) => Element.parse({ id, kind: 'data', name: id }));
+    const data = ['order', 'customer', 'address'].map((id) => Element.parse({ id, kind: 'schema', name: id }));
     expect(fieldLinkTargets(data, 'order').map((d) => d.id)).toEqual(['customer', 'address']);
   });
 });

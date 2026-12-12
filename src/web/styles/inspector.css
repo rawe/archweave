@@ -644,7 +644,7 @@
   gap: 4px;
 }
 
-.chip-data {
+.chip-schema {
   padding: 0;
   gap: 0;
 }
@@ -861,7 +861,7 @@
   color: var(--ink);
 }
 
-/* the linked structure gets its own line, so name and type keep the full row */
+/* the linked schema gets its own line, so name and type keep the full row */
 .field-ref {
   display: flex;
   align-items: center;

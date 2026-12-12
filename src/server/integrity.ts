@@ -4,7 +4,7 @@ import type { Model } from '../shared/model.ts';
 
 /**
  * Graph problems a schema cannot catch: duplicate ids, references to missing
- * elements, data references to non-data elements, containment cycles, and
+ * elements, schema references to elements that are not schemas, containment cycles, and
  * diagrams that are inconsistent in themselves or link to nothing, documents with broken blocks or page trees,
  * broken decision or requirement links, and cycles of superseded decisions.
  * Returns one readable line per problem; empty when the model is consistent.
@@ -20,7 +20,7 @@ export function integrityProblems(model: Model): string[] {
     }
   }
   for (const element of model.elements) if (!elements.has(element.id)) elements.set(element.id, element);
-  const isData = (id: string) => elements.get(id)?.kind === 'data';
+  const isSchema = (id: string) => elements.get(id)?.kind === 'schema';
 
   for (const element of model.elements) {
     if (element.parentId !== undefined && !elements.has(element.parentId)) {
@@ -32,7 +32,7 @@ export function integrityProblems(model: Model): string[] {
       noteIds.add(note.id);
     }
     for (const field of element.fields) {
-      if (field.ref && !isData(field.ref)) problems.push(`element \`${element.id}\` field \`${field.name}\`: ref \`${field.ref}\` is not a data structure`);
+      if (field.ref && !isSchema(field.ref)) problems.push(`element \`${element.id}\` field \`${field.name}\`: ref \`${field.ref}\` is not a schema`);
     }
   }
 
@@ -58,17 +58,17 @@ export function integrityProblems(model: Model): string[] {
     if (!elements.has(from)) problems.push(`${where}: unknown element \`${from}\` in \`from\``);
     if (!elements.has(to)) problems.push(`${where}: unknown element \`${to}\` in \`to\``);
   };
-  const dataIds = (where: string, ids: string[]) => {
-    for (const id of ids) if (!isData(id)) problems.push(`${where}: data id \`${id}\` is not a data structure`);
+  const schemaIds = (where: string, ids: string[]) => {
+    for (const id of ids) if (!isSchema(id)) problems.push(`${where}: schema id \`${id}\` is not a schema`);
   };
   for (const relation of model.relations) {
     endpoints(`relation \`${relation.id}\``, relation.from, relation.to);
-    dataIds(`relation \`${relation.id}\``, relation.dataIds);
+    schemaIds(`relation \`${relation.id}\``, relation.schemaIds);
   }
   for (const flow of model.flows) {
     flow.steps.forEach((step, i) => {
       endpoints(`flow \`${flow.id}\` step ${i + 1}`, step.from, step.to);
-      dataIds(`flow \`${flow.id}\` step ${i + 1}`, step.dataIds);
+      schemaIds(`flow \`${flow.id}\` step ${i + 1}`, step.schemaIds);
     });
   }
   for (const diagram of model.diagrams) problems.push(...diagramProblems(diagram, model));

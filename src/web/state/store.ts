@@ -180,9 +180,9 @@ export interface State {
   code: CodeView | null;
   toasts: Toast[];
   humanChanged: boolean;
-  dataRailOpen: boolean;
-  /** The data rail's filter; it also narrows the catalog. */
-  dataFilter: string;
+  schemaRailOpen: boolean;
+  /** The Schemas rail's filter; it also narrows the catalog. */
+  schemaFilter: string;
   /** View option: map nodes show names without summaries. */
   namesOnly: boolean;
   /** View option: map nodes mark the decisions about them and inside them. */
@@ -224,8 +224,8 @@ export const useStore = create<State>(() => ({
   code: null,
   toasts: [],
   humanChanged: false,
-  dataRailOpen: typeof window === 'undefined' || window.innerWidth >= 900,
-  dataFilter: '',
+  schemaRailOpen: typeof window === 'undefined' || window.innerWidth >= 900,
+  schemaFilter: '',
   namesOnly: loadFlag(NAMES_ONLY_KEY),
   decisionMarks: loadDecisionMarks(),
 }));
@@ -493,7 +493,7 @@ export function setView(view: ViewKey) {
   const keep = s.selection.elementIds.filter((id) => {
     const el = s.model.elements.find((e) => e.id === id);
     if (!el) return false;
-    return view === 'data-structures' ? el.kind === 'data' : view === 'map' ? el.kind !== 'data' : false;
+    return view === 'schemas' ? el.kind === 'schema' : view === 'map' ? el.kind !== 'schema' : false;
   });
   set({ view, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (view === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
@@ -641,13 +641,13 @@ export function openFlow(flowId: string | undefined, stepIndex: number | null = 
   set({ view: 'flows', flowId, stepIndex, selection: EMPTY_SELECTION });
 }
 
-/** Shows an element where it lives: the Architecture Map at its parent's scope, or Data Structures for data structures. */
+/** Shows an element where it lives: the Architecture Map at its parent's scope, or Schemas for schemas. */
 export function navigateToElement(id: string, extra: string[] = []) {
   const { model } = get();
   const el = model.elements.find((e) => e.id === id);
   if (!el) return;
-  if (el.kind === 'data') {
-    set((s) => ({ view: 'data-structures', selection: { elementIds: [id, ...extra], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
+  if (el.kind === 'schema') {
+    set((s) => ({ view: 'schemas', selection: { elementIds: [id, ...extra], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
   } else {
     const parent = el.parentId && model.elements.some((e) => e.id === el.parentId) ? el.parentId : undefined;
     set((s) => ({
@@ -668,14 +668,14 @@ export function navigateToRelation(id: string) {
   if (!rel) return;
   const from = model.elements.find((e) => e.id === rel.from);
   const to = model.elements.find((e) => e.id === rel.to);
-  if (from?.kind === 'data' && to?.kind === 'data') {
-    // The Data Structures view shows a relation between structures by focusing its source.
-    set((s) => ({ view: 'data-structures', selection: { elementIds: [rel.from], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
+  if (from?.kind === 'schema' && to?.kind === 'schema') {
+    // The Schemas view shows a relation between schemas by focusing its source.
+    set((s) => ({ view: 'schemas', selection: { elementIds: [rel.from], relationIds: [] }, revealToken: s.revealToken + 1, navToken: s.navToken + 1, stepIndex: null }));
     markSeen([id]);
     return;
   }
   // Show it at the scope of the source's parent; the projection lifts it if needed.
-  const anchor = from?.kind === 'data' ? to : from;
+  const anchor = from?.kind === 'schema' ? to : from;
   set((s) => ({
     view: 'map',
     scopeId: anchor?.parentId,
@@ -694,7 +694,7 @@ export function navigateToEntry(entry: JournalEntry) {
     const first = model.elements.find((e) => e.id === elementIds[0])!;
     const siblings = elementIds.filter((id) => {
       const el = model.elements.find((e) => e.id === id)!;
-      return el.parentId === first.parentId && (el.kind === 'data') === (first.kind === 'data');
+      return el.parentId === first.parentId && (el.kind === 'schema') === (first.kind === 'schema');
     });
     navigateToElement(first.id, siblings.filter((id) => id !== first.id));
     return;
@@ -819,9 +819,9 @@ function sanitizeView(before: Model) {
   if (Object.keys(patch).length) set(patch);
 }
 
-/** The structure the Data Structures view is focused on: the first selected data element, if any. */
-export function focusedDataStructureId(s: Pick<State, 'selection' | 'model'>): string | undefined {
-  return s.selection.elementIds.find((id) => s.model.elements.some((e) => e.id === id && e.kind === 'data'));
+/** The schema the Schemas view is focused on: the first selected schema, if any. */
+export function focusedSchemaId(s: Pick<State, 'selection' | 'model'>): string | undefined {
+  return s.selection.elementIds.find((id) => s.model.elements.some((e) => e.id === id && e.kind === 'schema'));
 }
 
 /** Back and Forward through the app's own history; the browser's buttons do the same. */

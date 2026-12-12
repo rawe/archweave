@@ -14,8 +14,8 @@ export interface PickRequest {
   mode: 'embed' | 'link' | 'source';
   types?: RefType[];
   list?: DocList['type'];
-  /** Only data structures, or only other elements. */
-  elements?: 'data' | 'other';
+  /** Only schemas, or only other elements. */
+  elements?: 'schema' | 'other';
   /** Opened by typing `@`: cancelling types it after all. */
   typedAt?: boolean;
   /** Screen position to anchor the picker at. */
@@ -75,7 +75,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   block('table', 'Table', 'grid rows columns cells', (e) => e.chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
   embed('diagram', 'Diagram', 'drawing picture embed', ['diagram']),
   embed('flow', 'Flow', 'sequence steps scenario embed', ['flow']),
-  embed('data', 'Data structure', 'fields schema payload json embed', ['element'], 'data'),
+  embed('schema', 'Schema', 'fields schema payload json type embed', ['element'], 'schema'),
   embed('element', 'Element', 'service component card embed relation', ['element', 'relation'], 'other'),
   list('requirements', 'Requirements list'),
   list('decisions', 'Decisions list'),

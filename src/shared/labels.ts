@@ -6,7 +6,7 @@ import { VIEW_KEYS, type ElementKind, type RelationKind, type ViewKey } from './
 
 /** The umbrella terms. */
 export const TERMS = {
-  /** Everything the views hold: elements, relations, data structures, flows, requirements, decisions, diagrams, documents. */
+  /** Everything the views hold: elements, relations, schemas, flows, requirements, decisions, diagrams, documents. */
   content: 'Architecture Content',
   /** The one shared model behind every view, read and changed by the browser and by agents over MCP. */
   model: 'Architecture Model',
@@ -35,9 +35,9 @@ export const VIEWS: Record<ViewKey, ViewInfo> = {
     name: 'Decisions',
     summary: 'The choices behind the design, and the questions and assumptions still to settle.',
   },
-  'data-structures': {
-    name: 'Data Structures',
-    summary: 'Definitions of fields, types and references between them. Not the stored data itself.',
+  schemas: {
+    name: 'Schemas',
+    summary: 'Definitions of fields, types and references for entities, messages and payloads. The shape of data, never the data itself.',
   },
   flows: {
     name: 'Flows',
@@ -67,7 +67,7 @@ export const KIND_LABEL: Record<ElementKind, string> = {
   store: 'Store',
   queue: 'Queue',
   agent: 'Agent',
-  data: 'Data structure',
+  schema: 'Schema',
 };
 
 export const RELATION_VERB: Record<RelationKind, string> = {

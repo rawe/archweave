@@ -14,10 +14,10 @@ function shop(): Store {
         { id: 'checkout', kind: 'component', name: 'Checkout', parentId: 'api', codeRefs: [{ path: 'api/checkout.ts' }] },
         { id: 'pricing', kind: 'module', name: 'Pricing', parentId: 'checkout', codeRefs: [{ path: 'api/pricing.ts' }] },
         { id: 'billing', kind: 'component', name: 'Billing', parentId: 'api', codeRefs: [{ path: 'api/billing.ts' }] },
-        { id: 'order', kind: 'data', name: 'Order', fields: [{ name: 'id', type: 'uuid' }] },
+        { id: 'order', kind: 'schema', name: 'Order', fields: [{ name: 'id', type: 'uuid' }] },
       ],
       relations: [
-        { id: 'web-calls-checkout', from: 'web', to: 'checkout', kind: 'calls', label: 'places order', dataIds: ['order'] },
+        { id: 'web-calls-checkout', from: 'web', to: 'checkout', kind: 'calls', label: 'places order', schemaIds: ['order'] },
         { id: 'checkout-uses-pricing', from: 'checkout', to: 'pricing' },
         { id: 'checkout-calls-billing', from: 'checkout', to: 'billing', kind: 'calls' },
       ],
@@ -136,16 +136,16 @@ describe('Store.apply', () => {
     expect(() => store.apply({ elements: [{ id: 'api', parentId: 'api' }] }, 'human')).toThrowError(/own parent/);
   });
 
-  it('rejects unknown or non-data ids in supplied data ids and field refs', () => {
+  it('rejects unknown or non-schema ids in supplied schema ids and field refs', () => {
     const store = shop();
     const before = store.snapshot();
     let message = '';
     try {
       store.apply(
         {
-          relations: [{ id: 'checkout-calls-billing', dataIds: ['order', 'ordr', 'web'] }],
+          relations: [{ id: 'checkout-calls-billing', schemaIds: ['order', 'ordr', 'web'] }],
           elements: [{ id: 'order', fields: [{ name: 'id', type: 'uuid' }, { name: 'invoice', type: 'Invoice', ref: 'invoice' }] }],
-          flows: [{ id: 'place-order', updateSteps: [{ index: 0, dataIds: ['oder'] }] }],
+          flows: [{ id: 'place-order', updateSteps: [{ index: 0, schemaIds: ['oder'] }] }],
         },
         'agent',
       );
@@ -153,10 +153,10 @@ describe('Store.apply', () => {
       message = (error as Error).message;
     }
     expect(message).toMatch(/Nothing was applied/);
-    expect(message).toMatch(/relation `checkout-calls-billing`: data id `ordr`: no such data structure\. Did you mean `order`\?/);
-    expect(message).toMatch(/data id `web`: it is a app, not a data structure/);
-    expect(message).toMatch(/element `order` field `invoice`: ref `invoice`: no such data structure/);
-    expect(message).toMatch(/flow `place-order` step 1: data id `oder`: no such data structure\. Did you mean `order`\?/);
+    expect(message).toMatch(/relation `checkout-calls-billing`: schema id `ordr`: no such schema\. Did you mean `order`\?/);
+    expect(message).toMatch(/schema id `web`: it is a app, not a schema/);
+    expect(message).toMatch(/element `order` field `invoice`: ref `invoice`: no such schema/);
+    expect(message).toMatch(/flow `place-order` step 1: schema id `oder`: no such schema\. Did you mean `order`\?/);
     expect(store.snapshot()).toEqual(before);
   });
 
@@ -164,40 +164,40 @@ describe('Store.apply', () => {
     const store = shop();
     store.apply(
       {
-        elements: [{ id: 'line', kind: 'data', name: 'Line', fields: [{ name: 'order', ref: 'order' }] }],
-        flows: [{ id: 'place-order', updateSteps: [{ index: 0, dataIds: ['order'] }] }],
+        elements: [{ id: 'line', kind: 'schema', name: 'Line', fields: [{ name: 'order', ref: 'order' }] }],
+        flows: [{ id: 'place-order', updateSteps: [{ index: 0, schemaIds: ['order'] }] }],
       },
       'agent',
     );
     const result = store.apply({ remove: { elements: ['order'] } }, 'agent');
     const { model } = store.snapshot();
-    expect(model.relations.find((r) => r.id === 'web-calls-checkout')!.dataIds).toEqual([]);
-    expect(model.flows[0]!.steps[0]!.dataIds).toEqual([]);
+    expect(model.relations.find((r) => r.id === 'web-calls-checkout')!.schemaIds).toEqual([]);
+    expect(model.flows[0]!.steps[0]!.schemaIds).toEqual([]);
     expect(element(store, 'line')!.fields).toEqual([{ name: 'order', type: '' }]);
     expect(result.updated).toEqual({ elements: ['line'], relations: ['web-calls-checkout'], flows: ['place-order'], diagrams: [], documents: [], decisions: [], requirements: [] });
-    expect(result.warnings.join('\n')).toMatch(/relation `web-calls-checkout`: dropped data id `order`/);
+    expect(result.warnings.join('\n')).toMatch(/relation `web-calls-checkout`: dropped schema id `order`/);
     expect(result.warnings.join('\n')).toMatch(/element `line` field `order`: dropped ref `order`/);
   });
 
-  it('cleans references to an element that stops being a data structure', () => {
+  it('cleans references to an element that stops being a schema', () => {
     const store = shop();
     store.apply(
       {
-        elements: [{ id: 'line', kind: 'data', name: 'Line', fields: [{ name: 'order', ref: 'order' }] }],
-        flows: [{ id: 'place-order', updateSteps: [{ index: 0, dataIds: ['order'] }] }],
+        elements: [{ id: 'line', kind: 'schema', name: 'Line', fields: [{ name: 'order', ref: 'order' }] }],
+        flows: [{ id: 'place-order', updateSteps: [{ index: 0, schemaIds: ['order'] }] }],
       },
       'agent',
     );
     const result = store.apply({ elements: [{ id: 'order', kind: 'component' }] }, 'agent');
     const { model } = store.snapshot();
-    expect(model.relations.find((r) => r.id === 'web-calls-checkout')!.dataIds).toEqual([]);
-    expect(model.flows[0]!.steps[0]!.dataIds).toEqual([]);
+    expect(model.relations.find((r) => r.id === 'web-calls-checkout')!.schemaIds).toEqual([]);
+    expect(model.flows[0]!.steps[0]!.schemaIds).toEqual([]);
     expect(element(store, 'line')!.fields).toEqual([{ name: 'order', type: '' }]);
     expect(result.updated.relations).toEqual(['web-calls-checkout']);
     expect(result.updated.flows).toEqual(['place-order']);
     expect(result.updated.elements.sort()).toEqual(['line', 'order']);
     expect(result.warnings).toHaveLength(3);
-    expect(result.warnings.join('\n')).toMatch(/it is a component, not a data structure/);
+    expect(result.warnings.join('\n')).toMatch(/it is a component, not a schema/);
   });
 
   it('normalizes code ref paths when storing them', () => {
@@ -351,12 +351,12 @@ describe('Store list helpers', () => {
     store.apply({ flows: [{ id: 'place-order', updateSteps: [{ index: 2, label: 'charge card', addCodeRefs: [{ path: 'api/billing.ts', startLine: 3 }, { path: 'api/billing.ts', startLine: 8 }] }] }] }, 'agent');
     store.apply({ flows: [{ id: 'place-order', updateSteps: [{ index: 2, removeCodeRefs: [{ path: 'api/billing.ts', startLine: 3 }] }] }] }, 'agent');
     const step = store.snapshot().model.flows[0]!.steps[2]!;
-    expect(step).toEqual({ from: 'checkout', to: 'billing', label: 'charge card', dataIds: [], codeRefs: [{ path: 'api/billing.ts', startLine: 8 }] });
+    expect(step).toEqual({ from: 'checkout', to: 'billing', label: 'charge card', schemaIds: [], codeRefs: [{ path: 'api/billing.ts', startLine: 8 }] });
   });
 
   it('upserts and removes fields by name', () => {
     const store = shop();
-    store.apply({ elements: [{ id: 'line', kind: 'data', name: 'Line' }] }, 'agent');
+    store.apply({ elements: [{ id: 'line', kind: 'schema', name: 'Line' }] }, 'agent');
     store.apply(
       {
         elements: [
@@ -393,7 +393,7 @@ describe('Store list helpers', () => {
         flows: [
           {
             id: 'place-order',
-            updateSteps: [{ index: 1, label: 'price the cart', dataIds: ['order'] }],
+            updateSteps: [{ index: 1, label: 'price the cart', schemaIds: ['order'] }],
             removeSteps: [2],
             insertSteps: [
               { index: 0, step: { from: 'web', to: 'web', label: 'validate' } },
@@ -404,7 +404,7 @@ describe('Store list helpers', () => {
       },
       'agent',
     );
-    expect(store.snapshot().model.flows[0]!.steps.map((s) => [s.from, s.to, s.label, s.dataIds])).toEqual([
+    expect(store.snapshot().model.flows[0]!.steps.map((s) => [s.from, s.to, s.label, s.schemaIds])).toEqual([
       ['web', 'web', 'validate', []],
       ['web', 'checkout', 'submit cart', []],
       ['checkout', 'pricing', 'price the cart', ['order']],
@@ -462,10 +462,10 @@ describe('Store integrity', () => {
         { id: 'b', kind: 'component', name: 'B', parentId: 'a' },
         { id: 'c', kind: 'component', name: 'C', parentId: 'ghost' },
         { id: 'c', kind: 'component', name: 'C again' },
-        { id: 'd', kind: 'data', name: 'D', fields: [{ name: 'x', ref: 'a' }] },
+        { id: 'd', kind: 'schema', name: 'D', fields: [{ name: 'x', ref: 'a' }] },
       ],
-      relations: [{ id: 'r', from: 'a', to: 'zz', dataIds: ['b'] }],
-      flows: [{ id: 'f', name: 'F', steps: [{ from: 'a', to: 'nobody', label: 'x', dataIds: ['q'] }] }],
+      relations: [{ id: 'r', from: 'a', to: 'zz', schemaIds: ['b'] }],
+      flows: [{ id: 'f', name: 'F', steps: [{ from: 'a', to: 'nobody', label: 'x', schemaIds: ['q'] }] }],
     };
     let message = '';
     try {
@@ -476,11 +476,11 @@ describe('Store integrity', () => {
     expect(message).toMatch(/duplicate element id `c`/);
     expect(message).toMatch(/element `c`: unknown parent `ghost`/);
     expect(message).toMatch(/containment cycle/);
-    expect(message).toMatch(/element `d` field `x`: ref `a` is not a data structure/);
+    expect(message).toMatch(/element `d` field `x`: ref `a` is not a schema/);
     expect(message).toMatch(/relation `r`: unknown element `zz` in `to`/);
-    expect(message).toMatch(/relation `r`: data id `b` is not a data structure/);
+    expect(message).toMatch(/relation `r`: schema id `b` is not a schema/);
     expect(message).toMatch(/flow `f` step 1: unknown element `nobody` in `to`/);
-    expect(message).toMatch(/flow `f` step 1: data id `q` is not a data structure/);
+    expect(message).toMatch(/flow `f` step 1: schema id `q` is not a schema/);
 
     const store = shop();
     const before = store.snapshot();
@@ -488,16 +488,16 @@ describe('Store integrity', () => {
     expect(store.snapshot().model).toBe(before.model);
     expect(store.snapshot().layout).toBe(before.layout);
   });
-  it('validates data ids that step helpers carry through merges of the same step', () => {
+  it('validates schema ids that step helpers carry through merges of the same step', () => {
     const store = shop();
-    const steps = (dataIds: string[]) => [{ from: 'web', to: 'checkout', label: 'submit', dataIds }];
+    const steps = (schemaIds: string[]) => [{ from: 'web', to: 'checkout', label: 'submit', schemaIds }];
     expect(() => store.apply({ flows: [{ id: 'place-order', steps: steps(['missing']), updateSteps: [{ index: 0, label: 'x' }] }] }, 'agent')).toThrow(
-      /flow `place-order` step 1: data id `missing`: no such data structure/,
+      /flow `place-order` step 1: schema id `missing`: no such schema/,
     );
-    expect(() => store.apply({ flows: [{ id: 'place-order', updateSteps: [{ index: 0, dataIds: ['missing'] }, { index: 0, label: 'x' }] }] }, 'agent')).toThrow(
-      /flow `place-order` step 1: data id `missing`: no such data structure/,
+    expect(() => store.apply({ flows: [{ id: 'place-order', updateSteps: [{ index: 0, schemaIds: ['missing'] }, { index: 0, label: 'x' }] }] }, 'agent')).toThrow(
+      /flow `place-order` step 1: schema id `missing`: no such schema/,
     );
-    expect(() => store.apply({ flows: [{ id: 'place-order', insertSteps: [{ index: 0, step: steps(['missing'])[0]! }] }] }, 'agent')).toThrow(/data id `missing`/);
+    expect(() => store.apply({ flows: [{ id: 'place-order', insertSteps: [{ index: 0, step: steps(['missing'])[0]! }] }] }, 'agent')).toThrow(/schema id `missing`/);
     expect(new Store({ model: store.snapshot().model }).snapshot().model).toEqual(store.snapshot().model);
   });
 
@@ -526,7 +526,7 @@ describe('Store journal coalescing', () => {
   function clocked() {
     let t = Date.parse('2026-01-02T03:04:05Z');
     const store = new Store({ now: () => new Date(t) });
-    store.apply({ summary: 'Seed', elements: [{ id: 'order', kind: 'data', name: 'Order' }, { id: 'web', kind: 'app', name: 'Web' }] }, 'agent');
+    store.apply({ summary: 'Seed', elements: [{ id: 'order', kind: 'schema', name: 'Order' }, { id: 'web', kind: 'app', name: 'Web' }] }, 'agent');
     return { store, advance: (ms: number) => (t += ms) };
   }
   const fields = (...names: string[]) => names.map((name) => ({ name, type: 'string' }));

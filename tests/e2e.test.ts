@@ -159,10 +159,10 @@ describe('ArchWeave end to end', () => {
         { id: 'api', kind: 'service', name: 'Order API', summary: 'Takes orders.', codeRefs: [{ path: 'src' }] },
         { id: 'orders', kind: 'component', name: 'Orders', parentId: 'api', codeRefs: [{ path: 'src/orders/service.ts', symbol: 'createOrder', startLine: 1, endLine: 3 }] },
         { id: 'billing', kind: 'component', name: 'Billing', parentId: 'api', codeRefs: [{ path: 'src/billing/charge.ts', symbol: 'charge' }] },
-        { id: 'order', kind: 'data', name: 'Order', parentId: 'orders', fields: [{ name: 'id', type: 'uuid' }] },
+        { id: 'order', kind: 'schema', name: 'Order', parentId: 'orders', fields: [{ name: 'id', type: 'uuid' }] },
       ],
       relations: [
-        { from: 'web', to: 'orders', kind: 'calls', label: 'places order', dataIds: ['order'] },
+        { from: 'web', to: 'orders', kind: 'calls', label: 'places order', schemaIds: ['order'] },
         { from: 'orders', to: 'billing', kind: 'calls', label: 'charges' },
       ],
       flows: [{ name: 'Place order', steps: [{ from: 'web', to: 'orders', label: 'submit' }, { from: 'orders', to: 'billing', label: 'charge' }] }],
@@ -207,12 +207,12 @@ describe('ArchWeave end to end', () => {
       name: 'Orders',
       codeRefs: [{ path: 'src/orders/service.ts', symbol: 'createOrder', startLine: 1, endLine: 3 }],
       parentChain: [{ id: 'api', name: 'Order API', kind: 'service' }],
-      children: [{ id: 'order', kind: 'data', name: 'Order' }],
+      children: [{ id: 'order', kind: 'schema', name: 'Order' }],
       relationsIn: [{ id: 'web-calls-orders', from: { id: 'web', name: 'Web app' }, label: 'places order' }],
       relationsOut: [{ id: 'orders-calls-billing', to: { id: 'billing', name: 'Billing' } }],
       flows: [{ id: 'place-order', steps: [1, 2] }],
     });
-    expect(orders.dataTouched).toEqual([
+    expect(orders.schemas).toEqual([
       { id: 'order', name: 'Order', via: 'carried by web-calls-orders, defines' },
     ]);
     expect(context.selection.relations[0]).toMatchObject({ id: 'orders-calls-billing', fromElement: { name: 'Orders' }, toElement: { name: 'Billing' } });
@@ -248,7 +248,7 @@ describe('ArchWeave end to end', () => {
     const outline = await call('get_model', {});
     expect(outline.elements.map((e: any) => e.id)).toEqual(['web', 'api']);
     expect(outline.elements[1].children.map((e: any) => e.id)).toEqual(['orders', 'billing']);
-    expect(outline.counts).toEqual({ elements: 5, byKind: { app: 1, service: 1, component: 2, data: 1 }, relations: 2, flows: 1, diagrams: 0, documents: 0, decisions: {}, requirements: {} });
+    expect(outline.counts).toEqual({ elements: 5, byKind: { app: 1, service: 1, component: 2, schema: 1 }, relations: 2, flows: 1, diagrams: 0, documents: 0, decisions: {}, requirements: {} });
     expect(outline.relations.map((r: any) => r.id)).toEqual(['web-calls-orders', 'orders-calls-billing']);
     expect((await call('get_model', { depth: 1 })).relations).toEqual([{ from: 'web', to: 'api', count: 1, relationIds: ['web-calls-orders'], kinds: ['calls'] }]);
     const flow = await call('get_element', { id: 'place-order' });

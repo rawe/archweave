@@ -12,12 +12,12 @@ const model = Model.parse({
     { id: 'checkout', kind: 'component', name: 'Checkout', parentId: 'api', summary: 'Turns carts into orders.', codeRefs: [{ path: 'api/checkout.ts', symbol: 'checkout', startLine: 3, endLine: 9 }] },
     { id: 'billing', kind: 'component', name: 'Billing', parentId: 'api', status: 'planned', notes: [{ id: 'note-1', text: 'Use Stripe', author: 'human', createdAt: '2026-01-01T00:00:00Z' }] },
     { id: 'db', kind: 'store', name: 'Orders DB', technology: 'Postgres' },
-    { id: 'order', kind: 'data', name: 'Order', parentId: 'api', format: 'json', fields: [{ name: 'id', type: 'uuid' }, { name: 'items', type: 'OrderItem[]', ref: 'order-item' }], example: '{"id": "1"}' },
-    { id: 'order-item', kind: 'data', name: 'Order item', fields: [{ name: 'sku', type: 'string', optional: true }] },
+    { id: 'order', kind: 'schema', name: 'Order', parentId: 'api', format: 'json', fields: [{ name: 'id', type: 'uuid' }, { name: 'items', type: 'OrderItem[]', ref: 'order-item' }], example: '{"id": "1"}' },
+    { id: 'order-item', kind: 'schema', name: 'Order item', fields: [{ name: 'sku', type: 'string', optional: true }] },
   ],
   relations: [
     { id: 'customer-uses-web', from: 'customer', to: 'web', label: 'browses' },
-    { id: 'web-calls-checkout', from: 'web', to: 'checkout', kind: 'calls', label: 'places order', dataIds: ['order'] },
+    { id: 'web-calls-checkout', from: 'web', to: 'checkout', kind: 'calls', label: 'places order', schemaIds: ['order'] },
     { id: 'checkout-calls-billing', from: 'checkout', to: 'billing', kind: 'calls', label: 'charges', status: 'planned' },
     { id: 'checkout-writes-db', from: 'checkout', to: 'db', kind: 'writes' },
     { id: 'checkout-produces-order', from: 'checkout', to: 'order', kind: 'produces' },
@@ -29,7 +29,7 @@ const model = Model.parse({
       summary: 'A customer buys.',
       steps: [
         { from: 'customer', to: 'web', label: 'checks out' },
-        { from: 'web', to: 'checkout', label: 'POST /orders; retry', dataIds: ['order'] },
+        { from: 'web', to: 'checkout', label: 'POST /orders; retry', schemaIds: ['order'] },
         { from: 'checkout', to: 'db', label: 'insert' },
       ],
     },
@@ -48,7 +48,7 @@ describe('exportModel', () => {
     expect(content).toContain('#### Checkout\n\n`component`\n\nTurns carts into orders.\n\nCode:\n- `api/checkout.ts` · `checkout` · lines 3–9');
     expect(content).toContain('-.->|"charges"|');
     expect(content).toContain('Open notes:\n- Use Stripe _(human)_');
-    expect(content).toContain('## Data Structures');
+    expect(content).toContain('## Schemas');
     expect(content).toContain('d0["Order"]');
     expect(content).toContain('| items | `OrderItem[]` → Order item |  |');
     expect(content).toContain('| sku (optional) | `string` |  |');
@@ -56,7 +56,7 @@ describe('exportModel', () => {
     expect(content).toContain('```json\n{"id": "1"}\n```');
     expect(content).toContain('## Flows\n\n### Place order\n\nA customer buys.\n\n```mermaid\nsequenceDiagram\n  actor p0 as Customer');
     expect(content).toContain('p1->>p2: POST /orders#59; retry [Order]');
-    expect(content).toContain('2. **Web app → Checkout**: POST /orders; retry (data: Order)');
+    expect(content).toContain('2. **Web app → Checkout**: POST /orders; retry (schemas: Order)');
   });
 
   it('limits the document to a scope and views, and can leave out code', () => {
@@ -64,7 +64,7 @@ describe('exportModel', () => {
     expect(content.startsWith('# Order API\n\nPart of Shop.\n\nTakes orders.')).toBe(true);
     expect(content).toContain('### Order API');
     expect(content).not.toContain('### Overview');
-    expect(content).not.toContain('## Data Structures');
+    expect(content).not.toContain('## Schemas');
     expect(content).not.toContain('## Flows');
     expect(content).not.toContain('api/checkout.ts');
   });
@@ -102,11 +102,11 @@ describe('exportModel', () => {
       kind: 'uses',
       label: 'browses',
       description: '',
-      dataIds: [],
+      schemaIds: [],
       status: 'built',
       codeRefs: [],
     });
-    expect(parsed.model.flows[0].steps[0]).toEqual({ from: 'customer', to: 'web', label: 'checks out', dataIds: [], codeRefs: [] });
+    expect(parsed.model.flows[0].steps[0]).toEqual({ from: 'customer', to: 'web', label: 'checks out', schemaIds: [], codeRefs: [] });
     expect(parsed.model.flows.map((f: any) => f.id)).toEqual(['place-order']);
   });
 
@@ -119,7 +119,7 @@ describe('exportModel', () => {
         { id: 'u', kind: 'actor', name: 'User; admin -> root' },
         {
           id: 'cfg',
-          kind: 'data',
+          kind: 'schema',
           name: 'Config {"x"}',
           fields: [
             { name: 'dataType', type: "'string'|'integer'" },
@@ -128,14 +128,14 @@ describe('exportModel', () => {
             { name: 'say "hi"', type: '"quoted"' },
           ],
         },
-        { id: 'item', kind: 'data', name: 'Item <T>' },
+        { id: 'item', kind: 'schema', name: 'Item <T>' },
       ],
       relations: [
         { id: 'a-b', from: 'a', to: 'b', kind: 'writes', label: 'saves "rows" | {batch}; #2' },
         { id: 'u-a', from: 'u', to: 'a', label: 'calls -> "x"' },
         { id: 'cfg-item', from: 'cfg', to: 'item', kind: 'references', label: 'has <many> | "items"' },
       ],
-      flows: [{ id: 'f', name: 'F', steps: [{ from: 'u', to: 'a', label: 'POST "/x"; then #3 <ok> -> {y} %% z', dataIds: ['cfg'] }] }],
+      flows: [{ id: 'f', name: 'F', steps: [{ from: 'u', to: 'a', label: 'POST "/x"; then #3 <ok> -> {y} %% z', schemaIds: ['cfg'] }] }],
     });
     const { content } = exportModel(nasty, {}, { format: 'mermaid' });
     const diagrams = [...content.matchAll(/```mermaid\n([\s\S]*?)\n```/g)].map((m) => m[1]!);

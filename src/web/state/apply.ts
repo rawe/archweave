@@ -210,8 +210,8 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
       if (!next) return doc; // The server rejects the whole edit when a requirement would lose its last target.
       requirements.push(next);
     }
-    // As on the server: references to removed structures are dropped along with them.
-    const keptData = (ids: string[]) => (ids.some((id) => goneElements.has(id)) ? ids.filter((id) => !goneElements.has(id)) : ids);
+    // As on the server: references to removed schemas are dropped along with them.
+    const keptSchemas = (ids: string[]) => (ids.some((id) => goneElements.has(id)) ? ids.filter((id) => !goneElements.has(id)) : ids);
     model = {
       ...model,
       elements: model.elements
@@ -223,12 +223,12 @@ export function applyLocal(doc: Doc, cs: PlainChangeSet, now = Date.now()): Doc 
         ),
       relations: model.relations
         .filter((r) => !goneRelations.has(r.id) && !goneElements.has(r.from) && !goneElements.has(r.to))
-        .map((r) => ({ ...r, dataIds: keptData(r.dataIds) })),
+        .map((r) => ({ ...r, schemaIds: keptSchemas(r.schemaIds) })),
       flows: model.flows
         .filter((f) => !goneFlows.has(f.id))
         .map((f) =>
           goneElements.size
-            ? { ...f, steps: f.steps.filter((s) => !goneElements.has(s.from) && !goneElements.has(s.to)).map((s) => ({ ...s, dataIds: keptData(s.dataIds) })) }
+            ? { ...f, steps: f.steps.filter((s) => !goneElements.has(s.from) && !goneElements.has(s.to)).map((s) => ({ ...s, schemaIds: keptSchemas(s.schemaIds) })) }
             : f,
         ),
       diagrams: remove.diagrams?.length ? model.diagrams.filter((d) => !remove.diagrams!.includes(d.id)) : model.diagrams,

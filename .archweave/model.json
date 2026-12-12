@@ -5,7 +5,7 @@
   "elements": [
     {
       "id": "agent-presence",
-      "kind": "data",
+      "kind": "schema",
       "name": "AgentPresence",
       "summary": "Whether an agent has called MCP recently, and its client name.",
       "parentId": "shared-contract",
@@ -39,7 +39,7 @@
     },
     {
       "id": "api-error",
-      "kind": "data",
+      "kind": "schema",
       "name": "API error",
       "summary": "Error body of REST failures: a readable message and, for invalid change sets, the validation details.",
       "description": "400 for ChangeError/PathError/ExportError/bad requests, 403 from the host guard, 409 for nothing to undo or a change set built from an older revision (`RevisionConflict`), 415 for a non-JSON body. The browser turns `error` into an error toast.",
@@ -105,7 +105,7 @@
     },
     {
       "id": "apply-changes-input",
-      "kind": "data",
+      "kind": "schema",
       "name": "apply_changes input",
       "summary": "A ChangeSet with a required summary and an optional dryRun flag.",
       "description": "Result: ChangeResult (with `dryRun: true` when validating only), plus `humanChangesSinceYouLastLooked` when the human changed the model since the agent last looked. A stale `expectedRevision` is a tool error.",
@@ -197,7 +197,7 @@
       "kind": "module",
       "name": "Change engine",
       "summary": "Applies a change set to a draft copy of the model with upsert semantics, list helpers and referential checks.",
-      "description": "`Draft.run`: meta → removals (cascade to descendants, relations, flow steps, layout) → element/relation/flow upserts → integrity checks → clean-up of data references lost by the change set (with warnings) → the same `integrityProblems` check the store runs on load, so no change set can persist a model that would not load again. Errors are collected and thrown together as one `ChangeError` naming each entry, with did-you-mean suggestions.\n\nWith code access (the server host hands the store `StaleLinks.access`), code ref paths are normalized against the repository (an absolute path inside it becomes repo-relative, one outside is an error) and every ref a change set writes is sealed:\n- same location and digest as the stored ref: kept as is, without reading the file, so resending a list never accepts drift;\n- a digest at a new location: a claim that the code there is the sealed text, verified against the file; the change set is rejected when it is not (this is how repair's moves are checked);\n- no digest: sealed afresh to the current text, which is how a ref re-sent in `addCodeRefs` accepts edited code.\n\nA ref that is stale already when written comes back as a warning.",
+      "description": "`Draft.run`: meta → removals (cascade to descendants, relations, flow steps, layout) → element/relation/flow upserts → integrity checks → clean-up of schema references lost by the change set (with warnings) → the same `integrityProblems` check the store runs on load, so no change set can persist a model that would not load again. Errors are collected and thrown together as one `ChangeError` naming each entry, with did-you-mean suggestions.\n\nWith code access (the server host hands the store `StaleLinks.access`), code ref paths are normalized against the repository (an absolute path inside it becomes repo-relative, one outside is an error) and every ref a change set writes is sealed:\n- same location and digest as the stored ref: kept as is, without reading the file, so resending a list never accepts drift;\n- a digest at a new location: a claim that the code there is the sealed text, verified against the file; the change set is rejected when it is not (this is how repair's moves are checked);\n- no digest: sealed afresh to the current text, which is how a ref re-sent in `addCodeRefs` accepts edited code.\n\nA ref that is stale already when written comes back as a warning.",
       "parentId": "model-store",
       "codeRefs": [
         {
@@ -222,7 +222,7 @@
     },
     {
       "id": "change-result",
-      "kind": "data",
+      "kind": "schema",
       "name": "ChangeResult",
       "summary": "What applying a change set did: new revision, ids created/updated/removed and warnings.",
       "parentId": "shared-contract",
@@ -262,7 +262,7 @@
     },
     {
       "id": "change-set",
-      "kind": "data",
+      "kind": "schema",
       "name": "ChangeSet",
       "summary": "The one mutation shape: the browser posts it over REST, the agent sends it through apply_changes.",
       "description": "Applied atomically by the store: all entries validate or nothing changes. `remove` cascades to descendants, attached relations and flow steps. A change set with only `layout` is not journaled.",
@@ -335,7 +335,7 @@
     },
     {
       "id": "check-code-links-result",
-      "kind": "data",
+      "kind": "schema",
       "name": "check_code_links result",
       "summary": "Stale code refs with their owner's name and built elements without code refs; with `repair: true`, also what was re-anchored.",
       "description": "Actors, externals and systems are exempt from `builtWithoutCode`. With `repair: true`, `stale` lists what still needs attention after the repair.",
@@ -438,7 +438,7 @@
     },
     {
       "id": "code-file",
-      "kind": "data",
+      "kind": "schema",
       "name": "Code file",
       "summary": "GET /api/code/file response: one repository file's content and facts for the code drawer.",
       "parentId": "repo-access",
@@ -556,7 +556,7 @@
     },
     {
       "id": "code-ref",
-      "kind": "data",
+      "kind": "schema",
       "name": "CodeRef",
       "summary": "A link from the model into the repository: path, optional symbol and line range, sealed by the server.",
       "description": "Paths are stored normalized: repo-relative, forward slashes, no `./`; an absolute path inside the repository is made relative, one outside it is rejected. A ref may point at a directory.\n\nA ref with a line range carries a `digest`, the seal of the linked lines, computed by the server whenever the ref is written. It lets the checker tell moved code from edited code. A ref written with a digest claims it is still the same code: kept when unchanged, verified against the file when its location changed, rejected when the text there differs. Clients send a ref without digest to seal it to the current text and never invent one.\n\nLink a large unit by its declaration line (`symbol` + `startLine`, no `endLine`): the one-line seal follows the unit when it moves and survives edits to its body. A range is for a short passage whose exact lines are the point.",
@@ -635,7 +635,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 270,
+          "startLine": 272,
           "digest": "gMwFGMX_fa5O"
         }
       ]
@@ -643,38 +643,38 @@
     {
       "id": "data-perspective",
       "kind": "component",
-      "name": "Data Structures view",
-      "summary": "Catalog of all data structures grouped by owner, and a focus view of one structure with what it references and who uses it.",
+      "name": "Schemas view",
+      "summary": "Catalog of all schemas grouped by owner, and a focus view of one schema with what it references and who uses it.",
       "parentId": "web-ui",
       "technology": "React Flow 12",
       "codeRefs": [
         {
-          "path": "src/web/dataStructures/DataStructuresView.tsx",
-          "symbol": "DataStructuresView",
+          "path": "src/web/schemas/SchemasView.tsx",
+          "symbol": "SchemasView",
           "startLine": 15,
-          "digest": "ZOJaotEb5Isr"
+          "digest": "O3xBcJU11qY0"
         },
         {
-          "path": "src/web/dataStructures/DataStructureCatalog.tsx",
-          "symbol": "DataStructureCatalog",
+          "path": "src/web/schemas/SchemaCatalog.tsx",
+          "symbol": "SchemaCatalog",
           "startLine": 14,
-          "digest": "XPuQm1ogPmLd"
+          "digest": "cWV3En9h69RZ"
         },
         {
-          "path": "src/web/dataStructures/DataStructureFocus.tsx",
-          "symbol": "DataStructureFocus",
+          "path": "src/web/schemas/SchemaFocus.tsx",
+          "symbol": "SchemaFocus",
           "startLine": 22,
-          "digest": "-Cazak8DrpK3"
+          "digest": "5rv3EMBILcI-"
         },
         {
-          "path": "src/web/dataStructures/focusLayout.ts",
+          "path": "src/web/schemas/focusLayout.ts",
           "note": "Deterministic focus layout: referenced right, referencing left, users around"
         }
       ]
     },
     {
       "id": "decision",
-      "kind": "data",
+      "kind": "schema",
       "name": "Decision",
       "summary": "A question that came up and how it was settled, attached to the elements it concerns.",
       "parentId": "shared-contract",
@@ -741,7 +741,7 @@
     },
     {
       "id": "decision-patch",
-      "kind": "data",
+      "kind": "schema",
       "name": "DecisionPatch",
       "summary": "A decision upsert in a change set, with addAbout and removeAbout helpers.",
       "parentId": "shared-contract",
@@ -810,10 +810,10 @@
     },
     {
       "id": "element",
-      "kind": "data",
+      "kind": "schema",
       "name": "Element",
-      "summary": "A node of the architecture graph: system, actor, app, service, component, module, store, queue, agent or data structure.",
-      "description": "Containment is `parentId`. The data-only fields (`format`, `fields`, `example`) are meaningful for kind `data`. Ids are readable slugs, stable across renames.",
+      "summary": "A node of the architecture graph: system, actor, app, service, component, module, store, queue, agent or schema.",
+      "description": "Containment is `parentId`. The schema-only fields (`format`, `fields`, `example`) are meaningful for kind `schema`. Ids are readable slugs, stable across renames.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
@@ -838,7 +838,7 @@
         },
         {
           "name": "kind",
-          "type": "'system' | 'actor' | 'external' | 'app' | 'service' | 'component' | 'module' | 'store' | 'queue' | 'agent' | 'data'"
+          "type": "'system' | 'actor' | 'external' | 'app' | 'service' | 'component' | 'module' | 'store' | 'queue' | 'agent' | 'schema'"
         },
         {
           "name": "name",
@@ -887,25 +887,25 @@
           "name": "format",
           "type": "string",
           "optional": true,
-          "description": "Data only: json, sql, protobuf…"
+          "description": "Schemas only: json, sql, protobuf…"
         },
         {
           "name": "fields",
           "type": "Field[]",
-          "description": "Data only",
+          "description": "Schemas only",
           "ref": "field"
         },
         {
           "name": "example",
           "type": "string",
           "optional": true,
-          "description": "Data only: sample payload"
+          "description": "Schemas only: sample payload"
         }
       ]
     },
     {
       "id": "element-patch",
-      "kind": "data",
+      "kind": "schema",
       "name": "ElementPatch",
       "summary": "An element upsert: every Element field optional, plus additive list helpers.",
       "description": "With an existing id only the given fields change; with a new id (or none) `kind` and `name` are required. Within one patch the full list is applied first, then removals, then additions. Defaults are unwrapped (`patchShape`) so a patch never overwrites unspecified fields with defaults. RelationPatch is the same idea for relations (with `addCodeRefs`/`removeCodeRefs`).",
@@ -986,10 +986,10 @@
     },
     {
       "id": "export-request",
-      "kind": "data",
+      "kind": "schema",
       "name": "Export request",
       "summary": "What to export: format, optional scope, views (by key) and whether to include code refs.",
-      "description": "REST: `GET /api/export?format=markdown|mermaid|json&scope=&perspectives=structure,data,flows&code=true|false` returns a download with a filename. MCP `export` takes only `format` and `scope` and returns the text.",
+      "description": "REST: `GET /api/export?format=markdown|mermaid|json&scope=&views=map,schemas,flows&code=true|false` returns a download with a filename. MCP `export` takes only `format` and `scope` and returns the text.",
       "parentId": "exporter",
       "codeRefs": [
         {
@@ -1012,8 +1012,8 @@
           "optional": true
         },
         {
-          "name": "perspectives",
-          "type": "Perspective[]",
+          "name": "views",
+          "type": "ViewKey[]",
           "optional": true,
           "description": "REST only; default all"
         },
@@ -1030,7 +1030,7 @@
       "kind": "component",
       "name": "Exporter",
       "summary": "Renders the model as a Markdown architecture document, Mermaid diagrams only, or explicit JSON.",
-      "description": "Markdown: overview, one Mermaid flowchart per scope (using the same map projection as the Architecture Map) with element entries, data structures with field tables and an ER-style diagram, flows as sequence diagrams. Can be limited to a scope subtree and to some views, with or without code refs.",
+      "description": "Markdown: overview, one Mermaid flowchart per scope (using the same map projection as the Architecture Map) with element entries, schemas with field tables and an ER-style diagram, flows as sequence diagrams. Can be limited to a scope subtree and to some views, with or without code refs.",
       "parentId": "archweave-server",
       "technology": "Markdown, Mermaid",
       "codeRefs": [
@@ -1050,9 +1050,9 @@
     },
     {
       "id": "field",
-      "kind": "data",
+      "kind": "schema",
       "name": "Field",
-      "summary": "One field of a data structure; may reference another data structure.",
+      "summary": "One field of a schema; may reference another schema.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
@@ -1088,13 +1088,13 @@
           "name": "ref",
           "type": "Id",
           "optional": true,
-          "description": "Must name an element of kind data"
+          "description": "Must name an element of kind schema"
         }
       ]
     },
     {
       "id": "find-by-code-result",
-      "kind": "data",
+      "kind": "schema",
       "name": "find_by_code result",
       "summary": "Elements, relations and flow steps whose code refs touch given paths, with the current check of every ref, and the paths nothing links to.",
       "description": "Every returned ref carries `check` (\"ok\" or a stale reason, including moved and changed) and, when known, `suggestion`. `hint` says what to do next: repair moved refs with `check_code_links`, fix the others with `apply_changes`.",
@@ -1145,7 +1145,7 @@
     },
     {
       "id": "flow",
-      "kind": "data",
+      "kind": "schema",
       "name": "Flow",
       "summary": "A named scenario: an ordered walk through the architecture.",
       "parentId": "shared-contract",
@@ -1180,7 +1180,7 @@
     },
     {
       "id": "flow-patch",
-      "kind": "data",
+      "kind": "schema",
       "name": "FlowPatch",
       "summary": "A flow upsert with index-based step helpers.",
       "description": "Indices are 0-based and refer to the step list before this patch (after `steps`, if sent).",
@@ -1235,9 +1235,9 @@
     },
     {
       "id": "flow-step",
-      "kind": "data",
+      "kind": "schema",
       "name": "FlowStep",
-      "summary": "One ordered step of a flow: who talks to whom, with what data.",
+      "summary": "One ordered step of a flow: who talks to whom, with which schemas.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
@@ -1267,7 +1267,7 @@
           "optional": true
         },
         {
-          "name": "dataIds",
+          "name": "schemaIds",
           "type": "Id[]"
         },
         {
@@ -1300,7 +1300,7 @@
     },
     {
       "id": "focus-request",
-      "kind": "data",
+      "kind": "schema",
       "name": "FocusRequest",
       "summary": "Sent by the agent to steer the human's view to some elements with a message.",
       "parentId": "shared-contract",
@@ -1315,8 +1315,8 @@
       "format": "json",
       "fields": [
         {
-          "name": "perspective",
-          "type": "'structure' | 'data' | 'flows'",
+          "name": "view",
+          "type": "'map' | 'requirements' | 'decisions' | 'schemas' | 'flows' | 'diagrams' | 'docs'",
           "optional": true
         },
         {
@@ -1343,7 +1343,7 @@
     },
     {
       "id": "focus-ui-input",
-      "kind": "data",
+      "kind": "schema",
       "name": "focus_ui input",
       "summary": "Elements to highlight and where to navigate; validated, then published to browsers as a FocusRequest.",
       "parentId": "mcp-endpoint",
@@ -1362,8 +1362,8 @@
           "type": "Id[]"
         },
         {
-          "name": "perspective",
-          "type": "'structure' | 'data' | 'flows'",
+          "name": "view",
+          "type": "'map' | 'requirements' | 'decisions' | 'schemas' | 'flows' | 'diagrams' | 'docs'",
           "optional": true
         },
         {
@@ -1385,7 +1385,7 @@
     },
     {
       "id": "get-context-result",
-      "kind": "data",
+      "kind": "schema",
       "name": "get_context result",
       "summary": "What the human sees and has selected, expanded in full, plus open notes, their recent changes and the stale-link count.",
       "parentId": "mcp-endpoint",
@@ -1414,8 +1414,8 @@
           "type": "boolean"
         },
         {
-          "name": "ui.perspective",
-          "type": "'structure' | 'data' | 'flows'"
+          "name": "ui.view",
+          "type": "'map' | 'requirements' | 'decisions' | 'schemas' | 'flows' | 'diagrams' | 'docs'"
         },
         {
           "name": "ui.reportedAt",
@@ -1480,15 +1480,15 @@
           "name": "ui.dataView",
           "type": "{state: 'catalog', structures, groups: {owner, count}[]} | {state: 'focus', structure, references, referencedBy, users: {verb, elements}[]}",
           "optional": true,
-          "description": "Data perspective: the catalog, or the first selected data structure in focus, as the browser draws it"
+          "description": "Schemas view: the catalog, or the first selected schema in focus, as the browser draws it"
         }
       ]
     },
     {
       "id": "get-model-input",
-      "kind": "data",
+      "kind": "schema",
       "name": "get_model input",
-      "summary": "Which part of the outline to return: scope, depth, kinds and whether to include data structures.",
+      "summary": "Which part of the outline to return: scope, depth, kinds and whether to include schemas.",
       "parentId": "mcp-endpoint",
       "codeRefs": [
         {
@@ -1517,7 +1517,7 @@
           "optional": true
         },
         {
-          "name": "includeData",
+          "name": "includeSchemas",
           "type": "boolean",
           "optional": true
         }
@@ -1580,7 +1580,7 @@
       "id": "inspector",
       "kind": "component",
       "name": "Inspector",
-      "summary": "Side panel to read and edit the selected element, relation thread or flow step: fields, notes, code refs, relations, data.",
+      "summary": "Side panel to read and edit the selected element, relation thread or flow step: fields, notes, code refs, relations, schemas.",
       "parentId": "web-ui",
       "codeRefs": [
         {
@@ -1613,7 +1613,7 @@
       "id": "integrity-check",
       "kind": "module",
       "name": "Integrity check",
-      "summary": "Finds graph problems a schema cannot: duplicate ids, unknown references, non-data data refs, containment cycles.",
+      "summary": "Finds graph problems a schema cannot: duplicate ids, unknown references, schema refs to elements that are not schemas, containment cycles.",
       "description": "Used whenever a model enters from outside the store (startup load, disk reload) and by the change engine after every change set, so no change set can persist a model that would not load. A loaded model with problems is refused: startup exits with the list, a reload is ignored and logged; a change set with problems is a validation error.",
       "parentId": "model-store",
       "codeRefs": [
@@ -1633,7 +1633,7 @@
     },
     {
       "id": "journal-entry",
-      "kind": "data",
+      "kind": "schema",
       "name": "JournalEntry",
       "summary": "One line of the shared activity journal: who changed what, at which revision.",
       "parentId": "shared-contract",
@@ -1680,7 +1680,7 @@
     },
     {
       "id": "journal-jsonl",
-      "kind": "data",
+      "kind": "schema",
       "name": "state/journal.jsonl",
       "summary": "The activity journal, one JournalEntry per line, last 500 kept. Git-ignored.",
       "description": "Read at startup to restore the journal and the revision counter; malformed lines are skipped with a log message.",
@@ -1689,13 +1689,13 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "JournalLine",
-          "startLine": 29,
+          "startLine": 31,
           "digest": "ML7AZiL5vV6A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "readJournal",
-          "startLine": 487,
+          "startLine": 495,
           "digest": "6q8BbmB9NE57"
         }
       ],
@@ -1711,10 +1711,10 @@
     },
     {
       "id": "layout",
-      "kind": "data",
+      "kind": "schema",
       "name": "Layout",
       "summary": "Diagram positions per canvas, kept out of the model.",
-      "description": "Canvas keys are `structure:<scopeId>` (or `structure:root`) and `data`; each maps element id → `{x, y}`. Written by the browser (auto-placement and dragging); agents must not send it.",
+      "description": "Canvas keys are `map:<scopeId>` (or `map:root`); each maps element id → `{x, y}`. Written by the browser (auto-placement and dragging); agents must not send it.",
       "parentId": "shared-contract",
       "codeRefs": [
         {
@@ -1744,7 +1744,7 @@
     },
     {
       "id": "layout-json",
-      "kind": "data",
+      "kind": "schema",
       "name": "layout.json",
       "summary": "Persisted diagram positions, canvases and ids sorted, coordinates rounded. Committed to Git.",
       "parentId": "data-dir",
@@ -1758,7 +1758,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "LAYOUT_FILE",
-          "startLine": 10,
+          "startLine": 11,
           "digest": "yGN7KpQDPrwN"
         }
       ],
@@ -1816,7 +1816,7 @@
     },
     {
       "id": "model",
-      "kind": "data",
+      "kind": "schema",
       "name": "Model",
       "summary": "The whole architecture: one graph of elements and relations plus flows; the views are lenses onto it.",
       "description": "Independent of diagram rendering — positions live in Layout so model diffs stay semantic.",
@@ -1895,7 +1895,7 @@
     },
     {
       "id": "model-json",
-      "kind": "data",
+      "kind": "schema",
       "name": "model.json",
       "summary": "The persisted model in canonical form: sorted by id, defaults omitted. Committed to Git.",
       "description": "Written atomically (temp file + rename) 150 ms after a change. Edits on disk (git checkout/pull, manual) are reloaded; a model with integrity problems is refused.",
@@ -1910,7 +1910,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "MODEL_FILE",
-          "startLine": 9,
+          "startLine": 10,
           "digest": "kVyNFK5duZiP"
         }
       ],
@@ -2007,8 +2007,8 @@
       "id": "model-views",
       "kind": "module",
       "name": "Model views",
-      "summary": "Read-side projections the MCP tools return: outline, expanded element, search, find-by-code and the Data Structures view.",
-      "description": "`ModelView` indexes one model snapshot and builds the agent-facing shapes: compact elements, outlines with lifted relation threads, fully expanded elements/relations, data users and field refs, ranked search results and code-path lookups. `dataCatalog` and `dataFocus` describe the Data Structures view for `get_context` the way the browser draws it.",
+      "summary": "Read-side projections the MCP tools return: outline, expanded element, search, find-by-code and the Schemas view.",
+      "description": "`ModelView` indexes one model snapshot and builds the agent-facing shapes: compact elements, outlines with lifted relation threads, fully expanded elements/relations, schema users and field refs, ranked search results and code-path lookups. `schemaCatalog` and `schemaFocus` describe the Schemas view for `get_context` the way the browser draws it.",
       "parentId": "mcp-endpoint",
       "codeRefs": [
         {
@@ -2060,7 +2060,7 @@
     },
     {
       "id": "note",
-      "kind": "data",
+      "kind": "schema",
       "name": "Note",
       "summary": "A message pinned to an element: human intent for the agent, or an agent's question for the human.",
       "parentId": "shared-contract",
@@ -2125,28 +2125,28 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writePending",
-          "startLine": 359,
+          "startLine": 361,
           "digest": "qaX4URwP2l-A"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "reloadIfChanged",
-          "startLine": 428,
+          "startLine": 430,
           "digest": "bqipVgubQNUy"
         },
         {
           "path": "src/server/persistence.ts",
           "symbol": "Persistence",
-          "startLine": 270,
+          "startLine": 272,
           "digest": "gMwFGMX_fa5O"
         }
       ]
     },
     {
       "id": "relation",
-      "kind": "data",
+      "kind": "schema",
       "name": "Relation",
-      "summary": "A directed edge: `from` acts on `to`, optionally carrying data structures.",
+      "summary": "A directed edge: `from` acts on `to`, optionally carrying schemas.",
       "description": "Generated ids are `<from>-<kind>-<to>` with `-2`, `-3` appended when taken.",
       "parentId": "shared-contract",
       "codeRefs": [
@@ -2200,9 +2200,9 @@
           "description": "Protocol, e.g. HTTPS/JSON"
         },
         {
-          "name": "dataIds",
+          "name": "schemaIds",
           "type": "Id[]",
-          "description": "Data structures carried; must be kind data"
+          "description": "Schemas carried; each must be of kind schema"
         },
         {
           "name": "status",
@@ -2275,7 +2275,7 @@
     },
     {
       "id": "server-config",
-      "kind": "data",
+      "kind": "schema",
       "name": "Server configuration",
       "summary": "Where the repository and data live, the listen address and which extra host names are accepted.",
       "parentId": "server-host",
@@ -2341,7 +2341,7 @@
     },
     {
       "id": "server-event",
-      "kind": "data",
+      "kind": "schema",
       "name": "Server event (SSE)",
       "summary": "An event pushed to every connected browser over GET /api/events: snapshot, agent presence or focus request.",
       "description": "On connect a browser first receives a `snapshot` and an `agent` event. Every store change (apply, undo, disk reload) is broadcast as a `snapshot` with the full snapshot; `entry` is present when the change was journaled (not for reloads or layout-only changes).",
@@ -2486,7 +2486,7 @@
     },
     {
       "id": "session-info",
-      "kind": "data",
+      "kind": "schema",
       "name": "Session info",
       "summary": "GET /api/session response: the last reported UI state, agent presence and repository name.",
       "parentId": "rest-api",
@@ -2538,7 +2538,7 @@
     },
     {
       "id": "snapshot",
-      "kind": "data",
+      "kind": "schema",
       "name": "Snapshot",
       "summary": "The full current state at a revision: model plus layout.",
       "description": "Returned by `GET /api/snapshot` and carried by every SSE `snapshot` event; the browser always renders the latest one plus its pending edits.",
@@ -2572,7 +2572,7 @@
     },
     {
       "id": "stale-link",
-      "kind": "data",
+      "kind": "schema",
       "name": "StaleLink",
       "summary": "A code ref that no longer matches the repository, with its owner, the reason and, for moved or changed code, a suggested new range.",
       "parentId": "shared-contract",
@@ -2671,9 +2671,9 @@
     },
     {
       "id": "ui-state",
-      "kind": "data",
+      "kind": "schema",
       "name": "UiState",
-      "summary": "What the human is looking at right now: the view (`perspective`), scope, flow and selection.",
+      "summary": "What the human is looking at right now: the view (`view`), scope, flow and selection.",
       "description": "Pushed by the browser (`PUT /api/session/ui`, debounced 150 ms), held in memory by the Session and read by the agent through `get_context`.",
       "parentId": "shared-contract",
       "codeRefs": [
@@ -2687,14 +2687,14 @@
       "format": "json",
       "fields": [
         {
-          "name": "perspective",
-          "type": "'structure' | 'data' | 'flows'"
+          "name": "view",
+          "type": "'map' | 'requirements' | 'decisions' | 'schemas' | 'flows' | 'diagrams' | 'docs'"
         },
         {
           "name": "scopeId",
           "type": "Id",
           "optional": true,
-          "description": "Structure perspective: element whose inside is shown"
+          "description": "Architecture Map: the element whose inside is shown"
         },
         {
           "name": "flowId",
@@ -2710,13 +2710,13 @@
           "type": "Id[]"
         }
       ],
-      "example": "{ \"perspective\": \"structure\", \"scopeId\": \"archweave-server\", \"selectedElementIds\": [\"model-store\"], \"selectedRelationIds\": [] }"
+      "example": "{ \"view\": \"structure\", \"scopeId\": \"archweave-server\", \"selectedElementIds\": [\"model-store\"], \"selectedRelationIds\": [] }"
     },
     {
       "id": "web-ui",
       "kind": "app",
       "name": "Web UI",
-      "summary": "Single-page app where the developer views and edits the model in seven views: Architecture Map, Requirements, Decisions, Data Structures, Flows, Diagrams and Documents.",
+      "summary": "Single-page app where the developer views and edits the model in seven views: Architecture Map, Requirements, Decisions, Schemas, Flows, Diagrams and Documents.",
       "description": "Built by Vite into `dist/web` and served by the server. Holds a local copy of the model (server snapshot + optimistic pending changes) in a Zustand store, kept live through the `/api/events` SSE stream. Reports the human's view and selection back to the server so the agent can read it.",
       "technology": "React 19, Zustand 5, React Flow 12, ELK, Vite",
       "codeRefs": [
@@ -2747,7 +2747,7 @@
       "kind": "calls",
       "label": "downloads Markdown, Mermaid or JSON export",
       "technology": "HTTP GET /api/export",
-      "dataIds": [
+      "schemaIds": [
         "export-request"
       ],
       "codeRefs": [
@@ -2826,7 +2826,7 @@
       "to": "server-sync",
       "kind": "calls",
       "label": "sends change sets and undo",
-      "dataIds": [
+      "schemaIds": [
         "change-set",
         "change-result"
       ],
@@ -2852,7 +2852,7 @@
       "to": "server-sync",
       "kind": "calls",
       "label": "loads a linked file",
-      "dataIds": [
+      "schemaIds": [
         "code-file"
       ],
       "codeRefs": [
@@ -2899,7 +2899,7 @@
       "kind": "calls",
       "label": "reads and changes the model",
       "technology": "MCP Streamable HTTP",
-      "dataIds": [
+      "schemaIds": [
         "apply-changes-input",
         "get-context-result",
         "get-model-input",
@@ -2926,7 +2926,7 @@
       "id": "data-perspective-uses-client-state",
       "from": "data-perspective",
       "to": "client-state",
-      "label": "reads data structures, selects focus"
+      "label": "reads schemas, selects focus"
     },
     {
       "id": "decisions-perspective-uses-client-state",
@@ -3074,7 +3074,7 @@
       "to": "code-link-checker",
       "kind": "calls",
       "label": "checks code links",
-      "dataIds": [
+      "schemaIds": [
         "stale-link"
       ]
     },
@@ -3106,7 +3106,7 @@
       "to": "model-store",
       "kind": "calls",
       "label": "applies agent change sets, reads snapshot and journal",
-      "dataIds": [
+      "schemaIds": [
         "change-set",
         "change-result",
         "journal-entry"
@@ -3146,7 +3146,7 @@
       "from": "mcp-endpoint",
       "to": "session",
       "label": "reads the human's view, marks agent present, publishes focus",
-      "dataIds": [
+      "schemaIds": [
         "ui-state",
         "focus-request",
         "agent-presence"
@@ -3206,7 +3206,7 @@
       "to": "change-engine",
       "kind": "calls",
       "label": "applies a change set to a draft",
-      "dataIds": [
+      "schemaIds": [
         "change-set",
         "change-result"
       ]
@@ -3279,7 +3279,7 @@
       "to": "model-store",
       "kind": "calls",
       "label": "hands over edits made on disk",
-      "dataIds": [
+      "schemaIds": [
         "model",
         "layout"
       ],
@@ -3287,7 +3287,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "replace",
-          "startLine": 453,
+          "startLine": 461,
           "digest": "U-3iNvKCYJcK"
         }
       ]
@@ -3299,7 +3299,7 @@
       "kind": "reads",
       "label": "loads at startup, watches and reloads",
       "technology": "fs.watch",
-      "dataIds": [
+      "schemaIds": [
         "model-json",
         "layout-json",
         "journal-jsonl"
@@ -3308,7 +3308,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "load",
-          "startLine": 292,
+          "startLine": 294,
           "digest": "viZDPYbvU-p-"
         }
       ]
@@ -3323,7 +3323,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "attach",
-          "startLine": 308,
+          "startLine": 310,
           "digest": "VIg-U6PILZIv"
         }
       ]
@@ -3341,7 +3341,7 @@
       "kind": "writes",
       "label": "writes model, layout and journal atomically",
       "technology": "fs rename",
-      "dataIds": [
+      "schemaIds": [
         "model-json",
         "layout-json",
         "journal-jsonl"
@@ -3350,7 +3350,7 @@
         {
           "path": "src/server/persistence.ts",
           "symbol": "writeFile",
-          "startLine": 398,
+          "startLine": 400,
           "digest": "o-3dX7h42Am2"
         }
       ]
@@ -3377,7 +3377,7 @@
       "to": "code-link-checker",
       "kind": "calls",
       "label": "lists stale links",
-      "dataIds": [
+      "schemaIds": [
         "stale-link"
       ],
       "codeRefs": [
@@ -3412,7 +3412,7 @@
       "to": "exporter",
       "kind": "calls",
       "label": "renders an export download",
-      "dataIds": [
+      "schemaIds": [
         "export-request"
       ],
       "codeRefs": [
@@ -3431,7 +3431,7 @@
       "to": "model-store",
       "kind": "calls",
       "label": "applies human change sets, undo, snapshot, journal",
-      "dataIds": [
+      "schemaIds": [
         "change-set",
         "change-result",
         "snapshot",
@@ -3452,7 +3452,7 @@
       "to": "repo-access",
       "kind": "calls",
       "label": "reads files, searches file names",
-      "dataIds": [
+      "schemaIds": [
         "code-file"
       ],
       "codeRefs": [
@@ -3471,7 +3471,7 @@
       "to": "model-store",
       "kind": "subscribes",
       "label": "turns every store change into a snapshot event",
-      "dataIds": [
+      "schemaIds": [
         "snapshot",
         "journal-entry"
       ],
@@ -3489,7 +3489,7 @@
       "from": "rest-api",
       "to": "session",
       "label": "stores UI state, streams its events to browsers",
-      "dataIds": [
+      "schemaIds": [
         "ui-state",
         "server-event"
       ],
@@ -3584,7 +3584,7 @@
       "kind": "calls",
       "label": "fetches state, posts changes, reports the view",
       "technology": "HTTP/JSON",
-      "dataIds": [
+      "schemaIds": [
         "snapshot",
         "change-set",
         "change-result",
@@ -3625,7 +3625,7 @@
       "kind": "subscribes",
       "label": "receives live snapshots, presence and focus",
       "technology": "SSE (EventSource)",
-      "dataIds": [
+      "schemaIds": [
         "server-event"
       ],
       "codeRefs": [
@@ -3688,7 +3688,7 @@
           "from": "coding-agent",
           "to": "mcp-endpoint",
           "label": "apply_changes(summary, elements, relations, flows)",
-          "dataIds": [
+          "schemaIds": [
             "apply-changes-input"
           ],
           "codeRefs": [
@@ -3705,7 +3705,7 @@
           "from": "mcp-endpoint",
           "to": "model-store",
           "label": "Store.apply(changes, 'agent')",
-          "dataIds": [
+          "schemaIds": [
             "change-set"
           ],
           "codeRefs": [
@@ -3736,7 +3736,7 @@
           "to": "model-store",
           "label": "new model and ids, or ChangeError",
           "description": "The store bumps the revision, records a journal entry and an undo step, then emits the change synchronously.",
-          "dataIds": [
+          "schemaIds": [
             "change-result"
           ]
         },
@@ -3744,7 +3744,7 @@
           "from": "model-store",
           "to": "rest-api",
           "label": "notify subscriber",
-          "dataIds": [
+          "schemaIds": [
             "snapshot",
             "journal-entry"
           ],
@@ -3761,7 +3761,7 @@
           "from": "rest-api",
           "to": "session",
           "label": "publish snapshot event",
-          "dataIds": [
+          "schemaIds": [
             "server-event"
           ],
           "codeRefs": [
@@ -3777,7 +3777,7 @@
           "from": "session",
           "to": "server-sync",
           "label": "SSE `snapshot` with entry (actor agent)",
-          "dataIds": [
+          "schemaIds": [
             "server-event"
           ],
           "codeRefs": [
@@ -3799,7 +3799,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "attach",
-              "startLine": 308,
+              "startLine": 310,
               "digest": "VIg-U6PILZIv"
             }
           ]
@@ -3808,7 +3808,7 @@
           "from": "mcp-endpoint",
           "to": "coding-agent",
           "label": "ChangeResult (+ human changes since you last looked)",
-          "dataIds": [
+          "schemaIds": [
             "change-result"
           ]
         },
@@ -3850,7 +3850,7 @@
           "from": "persistence",
           "to": "data-dir",
           "label": "write model.json and journal atomically",
-          "dataIds": [
+          "schemaIds": [
             "model-json",
             "journal-jsonl"
           ],
@@ -3858,7 +3858,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "writePending",
-              "startLine": 359,
+              "startLine": 361,
               "digest": "qaX4URwP2l-A"
             }
           ]
@@ -3874,7 +3874,7 @@
           "from": "coding-agent",
           "to": "mcp-endpoint",
           "label": "focus_ui(elementIds, scope, message)",
-          "dataIds": [
+          "schemaIds": [
             "focus-ui-input"
           ],
           "codeRefs": [
@@ -3890,7 +3890,7 @@
           "from": "mcp-endpoint",
           "to": "session",
           "label": "publish focus event",
-          "dataIds": [
+          "schemaIds": [
             "focus-request"
           ]
         },
@@ -3898,7 +3898,7 @@
           "from": "session",
           "to": "server-sync",
           "label": "SSE `focus`",
-          "dataIds": [
+          "schemaIds": [
             "server-event"
           ]
         },
@@ -3937,7 +3937,7 @@
           "to": "mcp-endpoint",
           "label": "find_by_code(touched paths)",
           "description": "Elements, relations and flow steps linked there, each ref with its check.",
-          "dataIds": [
+          "schemaIds": [
             "find-by-code-result"
           ]
         },
@@ -3946,7 +3946,7 @@
           "to": "code-link-checker",
           "label": "inspect refs",
           "description": "Sealed refs are checked by their text: ok, moved (with suggestion) or changed.",
-          "dataIds": [
+          "schemaIds": [
             "stale-link"
           ]
         },
@@ -3987,7 +3987,7 @@
           "from": "mcp-endpoint",
           "to": "coding-agent",
           "label": "repaired, still stale",
-          "dataIds": [
+          "schemaIds": [
             "check-code-links-result"
           ]
         },
@@ -4008,7 +4008,7 @@
           "from": "developer",
           "to": "data-dir",
           "label": "git checkout / pull rewrites model.json",
-          "dataIds": [
+          "schemaIds": [
             "model-json"
           ]
         },
@@ -4020,7 +4020,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "scheduleReload",
-              "startLine": 412,
+              "startLine": 414,
               "digest": "9NY34aNzz4q8"
             }
           ]
@@ -4030,7 +4030,7 @@
           "to": "data-dir",
           "label": "re-read; skip own writes and documents with unsaved edits",
           "description": "Compares the file text with what this process last read or wrote. A pending local edit wins and later overwrites the file.",
-          "dataIds": [
+          "schemaIds": [
             "model-json",
             "layout-json"
           ],
@@ -4038,7 +4038,7 @@
             {
               "path": "src/server/persistence.ts",
               "symbol": "reloadIfChanged",
-              "startLine": 428,
+              "startLine": 430,
               "digest": "bqipVgubQNUy"
             }
           ]
@@ -4047,7 +4047,7 @@
           "from": "persistence",
           "to": "model-store",
           "label": "Store.replace(model, layout)",
-          "dataIds": [
+          "schemaIds": [
             "model",
             "layout"
           ],
@@ -4079,7 +4079,7 @@
           "to": "rest-api",
           "label": "emit cause 'reload': revision bumped, undo cleared, no journal entry",
           "description": "Persistence ignores reload changes, so the file is not written back.",
-          "dataIds": [
+          "schemaIds": [
             "snapshot"
           ]
         },
@@ -4087,7 +4087,7 @@
           "from": "rest-api",
           "to": "session",
           "label": "publish snapshot event",
-          "dataIds": [
+          "schemaIds": [
             "server-event"
           ]
         },
@@ -4095,7 +4095,7 @@
           "from": "session",
           "to": "server-sync",
           "label": "SSE `snapshot` without entry",
-          "dataIds": [
+          "schemaIds": [
             "server-event"
           ]
         },
@@ -4108,7 +4108,7 @@
           "from": "server-sync",
           "to": "rest-api",
           "label": "GET /api/code/stale (links may have changed)",
-          "dataIds": [
+          "schemaIds": [
             "stale-link"
           ],
           "codeRefs": [
@@ -4145,8 +4145,8 @@
         {
           "from": "app-chrome",
           "to": "rest-api",
-          "label": "GET /api/export?format&scope&perspectives&code",
-          "dataIds": [
+          "label": "GET /api/export?format&scope&views&code",
+          "schemaIds": [
             "export-request"
           ],
           "codeRefs": [
@@ -4162,7 +4162,7 @@
           "from": "rest-api",
           "to": "model-store",
           "label": "current snapshot",
-          "dataIds": [
+          "schemaIds": [
             "snapshot"
           ]
         },
@@ -4170,7 +4170,7 @@
           "from": "rest-api",
           "to": "exporter",
           "label": "exportModel(model, layout, options)",
-          "dataIds": [
+          "schemaIds": [
             "export-request"
           ],
           "codeRefs": [
@@ -4225,7 +4225,7 @@
           "from": "inspector",
           "to": "client-state",
           "label": "commit(change set)",
-          "dataIds": [
+          "schemaIds": [
             "change-set"
           ],
           "codeRefs": [
@@ -4267,7 +4267,7 @@
           "from": "server-sync",
           "to": "rest-api",
           "label": "POST /api/changes",
-          "dataIds": [
+          "schemaIds": [
             "change-set"
           ],
           "codeRefs": [
@@ -4290,7 +4290,7 @@
           "to": "server-sync",
           "label": "ChangeResult, or error body",
           "description": "On success the pending entry is marked acknowledged at that revision; on error it is dropped and an error toast shows.",
-          "dataIds": [
+          "schemaIds": [
             "change-result",
             "api-error"
           ]
@@ -4299,7 +4299,7 @@
           "from": "session",
           "to": "server-sync",
           "label": "SSE `snapshot` (actor human)",
-          "dataIds": [
+          "schemaIds": [
             "server-event"
           ]
         },
@@ -4359,7 +4359,7 @@
           "from": "server-sync",
           "to": "rest-api",
           "label": "PUT /api/session/ui (debounced 150 ms)",
-          "dataIds": [
+          "schemaIds": [
             "ui-state"
           ],
           "codeRefs": [
@@ -4375,7 +4375,7 @@
           "from": "rest-api",
           "to": "session",
           "label": "setUi: validate and store with timestamp",
-          "dataIds": [
+          "schemaIds": [
             "ui-state"
           ],
           "codeRefs": [
@@ -4415,7 +4415,7 @@
           "to": "model-store",
           "label": "snapshot and human journal entries since the cursor",
           "description": "The cursor then advances, so each human change is reported once.",
-          "dataIds": [
+          "schemaIds": [
             "journal-entry"
           ]
         },
@@ -4423,7 +4423,7 @@
           "from": "mcp-endpoint",
           "to": "code-link-checker",
           "label": "count stale links",
-          "dataIds": [
+          "schemaIds": [
             "stale-link"
           ]
         },
@@ -4431,7 +4431,7 @@
           "from": "mcp-endpoint",
           "to": "coding-agent",
           "label": "selection in full, scope, visible elements, open notes, human changes",
-          "dataIds": [
+          "schemaIds": [
             "get-context-result"
           ]
         }

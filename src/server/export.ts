@@ -73,7 +73,7 @@ class DocumentWriter {
       for (const text of description) if (text.trim()) this.line(text.trim());
     }
     if (options.views.has('map')) this.architectureMap();
-    if (options.views.has('data-structures')) this.dataStructures();
+    if (options.views.has('schemas')) this.schemas();
     if (options.views.has('flows')) this.flows();
     if (options.views.has('diagrams') && !scope && !options.diagramsOnly) this.diagrams();
     if (options.views.has('requirements') && !options.diagramsOnly) this.requirements();
@@ -104,10 +104,10 @@ class DocumentWriter {
     }
   }
 
-  /** Scopes that get a section: the starting scope, then every element with non-data children, depth first. */
+  /** Scopes that get a section: the starting scope, then every element with children other than schemas, depth first. */
   private mapScopes(): (string | undefined)[] {
     const children = (id: string | undefined) =>
-      this.model.elements.filter((e) => e.kind !== 'data' && (id ? e.parentId === id : !e.parentId || !this.byId.has(e.parentId)));
+      this.model.elements.filter((e) => e.kind !== 'schema' && (id ? e.parentId === id : !e.parentId || !this.byId.has(e.parentId)));
     const out: (string | undefined)[] = [];
     const visit = (id: string | undefined, seen: Set<string>) => {
       const kids = children(id);
@@ -139,27 +139,27 @@ class DocumentWriter {
     this.line(`${label}:\n${refs.map((r) => `- ${formatRef(r)}`).join('\n')}`);
   }
 
-  private dataElements(): Element[] {
-    const data = this.model.elements.filter((e) => e.kind === 'data');
-    if (!this.scope) return data;
+  private schemaElements(): Element[] {
+    const schemas = this.model.elements.filter((e) => e.kind === 'schema');
+    if (!this.scope) return schemas;
     const touched = new Set<string>();
     for (const r of this.model.relations) {
       if (this.inRange.has(r.from) || this.inRange.has(r.to)) {
         touched.add(r.from);
         touched.add(r.to);
-        for (const d of r.dataIds) touched.add(d);
+        for (const d of r.schemaIds) touched.add(d);
       }
     }
-    return data.filter((d) => this.inRange.has(d.id) || touched.has(d.id));
+    return schemas.filter((d) => this.inRange.has(d.id) || touched.has(d.id));
   }
 
-  private dataStructures(): void {
-    const data = this.dataElements();
-    if (!data.length) return;
-    this.line(`## ${VIEWS['data-structures'].name}`);
-    this.line(fence(dataDiagram(data, this.model)));
+  private schemas(): void {
+    const schemas = this.schemaElements();
+    if (!schemas.length) return;
+    this.line(`## ${VIEWS.schemas.name}`);
+    this.line(fence(schemaDiagram(schemas, this.model)));
     if (this.options.diagramsOnly) return;
-    for (const d of data) {
+    for (const d of schemas) {
       this.line(`### ${d.name}`);
       const owner = d.parentId ? this.byId.get(d.parentId) : undefined;
       const facts = [d.format ? `\`${d.format}\`` : undefined, d.status !== 'built' ? d.status : undefined, owner ? `defined in ${owner.name}` : undefined].filter(Boolean);
@@ -174,18 +174,18 @@ class DocumentWriter {
     }
   }
 
-  private usersOf(dataId: string): string[] {
+  private usersOf(schemaId: string): string[] {
     const out: string[] = [];
     for (const r of this.model.relations) {
       const from = this.byId.get(r.from);
       const to = this.byId.get(r.to);
       if (!from || !to) continue;
-      if (r.to === dataId && from.kind !== 'data') out.push(`${from.name} (${r.kind})`);
-      else if (r.from === dataId && to.kind !== 'data') out.push(`${to.name} (${r.kind} by)`);
-      else if (r.dataIds.includes(dataId)) out.push(`${from.name} → ${to.name}${r.label ? ` (${r.label})` : ''}`);
+      if (r.to === schemaId && from.kind !== 'schema') out.push(`${from.name} (${r.kind})`);
+      else if (r.from === schemaId && to.kind !== 'schema') out.push(`${to.name} (${r.kind} by)`);
+      else if (r.schemaIds.includes(schemaId)) out.push(`${from.name} → ${to.name}${r.label ? ` (${r.label})` : ''}`);
     }
     for (const e of this.model.elements) {
-      for (const f of e.fields) if (f.ref === dataId) out.push(`${e.name}.${f.name}`);
+      for (const f of e.fields) if (f.ref === schemaId) out.push(`${e.name}.${f.name}`);
     }
     return [...new Set(out)];
   }
@@ -200,10 +200,10 @@ class DocumentWriter {
       if (flow.steps.length) this.line(fence(sequenceDiagram(flow, this.byId)));
       if (this.options.diagramsOnly) continue;
       const steps = flow.steps.map((s, i) => {
-        const data = s.dataIds.map((d) => this.byId.get(d)?.name ?? d);
+        const schemas = s.schemaIds.map((d) => this.byId.get(d)?.name ?? d);
         const parts = [`${i + 1}. **${this.nameOf(s.from)} → ${this.nameOf(s.to)}**: ${oneLine(s.label)}`];
         if (s.description) parts.push(` — ${oneLine(s.description)}`);
-        if (data.length) parts.push(` (data: ${data.join(', ')})`);
+        if (schemas.length) parts.push(` (schemas: ${schemas.join(', ')})`);
         if (this.options.code && s.codeRefs.length) parts.push(` (code: ${s.codeRefs.map(formatRef).join('; ')})`);
         return parts.join('');
       });
@@ -278,15 +278,15 @@ function shape(element: Element): string {
 }
 
 /**
- * The data structures and how they reference each other. Field types are free text that
- * Mermaid class members cannot hold reliably, so the diagram shows structures and links only;
+ * The schemas and how they reference each other. Field types are free text that
+ * Mermaid class members cannot hold reliably, so the diagram shows schemas and links only;
  * the field tables carry the detail.
  */
-function dataDiagram(data: Element[], model: Model): string {
-  const ids = new Map(data.map((d, i) => [d.id, `d${i}`]));
+function schemaDiagram(schemas: Element[], model: Model): string {
+  const ids = new Map(schemas.map((d, i) => [d.id, `d${i}`]));
   const lines = ['flowchart LR'];
-  for (const d of data) lines.push(`  ${ids.get(d.id)}["${text(d.name)}"]`);
-  for (const d of data) {
+  for (const d of schemas) lines.push(`  ${ids.get(d.id)}["${text(d.name)}"]`);
+  for (const d of schemas) {
     for (const f of d.fields) {
       if (f.ref && ids.has(f.ref)) lines.push(`  ${ids.get(d.id)} -->|"${text(f.name)}"| ${ids.get(f.ref)}`);
     }

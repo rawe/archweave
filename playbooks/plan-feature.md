@@ -10,7 +10,7 @@ The goal is a change the human has seen and agreed to before code is written: th
 
 Read `get_guide` with topic "modeling" first.
 
-If the change adds no element, no relation between components and no field of a shared data structure, it needs no plan: say so, build it, and update the code links (`find_by_code`, `check_code_links` with `repair: true`).
+If the change adds no element, no relation between components and no field of a shared schema, it needs no plan: say so, build it, and update the code links (`find_by_code`, `check_code_links` with `repair: true`).
 
 ## Phase 1: Locate
 
@@ -24,8 +24,8 @@ If the change adds no element, no relation between components and no field of a 
 Write the change into the model so that what exists and what is planned stay distinguishable:
 
 - The feature itself: one decision, `open`, titled as the feature ("Add coupon codes to checkout"), `about` every element it touches, the why and the scope in `context`. It is the anchor everything else hangs on, and it stays as the record of why the system changed.
-- Added: new elements, relations and data structures with status `planned`. Set it on relations yourself; they do not default to it. An external system that exists already is `built`; only its use is new.
-- Changed: do not rewrite a built element to its future state. Add a note to it that says what will change ("Will validate coupon codes before pricing"). For a data structure, the note names the fields to add or change. A relation has no notes: what changes on it goes into the note of the element it starts from.
+- Added: new elements, relations and schemas with status `planned`. Set it on relations yourself; they do not default to it. An external system that exists already is `built`; only its use is new.
+- Changed: do not rewrite a built element to its future state. Add a note to it that says what will change ("Will validate coupon codes before pricing"). For a schema, the note names the fields to add or change. A relation has no notes: what changes on it goes into the note of the element it starts from.
 - Removed: status `deprecated`, with a note.
 - The main scenario of the feature as a flow, named after the feature, with "Planned" at the start of its summary.
 - Link requirements to affected elements and the decisions they motivate. Record unanswered questions as `open`, unconfirmed defaults as `assumed` and settled or delegated choices as `decided`.

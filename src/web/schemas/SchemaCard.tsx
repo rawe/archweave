@@ -9,16 +9,16 @@ import { plural } from '../lib/format.ts';
 import { MORE, type FocusCard, type FocusThread, type UserGroup } from './focusLayout.ts';
 import { VIEWS } from '../../shared/labels.ts';
 
-/** What is under the pointer in the focus view: a side structure, or a row on the center card. */
+/** What is under the pointer in the focus view: a side schema, or a row on the center card. */
 export type FocusHover = { neighbor?: string; centerRow?: number } | null;
 
-export interface DataStructureCardData extends Record<string, unknown> {
+export interface SchemaCardData extends Record<string, unknown> {
   card: FocusCard;
   hover: FocusHover;
   fresh?: number;
   unseen: boolean;
   stale: boolean;
-  /** Names of referenced structures, for the link glyph's tooltip. */
+  /** Names of referenced schemas, for the link glyph's tooltip. */
   refNames: Record<string, string>;
   ownerName?: string;
   onHover: (h: FocusHover) => void;
@@ -29,9 +29,9 @@ export interface DataStructureCardData extends Record<string, unknown> {
   leaving?: boolean;
 }
 
-export type DataStructureCardType = Node<DataStructureCardData, 'card'>;
+export type SchemaCardType = Node<SchemaCardData, 'card'>;
 
-function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
+function SchemaCardImpl({ data }: NodeProps<SchemaCardType>) {
   const { card, hover } = data;
   const el = card.element;
   const center = card.role === 'center';
@@ -41,7 +41,7 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
 
   return (
     <div
-      className={cx('dcard', `is-${card.role}`, `status-${el.status}`, lit && 'is-lit', data.leaving && 'is-leaving')}
+      className={cx('scard', `is-${card.role}`, `status-${el.status}`, lit && 'is-lit', data.leaving && 'is-leaving')}
       style={{ width: card.w, height: card.h }}
       onPointerEnter={() => !center && data.onHover({ neighbor: card.id })}
       onPointerLeave={() => !center && data.onHover(null)}
@@ -57,27 +57,27 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
       }}
     >
       {data.fresh && <span key={data.fresh} className="node-ring" aria-hidden />}
-      <div className="dcard-head" style={{ height: card.head }}>
-        <div className="dcard-title">
+      <div className="scard-head" style={{ height: card.head }}>
+        <div className="scard-title">
           {center && (
             <span className="node-icon">
-              <KindIcon kind="data" size={15} />
+              <KindIcon kind="schema" size={15} />
             </span>
           )}
-          <span className="dcard-name">{el.name}</span>
+          <span className="scard-name">{el.name}</span>
           {openNotes > 0 && (
             <span className="node-mark" title={`${plural(openNotes, 'open note')}`}>
               <MessageSquare size={11} strokeWidth={1.8} aria-hidden />
             </span>
           )}
           {data.stale && <span className="node-stale" title="A code link no longer matches the code" />}
-          {el.format && <span className="dcard-format mono" title={el.format}>{el.format}</span>}
+          {el.format && <span className="scard-format mono" title={el.format}>{el.format}</span>}
           {data.unseen && <span className="node-unseen" title="Changed by the agent" />}
         </div>
         {center && data.ownerName && (
           <button
             type="button"
-            className="dcard-owner nodrag"
+            className="scard-owner nodrag"
             onClick={(e) => {
               e.stopPropagation();
               data.onOwner?.();
@@ -87,13 +87,13 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
           </button>
         )}
       </div>
-      <ul className="dcard-fields">
+      <ul className="scard-fields">
         {card.rows.map(({ field: f, index, stacked }) => {
           const linkable = center && f.ref && f.ref !== el.id && data.refNames[f.ref];
           return (
             <li
               key={`${index}-${f.name}`}
-              className={cx('dcard-field', rowLit(index, f.ref) && 'is-lit', linkable && 'is-linkable', f.ref && 'has-link', stacked && 'is-stacked')}
+              className={cx('scard-field', rowLit(index, f.ref) && 'is-lit', linkable && 'is-linkable', f.ref && 'has-link', stacked && 'is-stacked')}
               style={{ height: rowHeightOf(card, index) }}
               onPointerEnter={center ? () => data.onHover({ centerRow: index, neighbor: f.ref && f.ref !== el.id ? f.ref : undefined }) : undefined}
               onPointerLeave={center ? () => data.onHover(null) : undefined}
@@ -107,15 +107,15 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
               }
               title={f.description || undefined}
             >
-              <span className="dcard-field-name">
+              <span className="scard-field-name">
                 {f.name}
-                {f.optional && <span className="dcard-opt">?</span>}
+                {f.optional && <span className="scard-opt">?</span>}
               </span>
-              <span className="dcard-field-type mono">
+              <span className="scard-field-type mono">
                 {f.type}
               </span>
               {f.ref && (
-                <span className="dcard-link" title={f.ref === el.id ? 'Refers to itself' : `Links to ${data.refNames[f.ref] ?? f.ref}`}>
+                <span className="scard-link" title={f.ref === el.id ? 'Refers to itself' : `Links to ${data.refNames[f.ref] ?? f.ref}`}>
                   <Link2 size={12} strokeWidth={1.9} aria-hidden />
                 </span>
               )}
@@ -123,7 +123,7 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
           );
         })}
         {center && !card.rows.length && (
-          <li className="dcard-field is-empty" style={{ height: 28 }}>
+          <li className="scard-field is-empty" style={{ height: 28 }}>
             No fields yet
           </li>
         )}
@@ -131,7 +131,7 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
       {(card.more > 0 || card.canCollapse) && (
         <button
           type="button"
-          className="dcard-more nodrag"
+          className="scard-more nodrag"
           style={{ height: MORE }}
           onClick={(e) => {
             e.stopPropagation();
@@ -145,7 +145,7 @@ function DataStructureCardImpl({ data }: NodeProps<DataStructureCardType>) {
   );
 }
 
-export const DataStructureCard = memo(DataStructureCardImpl);
+export const SchemaCard = memo(SchemaCardImpl);
 
 function rowHeightOf(card: FocusCard, index: number): number {
   return card.rows.find((r) => r.index === index)?.h ?? 28;
@@ -170,7 +170,7 @@ function ThreadsNodeImpl({ data }: NodeProps<ThreadsNodeType>) {
     !!hover && ((hover.neighbor !== undefined && hover.neighbor === t.neighbor) || (hover.centerRow !== undefined && hover.centerRow === t.centerRow));
   const anyLit = data.threads.some(isLit);
   return (
-    <svg className={cx('dthreads', anyLit && 'has-lit')} width={data.width} height={data.height} aria-hidden>
+    <svg className={cx('sthreads', anyLit && 'has-lit')} width={data.width} height={data.height} aria-hidden>
       {[...data.threads].sort((p, q) => Number(isLit(p)) - Number(isLit(q))).map((t) => {
         const fromSide = t.toward === 'right' ? Position.Right : Position.Left;
         const toSide = t.toward === 'right' ? Position.Left : Position.Right;
@@ -220,24 +220,24 @@ export interface UsersData extends Record<string, unknown> {
 
 export type UsersNodeType = Node<UsersData, 'users'>;
 
-/** The elements that touch the focused structure, grouped by verb. Each one jumps to the Architecture Map. */
+/** The elements that touch the focused schema, grouped by verb. Each one jumps to the Architecture Map. */
 function UsersNodeImpl({ data }: NodeProps<UsersNodeType>) {
   return (
-    <div className="dusers" style={{ width: data.width }}>
-      <span className="dusers-stem" aria-hidden />
+    <div className="susers" style={{ width: data.width }}>
+      <span className="susers-stem" aria-hidden />
       {data.groups.map((g) => (
-        <section key={g.label} className="dusers-group">
-          <h4 className="dusers-label">{g.label}</h4>
-          <ul className="dusers-list">
+        <section key={g.label} className="susers-group">
+          <h4 className="susers-label">{g.label}</h4>
+          <ul className="susers-list">
             {g.items.map((u) => (
               <li key={u.key}>
-                <button type="button" className="duser nodrag" onClick={() => data.onOpen(u.element.id)} title={`Show ${u.element.name} in ${VIEWS.map.name}`}>
+                <button type="button" className="suser nodrag" onClick={() => data.onOpen(u.element.id)} title={`Show ${u.element.name} in ${VIEWS.map.name}`}>
                   <KindIcon kind={u.element.kind} size={12} />
-                  <span className="duser-name">{u.element.name}</span>
+                  <span className="suser-name">{u.element.name}</span>
                   {u.peer && (
                     <>
-                      <ArrowRight size={11} strokeWidth={1.8} aria-hidden className="duser-arrow" />
-                      <span className="duser-name">{u.peer.name}</span>
+                      <ArrowRight size={11} strokeWidth={1.8} aria-hidden className="suser-arrow" />
+                      <span className="suser-name">{u.peer.name}</span>
                     </>
                   )}
                 </button>

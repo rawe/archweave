@@ -6,7 +6,7 @@ description: The human wants an existing repository analyzed, documented or mode
 ---
 # Playbook: document an existing codebase
 
-The goal is a model a new developer reads in ten minutes and can trust: the parts of the system, how they talk to each other, the data that crosses boundaries and a few end-to-end flows, each linked to the code that proves it. It is not an inventory. What the code already says well (every class, every helper) stays in the code; the model holds what is hard to see there: boundaries, responsibilities, connections.
+The goal is a model a new developer reads in ten minutes and can trust: the parts of the system, how they talk to each other, the schemas of the data that crosses boundaries and a few end-to-end flows, each linked to the code that proves it. It is not an inventory. What the code already says well (every class, every helper) stays in the code; the model holds what is hard to see there: boundaries, responsibilities, connections.
 
 Read `get_guide` with topic "modeling" before the first change; it is the reference for everything you write. Then call `get_model`. If the model already has elements, go to "When a model already exists" at the end.
 
@@ -14,7 +14,7 @@ Read `get_guide` with topic "modeling" before the first change; it is the refere
 
 Decide this before reading code in depth, and say it to the human. It is the budget for the first pass; they can ask for more afterwards.
 
-| Repository | Top level | Inside | Flows | Data structures | Workers |
+| Repository | Top level | Inside | Flows | Schemas | Workers |
 | --- | --- | --- | --- | --- | --- |
 | Small: up to about 50 source files | 3 to 7 | components only | 2 or 3 | up to 8 | none |
 | Medium: up to about 500 source files | 5 to 12 | components, modules where they help | 3 to 5 | up to 15 | 3 to 5 |
@@ -45,7 +45,7 @@ Wait for the answer when the human is there; the skeleton decides what gets atte
 
 ## Phase 3: Go inside, area by area
 
-For every top-level element with real code behind it, model its inside: one component per distinct responsibility, the relations between them and to the other areas, and the data structures the area owns that others see. Most areas have 5 to 9 components; a small one has two or three, and a store or a thin worker may need none. Never invent parts to reach a number. Go one level deeper (modules) only where a component is large and a reader would get lost without it.
+For every top-level element with real code behind it, model its inside: one component per distinct responsibility, the relations between them and to the other areas, and the schemas the area owns that others see. Most areas have 5 to 9 components; a small one has two or three, and a store or a thin worker may need none. Never invent parts to reach a number. Go one level deeper (modules) only where a component is large and a reader would get lost without it.
 
 Code that several areas share (a library, a common package) is modeled once: inside the area that owns it, or as a top-level element of its own (kind module) when nobody does.
 
@@ -53,7 +53,7 @@ Evidence rule for this whole phase: model only what you have opened and seen. Ev
 
 A relation says that one part acts on another: it calls it, reads or writes it, sends it a message. Model those. A plain import of shared types or helpers is not worth a relation; when everything uses something, say so in its summary instead of drawing twenty lines to it.
 
-Spend the data budget first on what crosses a process boundary (wire payloads, stored records, events), then on in-process types that several areas share.
+Spend the schema budget first on what crosses a process boundary (wire payloads, stored records, events), then on in-process types that several areas share.
 
 ### With subagents
 
@@ -67,15 +67,15 @@ You are mapping one area of a codebase into ArchWeave, an architecture model you
 Area: <name> (element id `<id>`). Its code: <paths>, about <n> files.
 The top level so far: <id, name and one line for each top-level element>.
 
-Task: read this area's code and model its inside under `<id>`: one component per distinct responsibility, usually 5 to 9 (kind component), and the relations between them. <Depth: components only | modules below a component with more than about 15 files.> Add up to <n> data structures this area owns and others see (wire payloads, stored records, events). Summaries are one sentence about responsibility. Every source directory of the area ends up inside some component, or in your report as left out, with the reason.
+Task: read this area's code and model its inside under `<id>`: one component per distinct responsibility, usually 5 to 9 (kind component), and the relations between them. <Depth: components only | modules below a component with more than about 15 files.> Add up to <n> schemas this area owns and others see (wire payloads, stored records, events). Summaries are one sentence about responsibility. Every source directory of the area ends up inside some component, or in your report as left out, with the reason.
 
-Boundaries: create elements and relations only inside `<id>`, with ids that start with `<id>-`. Do not change, rename or remove anything else. Do not write relations to other areas: report them, and I add each one once. Data that belongs to another area or to a store: report it, do not create it.
+Boundaries: create elements and relations only inside `<id>`, with ids that start with `<id>-`. Do not change, rename or remove anything else. Do not write relations to other areas: report them, and I add each one once. Schemas that belong to another area or to a store: report them, do not create them.
 
 Relations: only where one part acts on another (calls, reads, writes, publishes). No relation for a plain import of shared types or helpers.
 
 Evidence: model only what you opened. One to three code refs per element (symbol plus the declaration line), not a whole folder when a file shows it. Fix the warnings apply_changes returns. Unsure means leave it out and report it.
 
-Report in under 300 words: ids you created; connections to other areas (from which of your components, to what, file and line); data that crosses the area's boundary; scenarios that pass through (where they start, where they go); directories you left out; what you were unsure about; questions for the human.
+Report in under 300 words: ids you created; connections to other areas (from which of your components, to what, file and line); schemas that cross the area's boundary; scenarios that pass through (where they start, where they go); directories you left out; what you were unsure about; questions for the human.
 ```
 
 If the workers cannot reach the ArchWeave tools, give the same brief but ask for the elements and relations as an `apply_changes` body in a file, and apply it yourself.
@@ -86,7 +86,7 @@ Do the same areas one after the other, the most important first, one `apply_chan
 
 ## Phase 4: Connect and explain (you alone)
 
-1. Go through the reports. Write each reported connection between areas once, from component to component, and remove the top-level relation it replaces (the top level still shows it, lifted). Create the data structures the workers reported for other areas, merge the ones two areas both described, and settle names and depth that differ between areas.
+1. Go through the reports. Write each reported connection between areas once, from component to component, and remove the top-level relation it replaces (the top level still shows it, lifted). Create the schemas the workers reported for other areas, merge the ones two areas both described, and settle names and depth that differ between areas.
 2. Add the flows from your budget: the main request end to end, then a background job, an agent loop or whatever else explains this system. Four to ten steps each. A step is one hand-over between two elements, not a function call. Open the code of every hop before you write it: flows are where a plausible guess slips in most easily.
 3. Record what you assumed as `assumed` and what the human must answer as `open`. A choice the repository itself documents (an ADR, a design note) may be recorded as `decided` with the source in `context`; keep to the handful that explain the structure.
 4. Draw one overview diagram seeded from the top level (`get_guide` topic "diagrams").

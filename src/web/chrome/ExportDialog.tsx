@@ -21,7 +21,7 @@ const FORMATS: { id: Format; label: string; detail: string }[] = [
 ];
 
 /** The views the document export can hold, in tab order. */
-const EXPORT_VIEWS: ViewKey[] = ['map', 'requirements', 'decisions', 'data-structures', 'flows'];
+const EXPORT_VIEWS: ViewKey[] = ['map', 'requirements', 'decisions', 'schemas', 'flows'];
 
 export function ExportDialog() {
   const scopeId = useStore((s) => s.scopeId);

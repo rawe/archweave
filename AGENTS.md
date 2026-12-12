@@ -7,7 +7,7 @@ It runs alongside an existing codebase via Docker Compose, with persistent data 
 ## Core Concepts
 
 - **Human-Agent Collaboration:** Developers and coding agents work together on the same architecture.
-- **Visual Modeling:** Interactive, editable diagrams for infrastructure, software components, services, APIs, data flows, AI agents, and data structures (JSON/XML).
+- **Visual Modeling:** Interactive, editable diagrams for infrastructure, software components, services, APIs, data flows, AI agents, and schemas (JSON/XML).
 - **Bidirectional MCP Integration:** Coding agents can read and modify architecture models. The MCP server also exposes the user's current UI selection and context.
 - **Codebase Awareness:** Coding agents analyze repository code and reflect its architecture in ArchWeave. Architecture models can also provide context back to agents.
 - **Native Data Model:** Architecture is persisted in ArchWeave's own structured format, independent of diagram rendering.
@@ -22,7 +22,7 @@ It runs alongside an existing codebase via Docker Compose, with persistent data 
 
 ## Vocabulary
 
-Every visible name is written once, in `src/shared/labels.ts` (`TERMS` and `VIEWS`: name and one-sentence summary per view). Tabs, view headings, the help sheet, exports, tool descriptions and guides read it from there. The interface is English only; the German terms are for conversations and specifications, not a localization.
+Every visible name is written once, in `src/shared/labels.ts` (`TERMS` and `VIEWS`: name and one-sentence summary per view). Tabs, view headings, the help sheet, exports, tool descriptions and guides read it from there. The interface is English only; the German terms are for conversations and specifications, not a localization. This table is the only place German terms are written: code, comments, documentation, guides and playbooks stay English.
 
 | English | Deutsch | Meaning | Stable key |
 |---|---|---|---|
@@ -32,20 +32,21 @@ Every visible name is written once, in `src/shared/labels.ts` (`TERMS` and `VIEW
 | Architecture Map | Architekturkarte | Zoomable view of the components and their relations. | `map` |
 | Requirements | Anforderungen | What must hold, project-wide or for specific elements. | `requirements` |
 | Decisions | Entscheidungen | Choices behind the design, open questions, assumptions. | `decisions` |
-| Data Structures | Datenstrukturen | Definitions of fields, types and references. Never stored payload data. | `data-structures` |
+| Schemas (one: Schema) | Schemata (eins: Schema) | Definitions of fields, types and references for entities, messages and payloads: the shape of data, never the data itself. Each one is an element of kind `schema`. | `schemas` |
 | Flows | Abläufe | How elements work together, step by step. | `flows` |
 | Diagrams | Diagramme | Drawings made separately. A diagram is never the Architecture Map. | `diagrams` |
 | Documents | Dokumente | Pages about the architecture with live embeds. | `docs` |
 
-Retired words: "Structure" and "Data" as view names, and "perspective" for a view. Do not bring them back in text, names or comments. "Doc" and "docs" are the accepted short form of document and documents, in text and in code; the tab and heading still read "Documents".
+Retired words: "Structure" as a view name, "Data", "Data Structures" and "data structure" for schemas, and "perspective" for a view. Do not bring them back in text, names or comments. "Doc" and "docs" are the accepted short form of document and documents, in text and in code; the tab and heading still read "Documents".
 
 ### Internal names and stable keys
 
-- A view key (`VIEW_KEYS` in `src/shared/model.ts`) is the current term in kebab case; Documents is `docs`, since doc is the accepted short form of document. It appears in the browser address (`#/map/<scope>`, `#/data-structures/<id>`, `#/docs/<id>`), in `view` of the UI state, of `get_context` and of `focus_ui`, and in the export's `views` parameter. Layout canvases of the Architecture Map are `map:<scope>` (`mapCanvasKey`), and documents live in `docs/` in the data directory.
+- A view key (`VIEW_KEYS` in `src/shared/model.ts`) is the current term in kebab case; Documents is `docs`, since doc is the accepted short form of document. It appears in the browser address (`#/map/<scope>`, `#/schemas/<id>`, `#/docs/<id>`), in `view` of the UI state, of `get_context` and of `focus_ui`, and in the export's `views` parameter. Layout canvases of the Architecture Map are `map:<scope>` (`mapCanvasKey`), and documents live in `docs/` in the data directory.
 - Keys are contracts: renaming one breaks links, stored layouts and agents. Do it only together with the term, and keep the old key readable: `LEGACY_VIEW_KEYS` and `viewKeyOf` map old view keys in addresses and in the export's old `perspectives` parameter, and `src/server/migrate.ts` rewrites old data directories at startup (`npm run migrate -- <dir> --dry-run` shows what it would change). New code reads and writes only the current keys.
-- Not view keys and unchanged: the element kind `data`, every stored id, the model collection `documents`, the item type `doc` in `archweave:doc/<id>` links, and the fields `docId`, `docSelection` and `dataView`.
+- Schemas carry the term in every contract: the element kind `schema`, `schemaIds` on relations and flow steps, and over MCP `includeSchemas` and `schemaCount` in `get_model`, `schemaView` in `get_context`, and `schemas` wherever ids are resolved to names (`get_element` of an element, a relation or a flow step). The old kind `data` and `dataIds` are only read by `src/server/migrate.ts`.
+- Not view keys and unchanged: every stored id (also of schemas, so `archweave:element/<id>` links stay), the model collection `documents`, the item type `doc` in `archweave:doc/<id>` links, and the fields `docId` and `docSelection`.
 - Code uses a key only to identify a view (`view === 'map'`) and never shows it. Visible text comes from `VIEWS` and `TERMS`.
-- Everything else is named after the current term: types, components, functions, files, folders and CSS classes, for example `ViewKey`, `ArchitectureMap`, `projectMap`, `DataStructuresView` in `src/web/dataStructures/`, `DocsView` in `src/web/docs/`, `src/shared/docs/`, `.view-map`. The store calls the open view `view`.
+- Everything else is named after the current term: types, components, functions, files, folders and CSS classes, for example `ViewKey`, `ArchitectureMap`, `projectMap`, `SchemasView` in `src/web/schemas/`, `DocsView` in `src/web/docs/`, `src/shared/docs/`, `.view-map`. The store calls the open view `view`.
 - Everything about documents uses the short form: the key `docs`, `src/web/docs/`, `src/shared/docs/`, `DocsView`, `docs.css`, `docId`, `openDoc`, `DocBlock`.
 - Adding or renaming a view: change `VIEWS` and `VIEW_KEYS`, map a renamed key in `LEGACY_VIEW_KEYS` (and in `migrate.ts` if it is stored), and update this glossary, the guides and `docs/DESIGN.md` in the same change.
 

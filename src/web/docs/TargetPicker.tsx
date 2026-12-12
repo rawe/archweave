@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode, type RefObject } from 'react';
 import { FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
 import { describeRef, formatRef, type ItemRef, type RefType } from '../../shared/docs/refs.ts';
+import { VIEWS } from '../../shared/labels.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
 import { REQUIREMENT_STATUS_LABEL } from '../../shared/requirements.ts';
@@ -23,7 +24,7 @@ const NO_EXTRA: TargetEntry[] = [];
 const ICON = { size: 13, strokeWidth: 1.6, 'aria-hidden': true } as const;
 
 /**
- * A keyboard-driven popover for choosing what a document embeds or links to: elements, data structures, flows,
+ * A keyboard-driven popover for choosing what a document embeds or links to: elements, schemas, flows,
  * diagrams, requirements, decisions and relations, plus the caller's `extra` entries, fuzzy filtered and grouped by type.
  * `types` narrows the choice (an embed cannot show a document, for instance).
  */
@@ -41,8 +42,8 @@ export function TargetPicker({
   onClose: () => void;
   extra?: TargetEntry[];
   types?: RefType[];
-  /** Only data structures, or only other elements. */
-  elements?: 'data' | 'other';
+  /** Only schemas, or only other elements. */
+  elements?: 'schema' | 'other';
   placeholder?: string;
 }) {
   const model = useStore((s) => s.model);
@@ -50,10 +51,10 @@ export function TargetPicker({
   const entries = useMemo(() => {
     const out: (PickItem & { ref: ItemRef })[] = [];
     const add = (ref: ItemRef, item: Omit<PickItem, 'id'>) => (!types || types.includes(ref.type)) && out.push({ ...item, id: formatRef(ref), ref });
-    for (const data of [false, true])
+    for (const schema of [false, true])
       for (const el of model.elements)
-        if ((el.kind === 'data') === data && elements !== (data ? 'other' : 'data'))
-          add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, group: data ? 'Data Structures' : 'Elements' });
+        if ((el.kind === 'schema') === schema && elements !== (schema ? 'other' : 'schema'))
+          add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, group: schema ? VIEWS.schemas.name : 'Elements' });
     for (const f of model.flows) add({ type: 'flow', id: f.id }, { label: f.name, detail: f.summary || undefined, icon: <Workflow {...ICON} />, group: 'Flows' });
     for (const d of model.diagrams) add({ type: 'diagram', id: d.id }, { label: d.name, detail: d.summary || undefined, icon: <Shapes {...ICON} />, group: 'Diagrams' });
     for (const r of model.requirements) {

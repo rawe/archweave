@@ -27,7 +27,7 @@ export const KIND_ICON: Record<ElementKind, LucideIcon> = {
   store: Database,
   queue: Inbox,
   agent: Bot,
-  data: Braces,
+  schema: Braces,
 };
 
 /** Kinds offered when creating on the Architecture Map, in Tab order. */

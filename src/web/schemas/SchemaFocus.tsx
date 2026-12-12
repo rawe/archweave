@@ -5,26 +5,26 @@ import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { onCanvasCommand } from '../lib/commands.ts';
 import { cx, prefersReducedMotion } from '../lib/dom.ts';
 import { markSeen, navigateToElement, select, useStore } from '../state/store.ts';
-import { DataStructureCard, ThreadsNode, UsersNode, type DataStructureCardType, type FocusHover, type ThreadsNodeType, type UsersNodeType } from './DataStructureCard.tsx';
+import { SchemaCard, ThreadsNode, UsersNode, type SchemaCardType, type FocusHover, type ThreadsNodeType, type UsersNodeType } from './SchemaCard.tsx';
 import { layoutFocus } from './focusLayout.ts';
 import { useFontsReady } from '../lib/text.ts';
 
-const nodeTypes = { card: DataStructureCard, threads: ThreadsNode, users: UsersNode };
-type AnyNode = DataStructureCardType | ThreadsNodeType | UsersNodeType;
+const nodeTypes = { card: SchemaCard, threads: ThreadsNode, users: UsersNode };
+type AnyNode = SchemaCardType | ThreadsNodeType | UsersNodeType;
 
 const MOVE_MS = 300;
 
 /**
- * One structure in the middle with every field, what it references on the
+ * One schema in the middle with every field, what it references on the
  * right, what references it on the left and who touches it below. Laid out
  * from the model each time; clicking a neighbor moves the focus to it.
  */
-export function DataStructureFocus({ focusId }: { focusId: string }) {
+export function SchemaFocus({ focusId }: { focusId: string }) {
   const model = useStore((s) => s.model);
   const fresh = useStore((s) => s.fresh);
   const unseen = useStore((s) => s.unseen);
   const stale = useStore((s) => s.stale);
-  const railOpen = useStore((s) => s.dataRailOpen);
+  const railOpen = useStore((s) => s.schemaRailOpen);
   const rf = useReactFlow<AnyNode>();
   const wrapper = useRef<HTMLDivElement>(null);
   const zoomClass = useZoomClass(wrapper);
@@ -43,7 +43,7 @@ export function DataStructureFocus({ focusId }: { focusId: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const layout = useMemo(() => layoutFocus(model, focusId, { expanded }), [model, focusId, expanded, fonts]);
   const staleOwners = useMemo(() => new Set(stale.filter((s) => s.ownerType === 'element').map((s) => s.ownerId)), [stale]);
-  const refNames = useMemo(() => Object.fromEntries(model.elements.filter((e) => e.kind === 'data').map((e) => [e.id, e.name])), [model.elements]);
+  const refNames = useMemo(() => Object.fromEntries(model.elements.filter((e) => e.kind === 'schema').map((e) => [e.id, e.name])), [model.elements]);
   const owner = useMemo(() => {
     const parentId = layout?.center.element.parentId;
     return parentId ? model.elements.find((e) => e.id === parentId) : undefined;
@@ -111,7 +111,7 @@ export function DataStructureFocus({ focusId }: { focusId: string }) {
         // Not selectable or draggable, so React Flow would switch pointer events off; cards are interactive.
         style: { pointerEvents: 'all' },
         zIndex: 1,
-        className: `rf-dcard is-${card.role}`,
+        className: `rf-scard is-${card.role}`,
       });
     }
     if (layout.users)
@@ -175,7 +175,7 @@ export function DataStructureFocus({ focusId }: { focusId: string }) {
 
   if (!layout) return null;
   return (
-    <div ref={wrapper} className={cx('canvas', 'canvas-data', zoomClass, moving && 'is-moving', hover && 'has-hover')}>
+    <div ref={wrapper} className={cx('canvas', 'canvas-schemas', zoomClass, moving && 'is-moving', hover && 'has-hover')}>
       <ReactFlow<AnyNode>
         nodes={nodes}
         edges={[]}

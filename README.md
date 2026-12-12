@@ -1,8 +1,8 @@
 # ArchWeave
 
-A shared architecture workspace for a developer and a coding agent. The developer works in the browser, the agent works through MCP, and both edit the same architecture model of the repository they are in: elements, relations, data structures and flows, each linked to the code that implements it.
+A shared architecture workspace for a developer and a coding agent. The developer works in the browser, the agent works through MCP, and both edit the same architecture model of the repository they are in: elements, relations, schemas and flows, each linked to the code that implements it.
 
-The browser shows this architecture content in seven views: the **Architecture Map** (a zoomable map of the components and their relations), **Requirements**, **Decisions**, **Data Structures** (definitions of fields, types and references, not stored data), **Flows**, **Diagrams** and **Documents**.
+The browser shows this architecture content in seven views: the **Architecture Map** (a zoomable map of the components and their relations), **Requirements**, **Decisions**, **Schemas** (definitions of fields, types and references: the shape of data, never the data itself), **Flows**, **Diagrams** and **Documents**.
 
 Beside the model there are diagrams: freeform drawings of boxes, groups, notes and arrows that you or the agent draw to explain one idea. A shape can link to a model element and then shows its live name; the drawing itself never changes the model. Diagrams export as SVG and PNG.
 

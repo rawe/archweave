@@ -5,25 +5,25 @@ import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
 import { navigateToElement, select, setState, useStore } from '../state/store.ts';
 import { useIndex } from '../state/selectors.ts';
-import { groupDataStructures } from './groups.ts';
+import { groupSchemas } from './groups.ts';
 import { VIEWS } from '../../shared/labels.ts';
 
 /**
- * Every structure as a compact card, grouped by owner, in as many columns as fit.
+ * Every schema as a compact card, grouped by owner, in as many columns as fit.
  */
-export function DataStructureCatalog() {
+export function SchemaCatalog() {
   const index = useIndex();
-  const filter = useStore((s) => s.dataFilter);
+  const filter = useStore((s) => s.schemaFilter);
   const unseen = useStore((s) => s.unseen);
   const fresh = useStore((s) => s.fresh);
   const leaving = useStore((s) => s.leaving);
   const stale = useStore((s) => s.stale);
-  const groups = useMemo(() => groupDataStructures(index, filter), [index, filter]);
+  const groups = useMemo(() => groupSchemas(index, filter), [index, filter]);
   const staleOwners = useMemo(() => new Set(stale.filter((s) => s.ownerType === 'element').map((s) => s.ownerId)), [stale]);
   const sheet = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
-  // Structures the agent just removed fade out where they were.
+  // Schemas the agent just removed fade out where they were.
   const last = useRef(new Map<string, { element: Element; owner: string }>());
   const ghosts = useMemo(() => {
     const out = new Map<string, Element[]>();
@@ -51,13 +51,13 @@ export function DataStructureCatalog() {
   if (!total)
     return (
       <div className="catalog-empty">
-        <p>No data structures yet.</p>
+        <p>No schemas yet.</p>
         <p className="catalog-empty-hint">Add one with N, or ask the agent to model the payloads and entities of this repository.</p>
       </div>
     );
 
   return (
-    <div ref={scroller} className="catalog" aria-label="Data structures">
+    <div ref={scroller} className="catalog" aria-label="Schemas">
       <div ref={sheet} className="catalog-sheet">
         {groups.map((g) => (
           <section key={g.owner || '_'} className="catalog-group">
@@ -101,8 +101,8 @@ export function DataStructureCatalog() {
         ))}
         {!groups.length && (
           <p className="catalog-nomatch">
-            No data structure matches “{filter.trim()}”.{' '}
-            <button type="button" className="link-btn" onClick={() => setState({ dataFilter: '' })}>
+            No schema matches “{filter.trim()}”.{' '}
+            <button type="button" className="link-btn" onClick={() => setState({ schemaFilter: '' })}>
               Clear the filter
             </button>
           </p>

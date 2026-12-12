@@ -42,7 +42,7 @@ Go one level in, only as far as building needs:
 
 - Components inside each app or service, one per distinct responsibility, each with a one-sentence summary. A small program has three or four; more than nine means the level is too fine.
 - Relations between the components that really talk to each other. Replace a top-level relation by the component-level ones that carry it; the top level still shows them, lifted, so the picture the human agreed to stays.
-- The data structures that cross boundaries, with their fields: API payloads, stored records, events. These are the contracts the build will follow, so be exact here.
+- The schemas that cross boundaries, with their fields: API payloads, stored records, events. These are the contracts the build will follow, so be exact here.
 - Technology on elements and relations where it is decided.
 - Three to five of the walks from phase 3 as flows, between the components that take part.
 

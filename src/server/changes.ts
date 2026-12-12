@@ -80,11 +80,11 @@ export function applyChangeSet(base: { model: Model; layout: Layout }, changes: 
   return new Draft(base, actor, now, code).run(changes);
 }
 
-/** An id the caller wrote into this change set that must name a data structure. */
-interface SuppliedDataRef {
+/** An id the caller wrote into this change set that must name a schema. */
+interface SuppliedSchemaRef {
   where: string;
   id: string;
-  what: 'data id' | 'ref';
+  what: 'schema id' | 'ref';
 }
 
 const ELEMENT_HELPERS = new Set(['id', 'addNotes', 'resolveNotes', 'addCodeRefs', 'removeCodeRefs', 'setFields', 'removeFields']);
@@ -104,13 +104,13 @@ class Draft {
   private requirements: Map<string, Requirement>;
   /** The model before this change set, for the names unlinked diagram shapes keep. */
   private base: Model;
-  /** Kinds before this change set, to find elements that stopped being data structures. */
+  /** Kinds before this change set, to find elements that stopped being schemas. */
   private baseKinds: Map<string, Element['kind']>;
   private created = sets();
   private updated = sets();
   private removed = sets();
   private touched = sets();
-  private supplied: SuppliedDataRef[] = [];
+  private supplied: SuppliedSchemaRef[] = [];
   private warnings: string[] = [];
   private errors: string[] = [];
   private metaChanged = false;
@@ -150,9 +150,9 @@ class Draft {
     this.checkRelations();
     this.checkFlows();
     this.checkDecisions();
-    this.checkSuppliedData();
+    this.checkSuppliedSchemas();
     this.failOnErrors();
-    this.dropLostData();
+    this.dropLostSchemas();
     this.unlinkLostShapes();
     if (changes.layout) this.applyLayout(changes.layout);
 
@@ -479,7 +479,7 @@ class Draft {
     const id = existing?.id ?? patch.id ?? uniqueId(slugify(`${patch.from}-${patch.kind ?? 'uses'}-${patch.to}`), new Set(this.relations.keys()));
     const next: Record<string, unknown> = { ...existing, ...withoutKeys(definedOnly(patch), RELATION_HELPERS), id };
     next.codeRefs = this.applyCodeRefs(where, existing?.codeRefs ?? [], (next.codeRefs as CodeRef[] | undefined) ?? [], patch);
-    for (const dataId of patch.dataIds ?? []) this.supplied.push({ where: `relation \`${id}\``, id: dataId, what: 'data id' });
+    for (const schemaId of patch.schemaIds ?? []) this.supplied.push({ where: `relation \`${id}\``, id: schemaId, what: 'schema id' });
     const parsed = Relation.safeParse(next);
     if (!parsed.success) {
       this.errors.push(`${where}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
@@ -511,7 +511,7 @@ class Draft {
     const steps = this.applySteps(where, patch.steps ?? existing?.steps ?? [], patch, suppliedSteps, previousRefs, settled);
     steps.forEach((step, i) => {
       if (!suppliedSteps.has(step)) return;
-      for (const dataId of step.dataIds ?? []) this.supplied.push({ where: `flow \`${id}\` step ${i + 1}`, id: dataId, what: 'data id' });
+      for (const schemaId of step.schemaIds ?? []) this.supplied.push({ where: `flow \`${id}\` step ${i + 1}`, id: schemaId, what: 'schema id' });
     });
     const parsed = Flow.safeParse({ ...existing, ...withoutKeys(definedOnly(patch), FLOW_HELPERS), steps, id });
     if (!parsed.success) {
@@ -689,7 +689,7 @@ class Draft {
 
   /**
    * Applies `updateSteps`, `removeSteps` and `insertSteps`. All indices are 0-based and
-   * refer to `steps` as given; steps whose data ids come from the patch go into `supplied`.
+   * refer to `steps` as given; steps whose schema ids come from the patch go into `supplied`.
    */
   private applySteps(where: string, steps: FlowStep[], patch: FlowPatch, supplied: Set<object>, previousRefs: CodeRef[], settled: Set<object>): FlowStep[] {
     const count = steps.length;
@@ -712,7 +712,7 @@ class Draft {
       const before = slots[index]!;
       const merged = { ...before, ...changes } as FlowStep;
       // Provenance follows the step through merges: later updates to the same index keep what earlier ones supplied.
-      if (changes.dataIds || supplied.has(before)) supplied.add(merged);
+      if (changes.schemaIds || supplied.has(before)) supplied.add(merged);
       if (changes.codeRefs || update.addCodeRefs || update.removeCodeRefs) {
         merged.codeRefs = this.applyCodeRefs(`${where} step ${index + 1}`, previousRefs, merged.codeRefs ?? [], update);
         settled.add(merged);
@@ -806,56 +806,56 @@ class Draft {
     }
   }
 
-  /** Data ids and field refs written in this change set must name data structures after it is applied. */
-  private checkSuppliedData(): void {
+  /** Schema ids and field refs written in this change set must name schemas after it is applied. */
+  private checkSuppliedSchemas(): void {
     for (const ref of this.supplied) {
-      if (!this.isData(ref.id)) this.errors.push(`${ref.where}: ${ref.what} \`${ref.id}\`: ${this.notDataReason(ref.id)}`);
+      if (!this.isSchema(ref.id)) this.errors.push(`${ref.where}: ${ref.what} \`${ref.id}\`: ${this.notSchemaReason(ref.id)}`);
     }
   }
 
   /** Cleans stored data ids and field refs that point at elements removed or no longer of kind data. */
-  private dropLostData(): void {
-    const lost = new Set([...this.baseKinds].filter(([id, kind]) => kind === 'data' && !this.isData(id)).map(([id]) => id));
+  private dropLostSchemas(): void {
+    const lost = new Set([...this.baseKinds].filter(([id, kind]) => kind === 'schema' && !this.isSchema(id)).map(([id]) => id));
     if (!lost.size) return;
     for (const element of [...this.elements.values()]) {
       if (!element.fields.some((f) => f.ref && lost.has(f.ref))) continue;
       const fields = element.fields.map((f) => {
         if (!f.ref || !lost.has(f.ref)) return f;
-        this.warnings.push(`element \`${element.id}\` field \`${f.name}\`: dropped ref \`${f.ref}\`, ${this.notDataReason(f.ref)}`);
+        this.warnings.push(`element \`${element.id}\` field \`${f.name}\`: dropped ref \`${f.ref}\`, ${this.notSchemaReason(f.ref)}`);
         return dropUndefined({ ...f, ref: undefined });
       });
       this.elements.set(element.id, { ...element, fields });
       this.markUpdated('elements', element.id);
     }
     const keep = (ids: string[], where: string) =>
-      ids.filter((dataId) => {
-        if (!lost.has(dataId)) return true;
-        this.warnings.push(`${where}: dropped data id \`${dataId}\`, ${this.notDataReason(dataId)}`);
+      ids.filter((schemaId) => {
+        if (!lost.has(schemaId)) return true;
+        this.warnings.push(`${where}: dropped schema id \`${schemaId}\`, ${this.notSchemaReason(schemaId)}`);
         return false;
       });
     for (const relation of [...this.relations.values()]) {
-      if (!relation.dataIds.some((d) => lost.has(d))) continue;
-      this.relations.set(relation.id, { ...relation, dataIds: keep(relation.dataIds, `relation \`${relation.id}\``) });
+      if (!relation.schemaIds.some((d) => lost.has(d))) continue;
+      this.relations.set(relation.id, { ...relation, schemaIds: keep(relation.schemaIds, `relation \`${relation.id}\``) });
       this.markUpdated('relations', relation.id);
     }
     for (const flow of [...this.flows.values()]) {
-      if (!flow.steps.some((s) => s.dataIds.some((d) => lost.has(d)))) continue;
-      const steps = flow.steps.map((s, i) => (s.dataIds.some((d) => lost.has(d)) ? { ...s, dataIds: keep(s.dataIds, `flow \`${flow.id}\` step ${i + 1}`) } : s));
+      if (!flow.steps.some((s) => s.schemaIds.some((d) => lost.has(d)))) continue;
+      const steps = flow.steps.map((s, i) => (s.schemaIds.some((d) => lost.has(d)) ? { ...s, schemaIds: keep(s.schemaIds, `flow \`${flow.id}\` step ${i + 1}`) } : s));
       this.flows.set(flow.id, { ...flow, steps });
       this.markUpdated('flows', flow.id);
     }
   }
 
-  private isData(id: string): boolean {
-    return this.elements.get(id)?.kind === 'data';
+  private isSchema(id: string): boolean {
+    return this.elements.get(id)?.kind === 'schema';
   }
 
-  private notDataReason(id: string): string {
+  private notSchemaReason(id: string): string {
     if (this.removed.elements.has(id)) return 'it is removed in this change set.';
     const element = this.elements.get(id);
-    if (element) return `it is a ${element.kind}, not a data structure.`;
-    const data = [...this.elements.values()].filter((e) => e.kind === 'data');
-    return `no such data structure.${didYouMean(id, data)}`;
+    if (element) return `it is a ${element.kind}, not a schema.`;
+    const schemas = [...this.elements.values()].filter((e) => e.kind === 'schema');
+    return `no such schema.${didYouMean(id, schemas)}`;
   }
 
   private applyLayout(patch: NonNullable<ChangeSet['layout']>): void {
@@ -929,7 +929,7 @@ export function onlyUpdated(lists: { created: IdLists; updated: IdLists; removed
 const PROPERTY_WORDS: Record<string, string> = {
   codeRefs: 'code links',
   parentId: 'parent',
-  dataIds: 'data',
+  schemaIds: 'schemas',
   from: 'ends',
   to: 'ends',
   blocks: 'text',

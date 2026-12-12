@@ -1,6 +1,6 @@
 import { ReactFlowProvider } from '@xyflow/react';
 import { ArchitectureMap } from './canvas/ArchitectureMap.tsx';
-import { DataStructuresView } from './dataStructures/DataStructuresView.tsx';
+import { SchemasView } from './schemas/SchemasView.tsx';
 import { FlowsView } from './flows/FlowsView.tsx';
 import { DiagramsView } from './diagrams/DiagramsView.tsx';
 import { DocsView } from './docs/DocsView.tsx';
@@ -19,7 +19,7 @@ import { ConfirmHost } from './chrome/Confirm.tsx';
 import { useShortcuts } from './chrome/useShortcuts.ts';
 import { ViewHeading } from './chrome/ViewHeading.tsx';
 import { VIEWS } from '../shared/labels.ts';
-import { focusedDataStructureId, useStore } from './state/store.ts';
+import { focusedSchemaId, useStore } from './state/store.ts';
 import { cx } from './lib/dom.ts';
 
 export function App() {
@@ -31,7 +31,7 @@ export function App() {
   const overlay = useStore((s) => s.overlay);
   const codeOpen = useStore((s) => !!s.code);
   const namesOnly = useStore((s) => s.namesOnly);
-  const dataFocus = useStore((s) => (s.view === 'data-structures' ? focusedDataStructureId(s) : undefined));
+  const schemaFocus = useStore((s) => (s.view === 'schemas' ? focusedSchemaId(s) : undefined));
   const diagramOpen = useStore((s) => s.view === 'diagrams' && s.model.diagrams.some((d) => d.id === s.diagramId));
 
   return (
@@ -42,7 +42,7 @@ export function App() {
           {loaded && view === 'map' && <ViewHeading view="map" className="view-heading-float" />}
           {loaded && view === 'requirements' && <RequirementsView />}
           {loaded && view === 'decisions' && <DecisionsView />}
-          {loaded && view === 'data-structures' && <DataStructuresView />}
+          {loaded && view === 'schemas' && <SchemasView />}
           {loaded && view === 'flows' && <FlowsView />}
           {loaded && view === 'diagrams' && <DiagramsView />}
           {loaded && view === 'docs' && <DocsView />}
@@ -50,7 +50,7 @@ export function App() {
           {empty && view === 'map' && <EmptyState />}
         </main>
         <TopBar />
-        <CanvasControls zoomable={view === 'map' || (view === 'data-structures' && !!dataFocus) || diagramOpen} viewOptions={view === 'map'} />
+        <CanvasControls zoomable={view === 'map' || (view === 'schemas' && !!schemaFocus) || diagramOpen} viewOptions={view === 'map'} />
         <Inspector />
         <CodeDrawer />
         <Toasts />

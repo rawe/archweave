@@ -17,18 +17,18 @@ const MODEL = {
     { id: 'customer', kind: 'actor', name: 'Customer' },
     { id: 'web', kind: 'app', name: 'Web app' },
     { id: 'api', kind: 'service', name: 'Order API' },
-    { id: 'api-config', kind: 'data', name: 'API config', parentId: 'api' },
+    { id: 'api-config', kind: 'schema', name: 'API config', parentId: 'api' },
     { id: 'orders', kind: 'component', name: 'Orders', parentId: 'api', codeRefs: [{ path: './src/orders/service.ts' }] },
     { id: 'orders-db-adapter', kind: 'module', name: 'Orders DB adapter', parentId: 'orders' },
-    { id: 'order', kind: 'data', name: 'Order', parentId: 'orders' },
+    { id: 'order', kind: 'schema', name: 'Order', parentId: 'orders' },
     { id: 'billing', kind: 'component', name: 'Billing', parentId: 'api', codeRefs: [{ path: 'src/billing/' }] },
-    { id: 'invoice', kind: 'data', name: 'Invoice', parentId: 'billing' },
+    { id: 'invoice', kind: 'schema', name: 'Invoice', parentId: 'billing' },
     { id: 'db', kind: 'store', name: 'Orders DB' },
     { id: 'stripe', kind: 'external', name: 'Stripe' },
   ],
   relations: [
     { id: 'customer-uses-web', from: 'customer', to: 'web', label: 'browses' },
-    { id: 'web-calls-orders', from: 'web', to: 'orders', kind: 'calls', dataIds: ['order'] },
+    { id: 'web-calls-orders', from: 'web', to: 'orders', kind: 'calls', schemaIds: ['order'] },
     { id: 'web-calls-billing', from: 'web', to: 'billing', kind: 'calls' },
     { id: 'orders-calls-billing', from: 'orders', to: 'billing', kind: 'calls' },
     { id: 'adapter-writes-db', from: 'orders-db-adapter', to: 'db', kind: 'writes' },
@@ -100,12 +100,12 @@ describe('get_model', () => {
     expect(outline.relations).toHaveLength(5);
   });
 
-  it('counts every kind including data and shows child and data counts', async () => {
+  it('counts every kind including schemas and shows child and schema counts', async () => {
     const { call } = await harness();
     const outline = await call('get_model', { depth: 1 });
     expect(outline.counts).toEqual({
       elements: 11,
-      byKind: { actor: 1, app: 1, service: 1, component: 2, module: 1, store: 1, external: 1, data: 3 },
+      byKind: { actor: 1, app: 1, service: 1, component: 2, module: 1, store: 1, external: 1, schema: 3 },
       relations: 7,
       flows: 0,
       diagrams: 0,
@@ -114,11 +114,11 @@ describe('get_model', () => {
       requirements: {},
     });
     const api = outline.elements.find((e: any) => e.id === 'api');
-    expect(api).toMatchObject({ childCount: 2, dataCount: 1 });
+    expect(api).toMatchObject({ childCount: 2, schemaCount: 1 });
     expect(api.children).toBeUndefined();
     const deep = await call('get_model', { depth: 2 });
     const orders = deep.elements.find((e: any) => e.id === 'api').children.find((e: any) => e.id === 'orders');
-    expect(orders).toMatchObject({ childCount: 1, dataCount: 1 });
+    expect(orders).toMatchObject({ childCount: 1, schemaCount: 1 });
   });
 });
 
@@ -144,15 +144,15 @@ describe('get_context', () => {
     expect(context.ui.visibleRelations).toHaveLength(5);
   });
 
-  it('describes the data catalog by counts and groups when no structure is in focus', async () => {
+  it('describes the schema catalog by counts and groups when no schema is in focus', async () => {
     const { call, session } = await harness();
-    session.setUi({ view: 'data-structures', selectedElementIds: ['web'] });
+    session.setUi({ view: 'schemas', selectedElementIds: ['web'] });
     const context = await call('get_context');
     expect(context.ui.visible).toBeUndefined();
-    expect(context.ui.dataView).toEqual({
+    expect(context.ui.schemaView).toEqual({
       state: 'catalog',
       shows: expect.stringMatching(/compact card.*grouped by owner.*Nothing is in focus/),
-      structures: 3,
+      schemas: 3,
       groups: [
         { owner: { id: 'api', name: 'Order API' }, count: 1 },
         { owner: { id: 'orders', name: 'Orders' }, count: 1 },
@@ -177,9 +177,9 @@ describe('get_context', () => {
       },
       'agent',
     );
-    session.setUi({ view: 'data-structures', selectedElementIds: ['order'] });
+    session.setUi({ view: 'schemas', selectedElementIds: ['order'] });
     const { ui, selection } = await call('get_context');
-    expect(ui.dataView).toEqual({
+    expect(ui.schemaView).toEqual({
       state: 'focus',
       structure: expect.objectContaining({ id: 'order', name: 'Order', fields: [{ name: 'id', type: 'uuid' }, { name: 'invoice', type: 'Invoice', ref: 'invoice' }] }),
       references: [{ id: 'invoice', name: 'Invoice', via: ['field invoice', 'relation order-references-invoice'] }],
@@ -295,7 +295,7 @@ describe('check_code_links', () => {
 });
 
 describe('get_element', () => {
-  it('lists each user of a data structure once, with every way it uses it', async () => {
+  it('lists each user of a schema once, with every way it uses it', async () => {
     const { call } = await harness();
     const order = await call('get_element', { id: 'order' });
     expect(order.usedBy).toEqual([

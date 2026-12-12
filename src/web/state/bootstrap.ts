@@ -4,7 +4,7 @@ import { api, subscribe } from '../api.ts';
 import { decisionsHash, parseDecisionsAddress, recordHash, parseRecordAddress } from '../decisions/address.ts';
 import { refreshStale } from './codeLinks.ts';
 import { NavHistory, restorable, type NavSelection } from './navHistory.ts';
-import { focusedDataStructureId, getState, handleFocusRequest, receiveSnapshot, setAgent, setState, useStore, type State } from './store.ts';
+import { focusedSchemaId, getState, handleFocusRequest, receiveSnapshot, setAgent, setState, useStore, type State } from './store.ts';
 
 export function bootstrap(): () => void {
   const fromHash = parseHash(location.hash);
@@ -256,9 +256,9 @@ export function hashOf(s: State): string {
   if (s.view === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
   if (s.view === 'requirements') return recordHash('requirements', s.requirementId, s.requirementAbout, s.requirementOnly);
   if (s.view === 'decisions') return decisionsHash(s);
-  // The focused structure is part of the address, so Back returns to the previous focus.
-  const focus = focusedDataStructureId(s);
-  return focus ? `#/data-structures/${focus}` : '#/data-structures';
+  // The focused schema is part of the address, so Back returns to the previous focus.
+  const focus = focusedSchemaId(s);
+  return focus ? `#/schemas/${focus}` : '#/schemas';
 }
 
 /** The view an address names, or null for an address that names none. Addresses saved before the views were renamed still open their view. */
@@ -278,6 +278,6 @@ export function parseHash(hash: string): Partial<State> | null {
     ...(p === 'diagrams' ? { diagramId: id ? decodeURIComponent(id) : undefined } : {}),
     ...(p === 'docs' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
     ...(p === 'decisions' ? parseDecisionsAddress(id, query) : {}),
-    ...(p === 'data-structures' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
+    ...(p === 'schemas' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
   };
 }

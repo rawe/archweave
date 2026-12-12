@@ -1,7 +1,7 @@
 /**
  * The ArchWeave architecture model: the single contract shared by the server,
  * the web UI and the MCP tools. Everything is one graph of elements and
- * relations; the Architecture Map, Data Structures and Flows views are lenses onto that graph.
+ * relations; the Architecture Map, Schemas and Flows views are lenses onto that graph.
  * Diagrams are authored drawings beside it: they may point at the graph, they never add to it.
  */
 import { z } from 'zod';
@@ -24,7 +24,7 @@ export const ELEMENT_KINDS = [
   'store', // database, cache, file store, bucket
   'queue', // topic, queue, stream, event bus
   'agent', // an AI agent or LLM-driven actor
-  'data', // a data structure: entity, DTO, event payload, schema, config
+  'schema', // the shape of data: entity, DTO, message or event payload, table, config
 ] as const;
 export const ElementKind = z.enum(ELEMENT_KINDS);
 export type ElementKind = z.infer<typeof ElementKind>;
@@ -32,7 +32,7 @@ export type ElementKind = z.infer<typeof ElementKind>;
 /** Kinds that stand for something outside the code: they never carry code refs and exist as soon as they are modeled. */
 export const CODELESS_KINDS: readonly ElementKind[] = ['actor', 'external', 'system'];
 /** Kinds whose built elements should link code; an agent, store or queue may live outside the repository. */
-export const CODE_EXPECTED_KINDS: readonly ElementKind[] = ['app', 'service', 'component', 'module', 'data'];
+export const CODE_EXPECTED_KINDS: readonly ElementKind[] = ['app', 'service', 'component', 'module', 'schema'];
 
 /** planned = designed but not implemented yet; built = exists in code; deprecated = scheduled for removal. */
 export const Status = z.enum(['planned', 'built', 'deprecated']);
@@ -58,7 +58,7 @@ export const CodeRef = z.object({
 });
 export type CodeRef = z.infer<typeof CodeRef>;
 
-/** One field of a data structure. `ref` points at another `data` element when the field embeds or references it. */
+/** One field of a schema. `ref` points at another schema when the field embeds or references it. */
 export const Field = z.object({
   name: z.string().min(1),
   type: z.string().default(''), // free text: "string", "Order[]", "uuid"
@@ -89,14 +89,14 @@ export const Element = z.object({
   summary: z.string().max(280).default(''),
   /** Markdown. Shown on demand in the inspector and in exports. */
   description: z.string().default(''),
-  /** Containment. Top-level elements have no parent. `data` elements may be owned by the element that defines them. */
+  /** Containment. Top-level elements have no parent. Schemas may be owned by the element that defines them. */
   parentId: Id.optional(),
   technology: z.string().optional(), // "Postgres 16", "React", "Kafka"
   status: Status.default('built'),
   tags: z.array(z.string()).default([]),
   codeRefs: z.array(CodeRef).default([]),
   notes: z.array(Note).default([]),
-  // Only meaningful for kind === 'data':
+  // Only meaningful for kind === 'schema':
   format: z.string().optional(), // "json", "xml", "sql", "typescript", "protobuf"
   fields: z.array(Field).default([]),
   example: z.string().optional(), // sample payload, shown as code
@@ -106,12 +106,12 @@ export type Element = z.infer<typeof Element>;
 export const RELATION_KINDS = [
   'uses', // generic dependency or call
   'calls', // synchronous request
-  'reads', // reads from a store or data structure
-  'writes', // writes to a store or data structure
+  'reads', // reads from a store or schema
+  'writes', // writes to a store or schema
   'publishes', // emits to a queue or stream
   'subscribes', // consumes from a queue or stream
-  'produces', // creates or returns a data structure
-  'consumes', // accepts a data structure
+  'produces', // creates or returns a schema
+  'consumes', // accepts a schema
   'references', // data-to-data reference
 ] as const;
 export const RelationKind = z.enum(RELATION_KINDS);
@@ -125,8 +125,8 @@ export const Relation = z.object({
   label: z.string().max(80).default(''),
   description: z.string().default(''),
   technology: z.string().optional(), // "HTTPS/JSON", "gRPC", "SQL"
-  /** Data structures carried over this relation. */
-  dataIds: z.array(Id).default([]),
+  /** Schemas carried over this relation. */
+  schemaIds: z.array(Id).default([]),
   status: Status.default('built'),
   codeRefs: z.array(CodeRef).default([]),
 });
@@ -138,7 +138,7 @@ export const FlowStep = z.object({
   to: Id,
   label: z.string().min(1),
   description: z.string().optional(),
-  dataIds: z.array(Id).default([]),
+  schemaIds: z.array(Id).default([]),
   codeRefs: z.array(CodeRef).default([]),
 });
 export type FlowStep = z.infer<typeof FlowStep>;
@@ -679,10 +679,10 @@ export interface JournalEntry {
 
 /**
  * The keys of the views (the tabs), in tab order. They name a view in the browser address (`#/map`,
- * `#/data-structures`, `#/docs`), in `view` of the UI state and of `focus_ui`, and in the export's
+ * `#/schemas`, `#/docs`), in `view` of the UI state and of `focus_ui`, and in the export's
  * `views` parameter. What a view is called lives in `VIEWS` (`shared/labels.ts`); a key is never shown as text.
  */
-export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'data-structures', 'flows', 'diagrams', 'docs'] as const;
+export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'schemas', 'flows', 'diagrams', 'docs'] as const;
 export const ViewKey = z.enum(VIEW_KEYS);
 export type ViewKey = z.infer<typeof ViewKey>;
 
@@ -690,7 +690,7 @@ export type ViewKey = z.infer<typeof ViewKey>;
  * Keys used before the views were renamed, for addresses and export links saved since. Only read, never written:
  * `viewKeyOf` maps them, and `server/migrate.ts` moves stored data off them.
  */
-export const LEGACY_VIEW_KEYS: Readonly<Record<string, ViewKey>> = { structure: 'map', data: 'data-structures' };
+export const LEGACY_VIEW_KEYS: Readonly<Record<string, ViewKey>> = { structure: 'map', data: 'schemas' };
 
 /** The view a key names, accepting the legacy keys; undefined for anything else. */
 export function viewKeyOf(key: string): ViewKey | undefined {

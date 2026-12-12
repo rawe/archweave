@@ -1056,8 +1056,8 @@ button.toast-body:hover .toast-action {
 }
 
 @media (max-width: 1099px) {
-  .app:not(.view-structure) .crumb-step { display: none; }
-  .app:not(.view-structure) .crumb-root { max-width: calc(100% - 28px); }
+  .app:not(.view-map) .crumb-step { display: none; }
+  .app:not(.view-map) .crumb-root { max-width: calc(100% - 28px); }
 }
 
 @media (max-width: 899px) {
@@ -1091,7 +1091,7 @@ button.toast-body:hover .toast-action {
   .mark { display: none; }
   .flow-head, .diagram-head { gap: 4px; padding-left: 8px; }
   .crumb-root { max-width: 100%; }
-  .app:not(.view-structure) .crumb-root { max-width: 100%; }
+  .app:not(.view-map) .crumb-root { max-width: 100%; }
   .crumb-root:not(.is-current) { max-width: 38%; }
   .crumb-step:not(:last-child) { display: none; }
 }

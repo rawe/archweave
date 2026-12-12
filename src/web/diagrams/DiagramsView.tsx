@@ -17,7 +17,7 @@ import { SeedPicker } from './SeedPicker.tsx';
 export function DiagramsView() {
   const diagrams = useStore((s) => s.model.diagrams);
   const diagramId = useStore((s) => s.diagramId);
-  const railOpen = useStore((s) => s.dataRailOpen);
+  const railOpen = useStore((s) => s.schemaRailOpen);
   const diagram = diagrams.find((d) => d.id === diagramId);
 
   useEffect(() => {
@@ -98,7 +98,7 @@ function DiagramRail() {
   const diagrams = useStore((s) => s.model.diagrams);
   const diagramId = useStore((s) => s.diagramId);
   const unseen = useStore((s) => s.unseen);
-  const open = useStore((s) => s.dataRailOpen);
+  const open = useStore((s) => s.schemaRailOpen);
   const naming = useEditor((s) => s.naming);
   const [filter, setFilter] = useState('');
   const [name, setName] = useState('');
@@ -116,7 +116,7 @@ function DiagramRail() {
     <Rail
       view="diagrams"
       open={open}
-      onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
+      onToggle={() => setState((s) => ({ schemaRailOpen: !s.schemaRailOpen }))}
       label="Diagrams"
       filter={filter}
       onFilter={setFilter}

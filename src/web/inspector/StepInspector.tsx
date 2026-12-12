@@ -15,10 +15,10 @@ export function saveSteps(flow: Flow, steps: FlowStep[], summary?: string) {
 
 export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepIndex: number; index: ModelIndex }) {
   const step = flow.steps[stepIndex];
-  const [picking, setPicking] = useState<'from' | 'to' | 'data' | null>(null);
+  const [picking, setPicking] = useState<'from' | 'to' | 'schemas' | null>(null);
   const fromRef = useRef<HTMLButtonElement>(null);
   const toRef = useRef<HTMLButtonElement>(null);
-  const dataRef = useRef<HTMLButtonElement>(null);
+  const schemaRef = useRef<HTMLButtonElement>(null);
   if (!step) return null;
   const from = index.byId.get(step.from);
   const to = index.byId.get(step.to);
@@ -32,7 +32,7 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
     saveSteps(flow, steps, `Reordered steps of ${flow.name}`);
     setState({ stepIndex: target });
   };
-  const participants = [...index.byId.values()].filter((e) => e.kind !== 'data');
+  const participants = [...index.byId.values()].filter((e) => e.kind !== 'schema');
   const participantItems = participants.map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index), icon: <KindIcon kind={e.kind} size={13} /> }));
 
   return (
@@ -58,25 +58,25 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
         <MarkdownField value={step.description ?? ''} onCommit={(description) => update({ description })} placeholder="Add a description" label="Step description" />
       </div>
       <Section
-        label="Data structures"
+        label="Schemas"
         action={
           index.data.length > 0 ? (
-            <button ref={dataRef} type="button" className="section-action" onClick={() => setPicking('data')}>
+            <button ref={schemaRef} type="button" className="section-action" onClick={() => setPicking('schemas')}>
               <Plus size={13} strokeWidth={1.8} aria-hidden />
               Add
             </button>
           ) : undefined
         }
       >
-        {step.dataIds.length > 0 && (
+        {step.schemaIds.length > 0 && (
           <div className="chips">
-            {step.dataIds.map((id) => (
-              <span key={id} className="chip chip-data">
+            {step.schemaIds.map((id) => (
+              <span key={id} className="chip chip-schema">
                 <button type="button" className="chip-main" onClick={() => navigateToElement(id)}>
-                  <KindIcon kind="data" size={12} />
+                  <KindIcon kind="schema" size={12} />
                   {index.byId.get(id)?.name ?? id}
                 </button>
-                <button type="button" className="chip-x" aria-label="Remove" onClick={() => update({ dataIds: step.dataIds.filter((x) => x !== id) })}>
+                <button type="button" className="chip-x" aria-label="Remove" onClick={() => update({ schemaIds: step.schemaIds.filter((x) => x !== id) })}>
                   <X size={11} strokeWidth={2} />
                 </button>
               </span>
@@ -120,13 +120,13 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
           onPick={(item) => update(picking === 'from' ? { from: item.id } : { to: item.id })}
         />
       )}
-      {picking === 'data' && (
+      {picking === 'schemas' && (
         <Picker
-          anchor={dataRef}
-          placeholder="Data structure carried"
-          items={index.data.filter((d) => !step.dataIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="data" size={13} /> }))}
+          anchor={schemaRef}
+          placeholder="Schema carried"
+          items={index.data.filter((d) => !step.schemaIds.includes(d.id)).map((d) => ({ id: d.id, label: d.name, detail: scopePath(d, index), icon: <KindIcon kind="schema" size={13} /> }))}
           onClose={() => setPicking(null)}
-          onPick={(item) => update({ dataIds: [...step.dataIds, item.id] })}
+          onPick={(item) => update({ schemaIds: [...step.schemaIds, item.id] })}
         />
       )}
     </div>

@@ -39,7 +39,7 @@ export function DiagramImage({ diagram, still }: { diagram: Diagram; still: bool
 export function FlowSteps({ flow }: { flow: Flow }) {
   const index = useIndex();
   const name = (id: string) => index.byId.get(id)?.name ?? id;
-  const withData = flow.steps.some((s) => s.dataIds.length);
+  const withSchemas = flow.steps.some((s) => s.schemaIds.length);
   if (!flow.steps.length) return <p className="embed-empty">No steps yet</p>;
   return (
     <table className="embed-table">
@@ -48,7 +48,7 @@ export function FlowSteps({ flow }: { flow: Flow }) {
           <th className="embed-num">#</th>
           <th>From → to</th>
           <th>Step</th>
-          {withData && <th>Data</th>}
+          {withSchemas && <th>Schemas</th>}
         </tr>
       </thead>
       <tbody>
@@ -62,7 +62,7 @@ export function FlowSteps({ flow }: { flow: Flow }) {
               {s.label}
               {s.description && <div className="embed-quiet">{s.description}</div>}
             </td>
-            {withData && <td>{s.dataIds.map(name).join(', ')}</td>}
+            {withSchemas && <td>{s.schemaIds.map(name).join(', ')}</td>}
           </tr>
         ))}
       </tbody>
@@ -70,8 +70,8 @@ export function FlowSteps({ flow }: { flow: Flow }) {
   );
 }
 
-/** Field rows in the look of the data card: name, optional mark, mono type, and the structure a field links to. */
-export function DataFields({ el }: { el: Element }) {
+/** Field rows in the look of the schema card: name, optional mark, mono type, and the schema a field links to. */
+export function SchemaFields({ el }: { el: Element }) {
   const index = useIndex();
   if (!el.fields.length) return <p className="embed-empty">No fields yet</p>;
   const described = el.fields.some((f) => f.description);
@@ -108,7 +108,7 @@ export function DataFields({ el }: { el: Element }) {
   );
 }
 
-export function DataExample({ el }: { el: Element }) {
+export function SchemaExample({ el }: { el: Element }) {
   const html = useMemo(() => (el.example?.trim() ? highlightLines(el.example.trim(), languageFor('', el.format)).join('\n') : ''), [el.example, el.format]);
   if (!html) return <p className="embed-empty">No example yet</p>;
   return (
@@ -122,8 +122,8 @@ export function DataExample({ el }: { el: Element }) {
 export function ElementCard({ el }: { el: Element }) {
   const index = useIndex();
   const owner = el.parentId ? index.byId.get(el.parentId) : undefined;
-  const data = el.kind === 'data';
-  const facts = data ? [el.format, owner && `defined in ${owner.name}`] : [KIND_LABEL[el.kind], el.technology];
+  const isSchema = el.kind === 'schema';
+  const facts = isSchema ? [el.format, owner && `defined in ${owner.name}`] : [KIND_LABEL[el.kind], el.technology];
   return (
     <div className="embed-card">
       <p className="embed-facts">
@@ -132,8 +132,8 @@ export function ElementCard({ el }: { el: Element }) {
       </p>
       {el.summary && <p className="embed-summary">{el.summary}</p>}
       {el.description.trim() && <Markdown source={el.description} className="embed-markdown" />}
-      {data && el.fields.length > 0 && <DataFields el={el} />}
-      {data && el.example?.trim() && <DataExample el={el} />}
+      {isSchema && el.fields.length > 0 && <SchemaFields el={el} />}
+      {isSchema && el.example?.trim() && <SchemaExample el={el} />}
     </div>
   );
 }
@@ -211,11 +211,11 @@ export function RelationCard({ rel }: { rel: Relation }) {
         {rel.status !== 'built' && <span className={`embed-status is-${rel.status}`}>{rel.status}</span>}
       </p>
       {rel.description.trim() && <Markdown source={rel.description} className="embed-markdown" />}
-      {rel.dataIds.length > 0 && (
+      {rel.schemaIds.length > 0 && (
         <div className="embed-chips">
-          {rel.dataIds.map((d) => (
-            <span key={d} className="chip chip-data is-small">
-              <KindIcon kind="data" size={11} />
+          {rel.schemaIds.map((d) => (
+            <span key={d} className="chip chip-schema is-small">
+              <KindIcon kind="schema" size={11} />
               <span className="chip-text">{name(d)}</span>
             </span>
           ))}

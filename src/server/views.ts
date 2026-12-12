@@ -51,7 +51,7 @@ export function compactRelation(relation: Relation): Record<string, unknown> {
     kind: relation.kind,
     label: relation.label,
     technology: relation.technology,
-    dataIds: relation.dataIds,
+    schemaIds: relation.schemaIds,
     status: relation.status === 'built' ? undefined : relation.status,
   });
 }
@@ -81,14 +81,14 @@ export class ModelView {
     return e ? { id, name: e.name, kind: e.kind } : { id, missing: true };
   }
 
-  /** One element with everything around it: parents, children, relations, flows and data it touches. */
+  /** One element with everything around it: parents, children, relations, flows and schemas it touches. */
   expandElement(id: string): Record<string, unknown> | undefined {
     const element = this.byId.get(id);
     if (!element) return undefined;
     const out = this.relationsOf(id, 'from');
     const incoming = this.relationsOf(id, 'to');
     const flows = this.model.flows
-      .map((f) => ({ flow: f, steps: f.steps.flatMap((s, i) => (s.from === id || s.to === id || s.dataIds.includes(id) ? [i + 1] : [])) }))
+      .map((f) => ({ flow: f, steps: f.steps.flatMap((s, i) => (s.from === id || s.to === id || s.schemaIds.includes(id) ? [i + 1] : [])) }))
       .filter((x) => x.steps.length)
       .map((x) => ({ id: x.flow.id, name: x.flow.name, steps: x.steps }));
     const requirements = requirementsFor(this.model, id);
@@ -104,9 +104,9 @@ export class ModelView {
       relationsOut: out,
       relationsIn: incoming,
       flows,
-      dataTouched: element.kind === 'data' ? undefined : this.dataTouchedBy(id),
-      usedBy: element.kind === 'data' ? this.usersOfData(id) : undefined,
-      referencedByFields: element.kind === 'data' ? this.fieldRefsTo(id) : undefined,
+      schemas: element.kind === 'schema' ? undefined : this.schemasTouchedBy(id),
+      usedBy: element.kind === 'schema' ? this.usersOfSchema(id) : undefined,
+      referencedByFields: element.kind === 'schema' ? this.fieldRefsTo(id) : undefined,
       diagrams: this.diagramsShowing({ type: 'element', id }),
       documents: this.documentsMentioning('element', id),
       requirements: requirements.map((r) => ({ ...requirementEntry(r), ...(r.about.length ? { about: r.about } : { projectWide: true }) })),
@@ -163,7 +163,7 @@ export class ModelView {
       type: 'relation',
       fromElement: this.ref(relation.from),
       toElement: this.ref(relation.to),
-      data: relation.dataIds.map((d) => this.ref(d)),
+      schemas: relation.schemaIds.map((d) => this.ref(d)),
       documents: this.documentsMentioning('relation', id),
     });
   }
@@ -172,30 +172,30 @@ export class ModelView {
     const other = end === 'from' ? 'to' : 'from';
     return this.model.relations
       .filter((r) => r[end] === id)
-      .map((r) => pruned({ id: r.id, kind: r.kind, label: r.label, [other]: this.ref(r[other]), technology: r.technology, dataIds: r.dataIds, status: r.status === 'built' ? undefined : r.status }));
+      .map((r) => pruned({ id: r.id, kind: r.kind, label: r.label, [other]: this.ref(r[other]), technology: r.technology, schemaIds: r.schemaIds, status: r.status === 'built' ? undefined : r.status }));
   }
 
-  /** Data structures an element touches directly (reads, writes, produces, consumes…) or that travel over its relations. */
-  dataTouchedBy(id: string): { id: string; name: string; via: string }[] {
+  /** Schemas an element touches directly (reads, writes, produces, consumes…) or that travel over its relations. */
+  schemasTouchedBy(id: string): { id: string; name: string; via: string }[] {
     const out = new Map<string, { id: string; name: string; via: Set<string> }>();
-    const add = (dataId: string, via: string) => {
-      const d = this.byId.get(dataId);
-      if (!d || d.kind !== 'data') return;
-      const entry = out.get(dataId) ?? { id: dataId, name: d.name, via: new Set<string>() };
+    const add = (schemaId: string, via: string) => {
+      const d = this.byId.get(schemaId);
+      if (!d || d.kind !== 'schema') return;
+      const entry = out.get(schemaId) ?? { id: schemaId, name: d.name, via: new Set<string>() };
       entry.via.add(via);
-      out.set(dataId, entry);
+      out.set(schemaId, entry);
     };
     for (const r of this.model.relations) {
       if (r.from === id) add(r.to, r.kind);
       if (r.to === id) add(r.from, `${r.kind} (incoming)`);
-      if (r.from === id || r.to === id) for (const d of r.dataIds) add(d, `carried by ${r.id}`);
+      if (r.from === id || r.to === id) for (const d of r.schemaIds) add(d, `carried by ${r.id}`);
     }
-    for (const e of this.model.elements) if (e.kind === 'data' && e.parentId === id) add(e.id, 'defines');
+    for (const e of this.model.elements) if (e.kind === 'schema' && e.parentId === id) add(e.id, 'defines');
     return [...out.values()].map((e) => ({ id: e.id, name: e.name, via: [...e.via].join(', ') }));
   }
 
-  /** Non-data elements that touch a data structure, once each, with every way they use it. */
-  usersOfData(dataId: string): { id: string; name: string; kind: string; via: string[] }[] {
+  /** Elements other than schemas that touch a schema, once each, with every way they use it. */
+  usersOfSchema(schemaId: string): { id: string; name: string; kind: string; via: string[] }[] {
     const out = new Map<string, { id: string; name: string; kind: string; via: string[] }>();
     const add = (id: string, via: string) => {
       const e = this.byId.get(id);
@@ -205,53 +205,53 @@ export class ModelView {
       out.set(id, entry);
     };
     for (const r of this.model.relations) {
-      const otherId = r.to === dataId ? r.from : r.from === dataId ? r.to : undefined;
-      if (otherId && this.byId.get(otherId)?.kind !== 'data') add(otherId, r.to === dataId ? r.kind : `${r.kind} (incoming)`);
-      if (r.dataIds.includes(dataId)) for (const end of [r.from, r.to]) add(end, `carried by ${r.id}`);
+      const otherId = r.to === schemaId ? r.from : r.from === schemaId ? r.to : undefined;
+      if (otherId && this.byId.get(otherId)?.kind !== 'schema') add(otherId, r.to === schemaId ? r.kind : `${r.kind} (incoming)`);
+      if (r.schemaIds.includes(schemaId)) for (const end of [r.from, r.to]) add(end, `carried by ${r.id}`);
     }
     return [...out.values()];
   }
 
-  /** The Data Structures view with nothing selected: every structure as a card, grouped by owner. */
-  dataCatalog(): Record<string, unknown> {
-    const data = this.model.elements.filter((e) => e.kind === 'data');
+  /** The Schemas view with nothing selected: every schema as a card, grouped by owner. */
+  schemaCatalog(): Record<string, unknown> {
+    const schemas = this.model.elements.filter((e) => e.kind === 'schema');
     const groups = new Map<string, number>();
-    for (const d of data) {
+    for (const d of schemas) {
       const owner = d.parentId && this.byId.has(d.parentId) ? d.parentId : '';
       groups.set(owner, (groups.get(owner) ?? 0) + 1);
     }
     return {
       state: 'catalog',
-      shows: 'Every data structure as a compact card (name, format, field count), grouped by owner. Nothing is in focus.',
-      structures: data.length,
+      shows: 'Every schema as a compact card (name, format, field count), grouped by owner. Nothing is in focus.',
+      schemas: schemas.length,
       groups: [...groups].map(([owner, count]) => (owner ? { owner: { id: owner, name: this.byId.get(owner)!.name }, count } : { owner: null, count })),
     };
   }
 
   /**
-   * The Data Structures view focused on one structure, as drawn: the structure with all its fields, the structures it
+   * The Schemas view focused on one schema, as drawn: the schema with all its fields, the schemas it
    * references (field refs, `references` relations) and those referencing it, and the elements that use it, by verb.
    */
-  dataFocus(id: string): Record<string, unknown> {
+  schemaFocus(id: string): Record<string, unknown> {
     const center = this.byId.get(id)!;
-    const isData = (other: string) => other !== id && this.byId.get(other)?.kind === 'data';
+    const isSchema = (other: string) => other !== id && this.byId.get(other)?.kind === 'schema';
     const neighbors = () => new Map<string, string[]>();
     const references = neighbors();
     const referencedBy = neighbors();
     const add = (map: Map<string, string[]>, other: string, via: string) => map.set(other, [...(map.get(other) ?? []), via]);
-    for (const f of center.fields) if (f.ref && isData(f.ref)) add(references, f.ref, `field ${f.name}`);
-    for (const e of this.model.elements) if (isData(e.id)) for (const f of e.fields) if (f.ref === id) add(referencedBy, e.id, `field ${f.name}`);
+    for (const f of center.fields) if (f.ref && isSchema(f.ref)) add(references, f.ref, `field ${f.name}`);
+    for (const e of this.model.elements) if (isSchema(e.id)) for (const f of e.fields) if (f.ref === id) add(referencedBy, e.id, `field ${f.name}`);
     const users = new Map<string, Record<string, unknown>[]>();
     const use = (verb: string, entry: Record<string, unknown>) => users.set(verb, [...(users.get(verb) ?? []), entry]);
     for (const r of this.model.relations) {
-      if (r.from === id && isData(r.to)) add(references, r.to, `relation ${r.id}`);
-      else if (r.to === id && isData(r.from)) add(referencedBy, r.from, `relation ${r.id}`);
+      if (r.from === id && isSchema(r.to)) add(references, r.to, `relation ${r.id}`);
+      else if (r.to === id && isSchema(r.from)) add(referencedBy, r.from, `relation ${r.id}`);
       else {
         const other = r.from === id ? r.to : r.to === id ? r.from : undefined;
         const element = other ? this.byId.get(other) : undefined;
-        if (element && element.kind !== 'data') use(r.kind, { id: element.id, name: element.name, kind: element.kind, relationId: r.id });
+        if (element && element.kind !== 'schema') use(r.kind, { id: element.id, name: element.name, kind: element.kind, relationId: r.id });
       }
-      if (r.dataIds.includes(id) && this.byId.get(r.from)?.kind !== 'data' && this.byId.get(r.to)?.kind !== 'data') {
+      if (r.schemaIds.includes(id) && this.byId.get(r.from)?.kind !== 'schema' && this.byId.get(r.to)?.kind !== 'schema') {
         use('carried', { from: this.ref(r.from), to: this.ref(r.to), relationId: r.id });
       }
     }
@@ -265,8 +265,8 @@ export class ModelView {
     });
   }
 
-  fieldRefsTo(dataId: string): { id: string; name: string; field: string }[] {
-    return this.model.elements.flatMap((e) => e.fields.filter((f) => f.ref === dataId).map((f) => ({ id: e.id, name: e.name, field: f.name })));
+  fieldRefsTo(schemaId: string): { id: string; name: string; field: string }[] {
+    return this.model.elements.flatMap((e) => e.fields.filter((f) => f.ref === schemaId).map((f) => ({ id: e.id, name: e.name, field: f.name })));
   }
 
   /**
@@ -274,9 +274,9 @@ export class ModelView {
    * Relations are lifted to the listed elements (and, for a scope, to the outside neighbors they connect to),
    * the way the diagram draws them.
    */
-  outline(options: { scopeId?: string; depth: number; kinds?: ElementKind[]; includeData: boolean }): Record<string, unknown> {
+  outline(options: { scopeId?: string; depth: number; kinds?: ElementKind[]; includeSchemas: boolean }): Record<string, unknown> {
     const included = new Set<string>();
-    const shown = (e: Element) => options.includeData || e.kind !== 'data';
+    const shown = (e: Element) => options.includeSchemas || e.kind !== 'schema';
     const keep = (e: Element) => shown(e) && (!options.kinds?.length || options.kinds.includes(e.kind));
     const build = (parentId: string | undefined, level: number): Record<string, unknown>[] => {
       const nodes: Record<string, unknown>[] = [];
@@ -291,10 +291,10 @@ export class ModelView {
         delete node.parentId;
         if (child.technology) node.technology = child.technology;
         const kids = this.children(child.id);
-        const childCount = kids.filter((k) => k.kind !== 'data').length;
-        const dataCount = kids.length - childCount;
+        const childCount = kids.filter((k) => k.kind !== 'schema').length;
+        const schemaCount = kids.length - childCount;
         if (childCount) node.childCount = childCount;
-        if (dataCount) node.dataCount = dataCount;
+        if (schemaCount) node.schemaCount = schemaCount;
         if (level < options.depth) {
           const nested = build(child.id, level + 1);
           if (nested.length) node.children = nested;
@@ -305,7 +305,7 @@ export class ModelView {
     };
     const tree = build(options.scopeId, 1);
     const scope = options.scopeId ? this.byId.get(options.scopeId) : undefined;
-    const { threads, neighbors } = this.liftRelations(included, scope, options.includeData);
+    const { threads, neighbors } = this.liftRelations(included, scope, options.includeSchemas);
     const byKind: Record<string, number> = {};
     for (const e of this.model.elements) byKind[e.kind] = (byKind[e.kind] ?? 0) + 1;
     return pruned({
@@ -342,12 +342,12 @@ export class ModelView {
    * or, outside a scope, to the highest ancestor that is not the scope or above it. A single relation
    * between two listed elements stays as itself; everything else becomes a merged thread.
    */
-  private liftRelations(included: Set<string>, scope: Element | undefined, includeData: boolean): { threads: Record<string, unknown>[]; neighbors: string[] } {
+  private liftRelations(included: Set<string>, scope: Element | undefined, includeSchemas: boolean): { threads: Record<string, unknown>[]; neighbors: string[] } {
     const hidden = new Set(scope ? [...ancestorsOf(scope.id, this.byId), scope].map((e) => e.id) : []);
     const visibleFor = (id: string): { id: string; neighbor: boolean } | undefined => {
       const element = this.byId.get(id);
       if (!element) return undefined;
-      if (element.kind === 'data') return includeData && included.has(id) ? { id, neighbor: false } : undefined;
+      if (element.kind === 'schema') return includeSchemas && included.has(id) ? { id, neighbor: false } : undefined;
       const chain = [...ancestorsOf(id, this.byId), element];
       if (!scope || chain.some((e) => e.id === scope.id)) {
         const nearest = chain.findLast((e) => included.has(e.id));

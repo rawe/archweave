@@ -149,7 +149,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'What the human is looking at',
       description:
-        'Returns what the human is doing in ArchWeave right now: the view they are in (`view`, the view\'s key: ' + VIEW_KEY_LIST + ') and its scope (with breadcrumb), what is visible there (on the Architecture Map: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in Data Structures: `dataView`, either the catalog of all data structures by owner or the focused one with its fields, the data structures it references and that reference it, and the elements using it by verb; in Diagrams: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in Documents: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence, expect: block}]}]`), the selected elements and relations expanded in full (in Diagrams also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, data and applicable requirements; in Requirements `requirement` and `requirementFilter`; in Decisions `decision`, the selected decision in full, and `decisionFilter`, the element whose decisions the list shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20), the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
+        'Returns what the human is doing in ArchWeave right now: the view they are in (`view`, the view\'s key: ' + VIEW_KEY_LIST + ') and its scope (with breadcrumb), what is visible there (on the Architecture Map: the scope\'s children, outside neighbors marked `neighbor: true`, and `visibleRelations`, the threads drawn between them with the underlying relation ids; in Schemas: `schemaView`, either the catalog of all schemas by owner or the focused one with its fields, the schemas it references and that reference it, and the elements using it by verb; in Diagrams: `diagram`, the open diagram as get_element returns it, or `diagrams`, the list, when none is open; in Documents: `document`, the open document with its heading outline, and `docSelection`, what the human selected in it: {blockId, block (the block\'s Markdown as stored), text (as seen), markdown (the selection as written in the block), occurrence (which match of `markdown` in the block, 1-based), matches, before, after}, or `caret: true` with the block the caret is in; edit it with apply_changes `documents: [{id, replaceText: [{block, find: markdown, replace, occurrence, expect: block}]}]`), the selected elements and relations expanded in full (in Diagrams also `shapes` and `connectors`: the selected ones in full, a linked shape with its element) (code refs, notes, children, relations in and out, flows, schemas and applicable requirements; in Requirements `requirement` and `requirementFilter`; in Decisions `decision`, the selected decision in full, and `decisionFilter`, the element whose decisions the list shows), open notes across the model, `openDecisions` (open and assumed decisions across the model, newest first, at most 20), the changes the human made since your last get_context or apply_changes (the 20 most recent; `olderHumanChangesOmitted` counts the rest, which get_changes lists), and how many code links are stale. `ui.reportedAt` says when the browser reported this view; when no browser is connected, `uiHint` says the view may be out of date. Call this first whenever a request says "this", "here", "the selected" or otherwise refers to what the human sees.',
       annotations: { ...readOnly, idempotentHint: false },
     },
     async () => {
@@ -190,7 +190,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
           breadcrumb: scope ? [...ancestorsOf(scope.id, v.byId), scope].map((e) => ({ id: e.id, name: e.name })) : [],
           ...(ui.view === 'docs' && ui.docId ? { docId: ui.docId } : {}),
           ...(ui.view === 'docs' ? docContext(snapshot.model, ui) : {}),
-          ...(flow ? { flow: { id: flow.id, name: flow.name, summary: flow.summary || undefined, steps: flow.steps.map((s, i) => ({ step: i + 1, from: s.from, to: s.to, label: s.label, dataIds: s.dataIds.length ? s.dataIds : undefined })) } } : {}),
+          ...(flow ? { flow: { id: flow.id, name: flow.name, summary: flow.summary || undefined, steps: flow.steps.map((s, i) => ({ step: i + 1, from: s.from, to: s.to, label: s.label, schemaIds: s.schemaIds.length ? s.schemaIds : undefined })) } } : {}),
           ...visibleIn(v, ui, scope?.id),
         },
         ...(uiHint ? { uiHint } : {}),
@@ -209,19 +209,19 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Model outline',
       description:
-        'Returns an outline of the architecture: nested elements as {id, kind, name, summary, status, childCount, dataCount, children} starting at the top level or at `scopeId`, `depth` levels deep. `childCount` counts non-data children and `dataCount` the data structures an element owns; `children` is present only above the depth limit, so call again with a deeper `scopeId` or `depth` to expand. `relations` shows connectivity at the level returned: a single relation between two listed elements appears as itself (with `id`); relations between their descendants are lifted to the listed ancestors and merged into threads {from, to, count, relationIds (at most 10), kinds}. With `scopeId`, connections to elements outside the scope are lifted to outside `neighbors`, as on the diagram. `counts` covers the whole model, per kind including data. Data structures are left out of the outline unless `includeData` is true. `diagrams` lists every diagram as {id, name, summary, shapes} (shape count); read one with get_element. `documents` lists every document (page) as {id, name, summary, parent, blocks}; read one with get_document. `counts.decisions` counts the decisions per status; list them with list_decisions. Use list_requirements for the constraints counted in `counts.requirements`.',
+        'Returns an outline of the architecture: nested elements as {id, kind, name, summary, status, childCount, schemaCount, children} starting at the top level or at `scopeId`, `depth` levels deep. `childCount` counts the children that are not schemas and `schemaCount` only the schemas the element owns directly (its children of kind schema); `children` is present only above the depth limit, so call again with a deeper `scopeId` or `depth` to expand. `relations` shows connectivity at the level returned: a single relation between two listed elements appears as itself (with `id`); relations between their descendants are lifted to the listed ancestors and merged into threads {from, to, count, relationIds (at most 10), kinds}. With `scopeId`, connections to elements outside the scope are lifted to outside `neighbors`, as on the diagram. `counts` covers the whole model, per kind including schema. Schemas are left out of the outline unless `includeSchemas` is true. `diagrams` lists every diagram as {id, name, summary, shapes} (shape count); read one with get_element. `documents` lists every document (page) as {id, name, summary, parent, blocks}; read one with get_document. `counts.decisions` counts the decisions per status; list them with list_decisions. Use list_requirements for the constraints counted in `counts.requirements`.',
       inputSchema: {
         scopeId: Id.optional().describe('Element whose inside to outline. Omit for the whole system.'),
         depth: z.number().int().min(1).max(10).optional().describe('Levels of nesting to include. Default 2.'),
         kinds: z.array(ElementKind).optional().describe('Only list elements of these kinds (their filtered-out parents are skipped, not their children).'),
-        includeData: z.boolean().optional().describe('Include data structures (kind "data"). Default false.'),
+        includeSchemas: z.boolean().optional().describe('Include schemas (kind "schema"). Default false.'),
       },
       annotations: readOnly,
     },
-    async ({ scopeId, depth, kinds, includeData }) => {
+    async ({ scopeId, depth, kinds, includeSchemas }) => {
       const v = view();
       if (scopeId && !v.byId.has(scopeId)) throw new Error(`Unknown element \`${scopeId}\`.${didYouMean(scopeId, v.byId.values())}`);
-      const outline = v.outline({ scopeId, depth: depth ?? 2, kinds, includeData: includeData ?? false });
+      const outline = v.outline({ scopeId, depth: depth ?? 2, kinds, includeSchemas: includeSchemas ?? false });
       return ok(!v.model.elements.length && EMPTY_MODEL_HINT ? { ...outline, hint: EMPTY_MODEL_HINT } : outline);
     },
   );
@@ -231,7 +231,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Element in full',
       description:
-        'Returns one element in full: all fields, code refs, notes, parent chain, children, relations in and out (with the other end\'s name), flows it takes part in, the data it touches (for a data structure: who uses it and which fields reference it), the `diagrams` that show it, the `documents` that mention it (with the block ids), and `decisions`: those about it or about one of its ancestors, then the project-wide ones ({id, title, status, on: the ancestor, when inherited, projectWide: true for one about the whole project}), which bind it, plus `decisionsInside`, how many more are about elements inside it. The same scope rules apply to `requirements` and `requirementsInside`. Also accepts a relation, flow, diagram, document, requirement or decision id. Requirements and decisions include links to each other. A decision comes in full: `about` with names and kinds, `context`, `outcome`, `supersededBy` and `supersedes` with titles, `author`, `createdAt`, `decidedAt`, and the `documents` that mention it. A diagram comes as an outline: `direction`, `counts`, `shapes` nested in their groups (each with `label`, what it shows; `text` only when its own text replaces a linked name; `detail`; `link` {type, id, name, and for elements kind and status}; the style properties set on it; `at: [x, y, w, h]`), `connectors` with the properties set on them, and `lints`, the problems a reviewer would see.',
+        'Returns one element in full: all fields, code refs, notes, parent chain, children, relations in and out (with the other end\'s name), flows it takes part in, `schemas`, the schemas it touches and how (for a schema itself: `usedBy`, who uses it, and `referencedByFields`), the `diagrams` that show it, the `documents` that mention it (with the block ids), and `decisions`: those about it or about one of its ancestors, then the project-wide ones ({id, title, status, on: the ancestor, when inherited, projectWide: true for one about the whole project}), which bind it, plus `decisionsInside`, how many more are about elements inside it. The same scope rules apply to `requirements` and `requirementsInside`. Also accepts a relation, flow, diagram, document, requirement or decision id. Requirements and decisions include links to each other. A decision comes in full: `about` with names and kinds, `context`, `outcome`, `supersededBy` and `supersedes` with titles, `author`, `createdAt`, `decidedAt`, and the `documents` that mention it. A diagram comes as an outline: `direction`, `counts`, `shapes` nested in their groups (each with `label`, what it shows; `text` only when its own text replaces a linked name; `detail`; `link` {type, id, name, and for elements kind and status}; the style properties set on it; `at: [x, y, w, h]`), `connectors` with the properties set on them, and `lints`, the problems a reviewer would see.',
       inputSchema: {
         id: z.string().min(1).describe('Element, relation, flow, diagram, document, requirement or decision id.'),
         type: z.enum(['requirement', 'decision']).optional().describe('Select a requirement or decision explicitly when multiple items share an id.'),
@@ -406,7 +406,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
 Semantics:
 - \`summary\` (required): one line the human reads in the activity feed, e.g. "Model checkout components".
 - \`elements\`, \`relations\`, \`flows\`: upserts. With an existing \`id\` only the fields you send change. Without an id, or with an id that does not exist yet, the entry is created; new elements need \`kind\` and \`name\`, new relations \`from\` and \`to\`, new flows \`name\`. Element and flow ids are generated as slugs of the name, relation ids as "<from>-<kind>-<to>"; supplying your own readable id is fine. Give your own ids when later entries in the same change set refer to them; entries can refer to elements created in the same change set.
-- Lists you send (codeRefs, fields, tags, notes, steps, dataIds) replace the stored list. For small corrections use the additive helpers instead:
+- Lists you send (codeRefs, fields, tags, notes, steps, schemaIds) replace the stored list. For small corrections use the additive helpers instead:
   - elements and relations: \`addCodeRefs\` (appended; a ref already there, same path+symbol+lines, is not duplicated but re-sealed and takes the sent \`note\`), \`removeCodeRefs\` ([{path, symbol?, startLine?}]: all refs to the path, or only those with that symbol and/or start line);
   - elements: \`setFields\` ([{name, type?, optional?, description?, ref?}]: upsert by name, only given properties change, \`ref: null\` clears), \`removeFields\` (names), \`addNotes\` (texts), \`resolveNotes\` (note ids);
   - flows: \`updateSteps\` ([{index, ...properties, addCodeRefs?, removeCodeRefs?}]), \`insertSteps\` ([{index, step}], inserted before that index; index = step count appends), \`removeSteps\` (indices). Indices are 0-based (step number − 1) and refer to the steps before this patch.
@@ -416,7 +416,7 @@ Semantics:
 - Code refs with a line range are sealed by the server (\`digest\`, a hash of the linked lines) so later checks can tell moved code from edited code. A ref written without a digest is sealed to the current text: re-send a ref without its digest (in \`addCodeRefs\`) to accept edited code as still right. A ref resent exactly as read (same location and digest) keeps its seal. A digest sent with a new location claims the code there is the sealed text; when it is not, the change set is rejected. A ref that is stale already when written comes back as a warning.
 - \`expectedRevision\`: the revision you read; when the model has changed since, nothing is applied and you get an error. Optional.
 - \`remove\` deletes by id. Removing an element also removes its descendants, attached relations and the flow steps that touch it.
-- \`dataIds\` and field \`ref\`s you send must name data structures (kind "data"); otherwise the change set is rejected. References broken by a removal, or by an element no longer being of kind "data", are cleaned up with a warning.
+- \`schemaIds\` and field \`ref\`s you send must name schemas (kind "schema"); otherwise the change set is rejected. References broken by a removal, or by an element no longer being of kind "schema", are cleaned up with a warning.
 - Code ref paths are stored normalized (repo-relative, forward slashes, no "./"); an absolute path inside the repository is made relative, a path outside it is an error.
 - Do not send \`layout\`.
 
@@ -463,7 +463,7 @@ Decisions (the modeling guide says when to record one):
     'check_code_links',
     {
       title: 'Check and repair code links',
-      description: `Checks code refs against the repository and returns the stale ones with their owner (flow refs also name the 1-based \`step\`), plus built elements of kinds that should have code (app, service, component, module, data) without any code ref. Limit to one subtree with \`scopeId\`.
+      description: `Checks code refs against the repository and returns the stale ones with their owner (flow refs also name the 1-based \`step\`), plus built elements of kinds that should have code (app, service, component, module, schema) without any code ref. Limit to one subtree with \`scopeId\`.
 
 Refs with a line range are sealed when written: the server stores a \`digest\` of the linked lines (you never send it). A sealed ref is checked by its text:
 - moved: the text is no longer at its lines but found verbatim elsewhere in the file (with its symbol inside); \`suggestion\` is the new {startLine, endLine}.
@@ -623,7 +623,7 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
     {
       title: 'Export documentation',
       description:
-        'Returns the model as text: "markdown" is an architecture document (overview and per-scope Mermaid diagrams with element entries, data structures with field tables, flows as sequence diagrams); "mermaid" is just the diagrams; "json" is the raw model and layout. `scope` limits markdown and mermaid to one subtree. With `document`, returns that document as Markdown instead, embeds resolved to text (flows as Mermaid, data structures as field tables; drawn diagrams as image references to SVG files the browser export writes beside it), links to other documents as relative .md paths, and a "Sources" appendix.',
+        'Returns the model as text: "markdown" is an architecture document (overview and per-scope Mermaid diagrams with element entries, schemas with field tables, flows as sequence diagrams); "mermaid" is just the diagrams; "json" is the raw model and layout. `scope` limits markdown and mermaid to one subtree. With `document`, returns that document as Markdown instead, embeds resolved to text (flows as Mermaid, schemas as field tables; drawn diagrams as image references to SVG files the browser export writes beside it), links to other documents as relative .md paths, and a "Sources" appendix.',
       inputSchema: {
         format: z.enum(EXPORT_FORMATS),
         scope: Id.optional().describe('Element id whose subtree to export.'),
@@ -706,10 +706,10 @@ function visibleIn(v: ModelView, ui: UiState, scopeId: string | undefined): Reco
     if (diagram) return { diagram: diagramOutline(v.model, diagram) };
     return { ...(ui.diagramId ? { diagram: { id: ui.diagramId, missing: true } } : {}), diagrams: v.model.diagrams.map(diagramEntry) };
   }
-  if (ui.view === 'data-structures') {
-    // As in the browser: the first selected data structure is in focus; without one the catalog shows.
-    const focusId = ui.selectedElementIds.find((id) => v.byId.get(id)?.kind === 'data');
-    return { dataView: focusId ? v.dataFocus(focusId) : v.dataCatalog() };
+  if (ui.view === 'schemas') {
+    // As in the browser: the first selected schema is in focus; without one the catalog shows.
+    const focusId = ui.selectedElementIds.find((id) => v.byId.get(id)?.kind === 'schema');
+    return { schemaView: focusId ? v.schemaFocus(focusId) : v.schemaCatalog() };
   }
   if (ui.view !== 'map') return {};
   const projection = projectMap(v.model, scopeId);
@@ -787,7 +787,7 @@ function flowDetail(v: ModelView, id: string): Record<string, unknown> | undefin
       to: v.ref(s.to),
       label: s.label,
       ...(s.description ? { description: s.description } : {}),
-      ...(s.dataIds.length ? { data: s.dataIds.map((d) => v.ref(d)) } : {}),
+      ...(s.schemaIds.length ? { schemas: s.schemaIds.map((d) => v.ref(d)) } : {}),
       ...(s.codeRefs.length ? { codeRefs: s.codeRefs } : {}),
     })),
     ...(v.documentsMentioning('flow', id).length ? { documents: v.documentsMentioning('flow', id) } : {}),

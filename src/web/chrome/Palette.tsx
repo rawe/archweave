@@ -41,7 +41,7 @@ interface Entry {
   hint?: string;
   keys?: string;
   icon: ReactNode;
-  group: 'Elements' | 'Data Structures' | 'Requirements' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
+  group: 'Elements' | 'Schemas' | 'Requirements' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
   mono?: boolean;
   run: () => void;
 }
@@ -66,9 +66,9 @@ export function Palette() {
         id: `el:${el.id}`,
         label: el.name,
         detail: path || undefined,
-        hint: el.kind === 'data' ? 'data' : el.kind,
+        hint: el.kind,
         icon: <KindIcon kind={el.kind} size={15} />,
-        group: el.kind === 'data' ? 'Data Structures' : 'Elements',
+        group: el.kind === 'schema' ? 'Schemas' : 'Elements',
         run: () => navigateToElement(el.id),
       });
     }
@@ -114,11 +114,11 @@ export function Palette() {
       cmd('map', `Go to ${VIEWS.map.name}`, <Network {...ICON} />, () => setView('map'), '1'),
       cmd('requirements', `Go to ${VIEWS.requirements.name}`, <RequirementIcon {...ICON} />, () => setView('requirements'), '2'),
       cmd('decisions', `Go to ${VIEWS.decisions.name}`, <DecisionIcon {...ICON} />, () => setView('decisions'), '3'),
-      cmd('data-structures', `Go to ${VIEWS['data-structures'].name}`, <Braces {...ICON} />, () => setView('data-structures'), '4'),
+      cmd('schemas', `Go to ${VIEWS.schemas.name}`, <Braces {...ICON} />, () => setView('schemas'), '4'),
       cmd('flows', `Go to ${VIEWS.flows.name}`, <Rows3 {...ICON} />, () => setView('flows'), '5'),
       cmd('diagrams', `Go to ${VIEWS.diagrams.name}`, <Shapes {...ICON} />, () => setView('diagrams'), '6'),
       cmd('docs', `Go to ${VIEWS.docs.name}`, <FileText {...ICON} />, () => setView('docs'), '7'),
-      ...(view === 'diagrams' || view === 'docs' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'data-structures' ? 'New data structure' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
+      ...(view === 'diagrams' || view === 'docs' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'schemas' ? 'New schema' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
       cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, startNewRequirement),
       cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewDecision('question')),
       cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewDecision('decision')),
@@ -155,7 +155,7 @@ export function Palette() {
       const diagrams = entries.filter((e) => e.group === 'Diagrams').slice(0, 3);
       return [...here, ...flows, ...diagrams, ...entries.filter((e) => e.group === 'Commands')];
     }
-    const weight: Record<Entry['group'], number> = { Elements: 30, 'Data Structures': 28, Requirements: 27, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
+    const weight: Record<Entry['group'], number> = { Elements: 30, 'Schemas': 28, Requirements: 27, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
     return entries
       .map((e) => ({ e, score: Math.max(fuzzyScore(q, e.label), fuzzyScore(q, `${e.detail ?? ''} ${e.label}`) - 40) }))
       .filter((x) => x.score >= 0)

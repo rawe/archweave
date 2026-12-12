@@ -311,7 +311,7 @@ export function ArchitectureMap() {
     return projection.edges
       .filter((e) => positions[e.from] && positions[e.to])
       .map((e: ProjectedEdge) => {
-        const carries = [...new Set(e.relations.flatMap((r) => r.dataIds))]
+        const carries = [...new Set(e.relations.flatMap((r) => r.schemaIds))]
           .map((id) => byId.get(id))
           .filter((d): d is Element => !!d)
           .map((d) => ({ id: d.id, name: d.name }));

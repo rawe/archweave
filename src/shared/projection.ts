@@ -77,13 +77,13 @@ export function projectMap(model: Model, scopeId?: string): Projection {
 
   const childCount = new Map<string, number>();
   for (const el of model.elements) {
-    if (el.parentId && el.kind !== 'data') childCount.set(el.parentId, (childCount.get(el.parentId) ?? 0) + 1);
+    if (el.parentId && el.kind !== 'schema') childCount.set(el.parentId, (childCount.get(el.parentId) ?? 0) + 1);
   }
 
   /** The visible node standing in for an element on this canvas, if any. */
   const representative = (id: string): { id: string; role: 'inside' | 'neighbor' } | undefined => {
     const el = byId.get(id);
-    if (!el || el.kind === 'data' || hidden.has(id)) return undefined;
+    if (!el || el.kind === 'schema' || hidden.has(id)) return undefined;
     const chain = [...ancestorsOf(id, byId), el];
     if (scope) {
       const at = chain.findIndex((a) => a.id === scope.id);
@@ -111,7 +111,7 @@ export function projectMap(model: Model, scopeId?: string): Projection {
 
   const nodes: ProjectedNode[] = [];
   for (const el of model.elements) {
-    if (el.kind === 'data') continue;
+    if (el.kind === 'schema') continue;
     const inside = scope ? el.parentId === scope.id : !el.parentId || !byId.has(el.parentId);
     if (inside) nodes.push({ element: el, role: 'inside', childCount: childCount.get(el.id) ?? 0 });
     else if (neighborIds.has(el.id)) nodes.push({ element: el, role: 'neighbor', childCount: childCount.get(el.id) ?? 0 });

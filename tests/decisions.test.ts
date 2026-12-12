@@ -22,7 +22,7 @@ const SEED = {
     { id: 'checkout', kind: 'component', name: 'Checkout', parentId: 'api' },
     { id: 'pricing', kind: 'module', name: 'Pricing', parentId: 'checkout' },
     { id: 'db', kind: 'store', name: 'Orders DB' },
-    { id: 'order', kind: 'data', name: 'Order' },
+    { id: 'order', kind: 'schema', name: 'Order' },
   ],
 };
 
