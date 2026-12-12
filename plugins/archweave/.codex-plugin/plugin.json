@@ -1,6 +1,6 @@
 {
   "name": "archweave",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "ArchWeave setup plugin: runs ArchWeave in a repository with Docker Compose and connects the coding agent to its MCP server, which then guides every ArchWeave job.",
   "skills": "./skills/",
   "interface": {
