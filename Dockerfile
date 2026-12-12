@@ -7,11 +7,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build:web \
- && npx esbuild src/server/main.ts --bundle --platform=node --format=esm --target=node22 \
-      --outfile=dist/server/main.js \
-      --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" \
- && node scripts/copy-server-assets.mjs
+RUN npm run build
 
 # The server is bundled with its dependencies, so the runtime image needs no node_modules.
 # What it reads at run time (fonts, the SVG rasteriser) lies beside the bundle in dist/server/assets.

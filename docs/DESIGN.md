@@ -232,7 +232,7 @@ The browser imports the same files at build time for the prompts it suggests (em
 
 ## 5. Web UI
 
-React, Vite, `@xyflow/react` for the canvas, `elkjs` for automatic layout, `zustand` for state. The built UI is served by the server from `dist/web`. In development Vite proxies `/api` and `/mcp` to the server.
+React, Vite, `@xyflow/react` for the canvas, `elkjs` for automatic layout, `zustand` for state. In production the server serves the built UI from `dist/web`. In development (`src/server/dev.ts`) it runs Vite as middleware instead, on the same port.
 
 ### 5.1 Principles
 
@@ -464,7 +464,7 @@ In the Diagrams view, PNG and SVG are the open diagram, rendered by the image ro
 
 ## 6. Running
 
-- `npm run dev` for development, `npm run build && npm start` for a local production run inside any repository (`ARCHWEAVE_REPO_DIR=/path/to/repo`).
+- `npm run dev` for development (one process, one port), `npm run build && npm start` for a local production run inside any repository (`ARCHWEAVE_REPO_DIR=/path/to/repo`).
 - Docker: a small multi-stage image. `docker-compose.yml` in this repository is the snippet users copy next to their code: it mounts the repository at `/repo`, stores data in `/repo/.archweave`, publishes `127.0.0.1:4317`.
 - Agent connection: `{"mcpServers": {"archweave": {"type": "http", "url": "http://localhost:4317/mcp"}}}`.
 

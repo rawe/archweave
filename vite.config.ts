@@ -1,8 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-const server = process.env.ARCHWEAVE_DEV_SERVER ?? 'http://127.0.0.1:4317';
-
+// Builds the UI into dist/web for production. In development the server runs Vite as middleware (src/server/dev.ts).
 export default defineConfig({
   root: '.',
   plugins: [react()],
@@ -13,13 +12,5 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      // Server-sent events pass through untouched: no rewrite, no buffering.
-      '/api': { target: server, changeOrigin: false, timeout: 0, proxyTimeout: 0 },
-      '/mcp': { target: server, changeOrigin: false },
-    },
   },
 });

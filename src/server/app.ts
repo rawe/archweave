@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { serve } from '@hono/node-server';
+import { type ServerType, serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { Config } from './config.ts';
@@ -24,6 +24,8 @@ export interface Tuning {
 export interface Running {
   port: number;
   url: string;
+  /** The HTTP server, for a dev tool that attaches to it (Vite's hot reload socket). */
+  server: ServerType;
   close(): Promise<void>;
 }
 
@@ -37,7 +39,11 @@ export interface ArchWeave {
   close(): Promise<void>;
 }
 
-export async function createArchWeave(config: Config, tuning: Tuning = {}): Promise<ArchWeave> {
+/**
+ * `web` serves the UI after the API and MCP routes. Without it the server serves the built UI, which is
+ * what production runs; development passes the Vite dev server (see dev.ts).
+ */
+export async function createArchWeave(config: Config, tuning: Tuning = {}, web?: MiddlewareHandler): Promise<ArchWeave> {
   const repo = new Repo(config.repoDir, config.hostRepoPath);
   const persistence = new Persistence(config.dataDir, { debounceMs: tuning.debounceMs, defaultName: repo.name, log: tuning.log });
   const loaded = await persistence.load();
@@ -58,7 +64,8 @@ export async function createArchWeave(config: Config, tuning: Tuning = {}): Prom
   app.use('*', jsonBodyGuard);
   app.route('/api', apiRoutes({ store, session, repo, stale, dataDir: config.dataDir, version: config.version, hostRepoPath: config.hostRepoPath, keepAliveMs: tuning.keepAliveMs }));
   app.all('/mcp', (c) => handleMcpRequest(c.req.raw, { store, session, repo, stale, dataDir: config.dataDir, version: config.version, uiUrl }));
-  serveWeb(app, webDirCandidates(config.webDir));
+  if (web) app.use('*', web);
+  else serveWeb(app, webDirCandidates(config.webDir));
 
   const close = async () => {
     stopBroadcast();
@@ -81,6 +88,7 @@ export async function createArchWeave(config: Config, tuning: Tuning = {}): Prom
           resolve({
             port: info.port,
             url: uiUrl,
+            server,
             close: () =>
               new Promise<void>((done) => {
                 server.close(() => done());
@@ -145,13 +153,13 @@ function hasBody(request: Request): boolean {
   return request.headers.has('transfer-encoding') || (length !== null && length !== '0');
 }
 
+/** The built UI lies beside the server bundle (dist/web next to dist/server). Run from source, there is none. */
 function webDirCandidates(configured?: string): string[] {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  return configured ? [configured] : [path.resolve(here, '../web'), path.resolve(here, '../../dist/web')];
+  return [configured ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web')];
 }
 
 const NOT_BUILT =
-  '<!doctype html><title>ArchWeave</title><p>The ArchWeave server is running, but the web UI is not built. Run <code>npm run build:web</code>, or use <code>npm run dev</code>.</p>';
+  '<!doctype html><title>ArchWeave</title><p>The ArchWeave server is running without a built web UI. For development use <code>npm run dev</code>; to run the built version use <code>npm run build</code> and <code>npm start</code>.</p>';
 
 /** Serves the built UI. Looks for it on every request, so a UI built after startup is picked up. */
 function serveWeb(app: Hono, candidates: string[]): void {
