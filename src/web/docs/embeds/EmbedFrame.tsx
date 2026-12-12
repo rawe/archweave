@@ -3,7 +3,7 @@ import { ArrowUpRight, CircleDashed, FileText, MoveRight, Shapes, Workflow } fro
 import type { DocEmbed } from '../../../shared/model.ts';
 import { RequirementIcon } from '../../requirements/glyph.tsx';
 import { ListEmbed } from './ListEmbed.tsx';
-import { describeRef, type DocLookup, type ItemRef, missingText } from '../../../shared/documents/refs.ts';
+import { describeRef, type DocLookup, type ItemRef, missingText } from '../../../shared/docs/refs.ts';
 import { DecisionIcon } from '../../decisions/glyph.tsx';
 import { KindIcon } from '../../lib/kinds.tsx';
 import { useStore } from '../../state/store.ts';

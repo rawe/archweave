@@ -6,7 +6,7 @@ import { type Editor, Extension, type Range } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
 import type { DocList } from '../../../shared/model.ts';
-import type { RefType } from '../../../shared/documents/refs.ts';
+import type { RefType } from '../../../shared/docs/refs.ts';
 import { fuzzyScore } from '../../lib/fuzzy.ts';
 
 /** What the page should open the target picker for. */

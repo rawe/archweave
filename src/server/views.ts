@@ -1,8 +1,8 @@
 import { type CodeRef, type Decision, type Diagram, type Element, type ElementKind, type Flow, type Model, type ModelLink, normalizeCodePath, type Relation, type Requirement } from '../shared/model.ts';
 import { decisionsOn, decisionsWithin } from '../shared/decisions.ts';
 import { requirementsFor, requirementsWithin } from '../shared/requirements.ts';
-import { mentions } from '../shared/documents/pages.ts';
-import type { RefType } from '../shared/documents/refs.ts';
+import { mentions } from '../shared/docs/pages.ts';
+import type { RefType } from '../shared/docs/refs.ts';
 import { ancestorsOf, indexById } from '../shared/projection.ts';
 
 /** How many underlying relation ids a merged thread lists. */

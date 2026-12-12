@@ -6,7 +6,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { Link2 } from 'lucide-react';
 import { buildScene, renderSvg } from '../../../shared/diagram/scene.ts';
 import { LIGHT_THEME, THEMES } from '../../../shared/diagram/theme.ts';
-import { relationRows } from '../../../shared/documents/embedMarkdown.ts';
+import { relationRows } from '../../../shared/docs/embedMarkdown.ts';
 import { aboutNames, DECISION_STATUS_LABEL, elementDecisions, outcomeLabel } from '../../../shared/decisions.ts';
 import { REQUIREMENT_STATUS_LABEL } from '../../../shared/requirements.ts';
 import type { Decision, Diagram, Element, Flow, Relation, Requirement } from '../../../shared/model.ts';

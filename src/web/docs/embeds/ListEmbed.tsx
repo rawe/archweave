@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ListFilter, ListOrdered } from 'lucide-react';
-import { LIST_LABEL, listRows } from '../../../shared/documents/lists.ts';
+import { LIST_LABEL, listRows } from '../../../shared/docs/lists.ts';
 import type { DocList } from '../../../shared/model.ts';
 import { useStore } from '../../state/store.ts';
 import { openRef } from '../openRef.ts';

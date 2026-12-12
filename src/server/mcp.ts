@@ -29,7 +29,7 @@ import { ancestorsOf, descendantsOf, projectMap } from '../shared/projection.ts'
 import { prepareChanges } from './arrange.ts';
 import { diagramOutline, diagramSelection } from './diagramViews.ts';
 import { docContext, documentDetail, documentEntry } from './docViews.ts';
-import { pageMarkdown } from '../shared/documents/pageExport.ts';
+import { pageMarkdown } from '../shared/docs/pageExport.ts';
 import { EXPORT_FORMATS, exportModel } from './export.ts';
 import { EMPTY_MODEL_HINT, GUIDE_DESCRIPTION, GUIDE_TOPICS, INSTRUCTIONS } from './guide.ts';
 import { PLAYBOOKS } from './playbooks.ts';
@@ -171,7 +171,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
         !selectedRelations.length &&
         !drawn?.shapes.length &&
         !drawn?.connectors.length &&
-        !(ui.view === 'documents' && ui.docSelection) &&
+        !(ui.view === 'docs' && ui.docSelection) &&
         !(ui.view === 'requirements' && ui.requirementId) &&
         !(ui.view === 'decisions' && ui.decisionId);
       const browserConnected = session.browserCount > 0;
@@ -188,8 +188,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
           ...(reportedAt ? { reportedAt } : {}),
           scope: scope ? compact(scope) : ui.scopeId ? { id: ui.scopeId, missing: true } : 'top level',
           breadcrumb: scope ? [...ancestorsOf(scope.id, v.byId), scope].map((e) => ({ id: e.id, name: e.name })) : [],
-          ...(ui.view === 'documents' && ui.docId ? { docId: ui.docId } : {}),
-          ...(ui.view === 'documents' ? docContext(snapshot.model, ui) : {}),
+          ...(ui.view === 'docs' && ui.docId ? { docId: ui.docId } : {}),
+          ...(ui.view === 'docs' ? docContext(snapshot.model, ui) : {}),
           ...(flow ? { flow: { id: flow.id, name: flow.name, summary: flow.summary || undefined, steps: flow.steps.map((s, i) => ({ step: i + 1, from: s.from, to: s.to, label: s.label, dataIds: s.dataIds.length ? s.dataIds : undefined })) } } : {}),
           ...visibleIn(v, ui, scope?.id),
         },
@@ -575,7 +575,7 @@ With \`repair: true\` it also changes the model, in one journaled change set: ev
         ...(flowId ? { flowId } : {}),
         ...(diagramId ? { diagramId } : {}),
         ...(shapeIds?.length ? { shapeIds } : {}),
-        ...(docId ? { docId, view: 'documents' as const } : {}),
+        ...(docId ? { docId, view: 'docs' as const } : {}),
         ...(blockId ? { blockId } : {}),
         ...(requirementId ? { requirementId, view: 'requirements' as const } : {}),
         ...(decisionId ? { decisionId, view: 'decisions' as const } : {}),

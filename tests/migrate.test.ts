@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 
 describe('migrating a data directory', () => {
-  it('moves docs/ to documents/ and renames the map canvases in layout.json', async () => {
+  it('renames the map canvases in layout.json and leaves docs/ as it is', async () => {
     const dir = tempDir();
     write(dir, 'docs/guide.json', GUIDE);
     write(dir, 'layout.json', LEGACY_LAYOUT);
@@ -28,15 +28,14 @@ describe('migrating a data directory', () => {
     const report = await migrateDataDir(dir);
 
     expect(report.problems).toEqual([]);
-    expect(report.changes).toEqual(['docs/ → documents/', 'layout.json: 2 canvas keys structure:… → map:…']);
-    expect(fs.existsSync(path.join(dir, 'docs'))).toBe(false);
-    expect(read(dir, 'documents/guide.json')).toEqual(GUIDE);
+    expect(report.changes).toEqual(['layout.json: 2 canvas keys structure:… → map:…']);
+    expect(read(dir, 'docs/guide.json')).toEqual(GUIDE);
+    expect(fs.existsSync(path.join(dir, 'documents'))).toBe(false);
     expect(read(dir, 'layout.json')).toEqual({ 'map:api': { checkout: { x: 3, y: 4 } }, 'map:root': { api: { x: 1, y: 2 } } });
   });
 
   it('changes nothing the second time, nor in a current directory', async () => {
     const dir = tempDir();
-    write(dir, 'docs/guide.json', GUIDE);
     write(dir, 'layout.json', LEGACY_LAYOUT);
     await migrateDataDir(dir);
     const layout = fs.readFileSync(path.join(dir, 'layout.json'), 'utf8');
@@ -48,31 +47,12 @@ describe('migrating a data directory', () => {
 
   it('only reports in a dry run', async () => {
     const dir = tempDir();
-    write(dir, 'docs/guide.json', GUIDE);
     write(dir, 'layout.json', LEGACY_LAYOUT);
 
     const report = await migrateDataDir(dir, { dryRun: true });
 
-    expect(report.changes).toHaveLength(2);
-    expect(describeMigration(report, true)[0]).toBe('would migrate: docs/ → documents/');
-    expect(fs.existsSync(path.join(dir, 'docs', 'guide.json'))).toBe(true);
-    expect(fs.existsSync(path.join(dir, 'documents'))).toBe(false);
+    expect(describeMigration(report, true)).toEqual(['would migrate: layout.json: 2 canvas keys structure:… → map:…']);
     expect(read(dir, 'layout.json')).toEqual(LEGACY_LAYOUT);
-  });
-
-  it('merges into an existing documents/ and leaves clashing files in docs/', async () => {
-    const dir = tempDir();
-    write(dir, 'docs/guide.json', GUIDE);
-    write(dir, 'docs/setup.json', { name: 'Setup' });
-    write(dir, 'documents/guide.json', { name: 'Newer guide' });
-
-    const report = await migrateDataDir(dir);
-
-    expect(report.changes).toEqual(['docs/setup.json → documents/setup.json']);
-    expect(report.problems).toEqual(['docs/guide.json left in place: documents/guide.json exists']);
-    expect(read(dir, 'documents/guide.json')).toEqual({ name: 'Newer guide' });
-    expect(read(dir, 'documents/setup.json')).toEqual({ name: 'Setup' });
-    expect(fs.readdirSync(path.join(dir, 'docs'))).toEqual(['guide.json']);
   });
 
   it('keeps a position already stored under the new key', async () => {
@@ -94,7 +74,7 @@ describe('migrating a data directory', () => {
     expect(fs.readFileSync(path.join(dir, 'layout.json'), 'utf8')).toBe('{ "structure:root": ');
   });
 
-  it('runs when the server starts, so an older project opens with its documents and positions', async () => {
+  it('runs when the server starts, so an older project opens with its positions', async () => {
     const repoDir = tempRepo({});
     const dataDir = path.join(repoDir, '.archweave');
     write(dataDir, 'model.json', { name: 'Shop', elements: [{ id: 'api', kind: 'service', name: 'API' }] });
@@ -111,6 +91,6 @@ describe('migrating a data directory', () => {
     const snapshot = archweave.store.snapshot();
     expect(snapshot.model.documents.map((d) => d.id)).toEqual(['guide']);
     expect(snapshot.layout).toEqual({ 'map:root': { api: { x: 1, y: 2 } } });
-    expect(logs).toContain('migrated: docs/ → documents/');
+    expect(logs).toContain('migrated: layout.json: 1 canvas key structure:… → map:…');
   });
 });

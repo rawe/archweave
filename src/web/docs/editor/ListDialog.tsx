@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { LIST_LABEL, listRows, RECORD_STATUS_LABEL } from '../../../shared/documents/lists.ts';
+import { LIST_LABEL, listRows, RECORD_STATUS_LABEL } from '../../../shared/docs/lists.ts';
 import { DECISION_STATUSES, REQUIREMENT_STATUSES, type DocList } from '../../../shared/model.ts';
 import { ScopeFilter } from '../../inspector/ElementScope.tsx';
 import { Segmented } from '../../inspector/fields.tsx';

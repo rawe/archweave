@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { pageHref, resolveLinks } from '../../shared/documents/pageExport.ts';
+import { pageHref, resolveLinks } from '../../shared/docs/pageExport.ts';
 import type { Document } from '../../shared/model.ts';
 import { useStore } from '../state/store.ts';
 import { Embed } from './embeds/EmbedFrame.tsx';

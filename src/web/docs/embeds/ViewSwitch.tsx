@@ -1,5 +1,5 @@
-import { embedViews } from '../../../shared/documents/embeds.ts';
-import type { ItemRef } from '../../../shared/documents/refs.ts';
+import { embedViews } from '../../../shared/docs/embeds.ts';
+import type { ItemRef } from '../../../shared/docs/refs.ts';
 import type { Model } from '../../../shared/model.ts';
 import { cx } from '../../lib/dom.ts';
 

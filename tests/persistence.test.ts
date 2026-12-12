@@ -543,7 +543,7 @@ describe('Persistence', () => {
       const first = await boot(dir);
       first.store.apply({ documents: [{ id: 'guide', name: 'Guide', insertBlocks: [{ blocks: [{ id: 'b-1', md: '# Guide' }, { id: 'b-2', embed: { item: { type: 'flow', id: 'buy' } } }] }] }] }, 'human');
       await first.persistence.flush();
-      const file = path.join(dir, 'documents', 'guide.json');
+      const file = path.join(dir, 'docs', 'guide.json');
       expect(fs.readFileSync(file, 'utf8')).toBe(
         `${JSON.stringify({ version: 1, name: 'Guide', blocks: [{ id: 'b-1', md: '# Guide' }, { id: 'b-2', embed: { item: { type: 'flow', id: 'buy' } } }] }, null, 2)}\n`,
       );
@@ -563,8 +563,8 @@ describe('Persistence', () => {
 
     it('starts with a document file holding a block without text or embed, filling in an empty text', async () => {
       const dir = tempDir();
-      fs.mkdirSync(path.join(dir, 'documents'), { recursive: true });
-      fs.writeFileSync(path.join(dir, 'documents', 'guide.json'), JSON.stringify({ name: 'Guide', blocks: [{ id: 'b-1', md: 'Hi' }, { id: 'empty' }] }));
+      fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'docs', 'guide.json'), JSON.stringify({ name: 'Guide', blocks: [{ id: 'b-1', md: 'Hi' }, { id: 'empty' }] }));
       const { store, logs } = await boot(dir);
       expect(store.snapshot().model.documents[0]?.blocks).toEqual([{ id: 'b-1', md: 'Hi' }, { id: 'empty', md: '' }]);
       expect(logs.join('\n')).toMatch(/empty/);
@@ -588,7 +588,7 @@ describe('Persistence', () => {
       await persistence.flush();
       await persistence.flush();
       expect(edited).toBe(true);
-      expect(JSON.parse(fs.readFileSync(path.join(dir, 'documents', 'guide.json'), 'utf8')).blocks[0].md).toBe('B');
+      expect(JSON.parse(fs.readFileSync(path.join(dir, 'docs', 'guide.json'), 'utf8')).blocks[0].md).toBe('B');
     });
   });
 });

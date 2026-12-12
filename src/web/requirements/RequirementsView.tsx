@@ -54,7 +54,7 @@ export function RequirementsView() {
         <ViewHeading view="requirements" className="column-heading" />
         <div className="decisions-column">
           {!model.requirements.length && !draft ? (
-            <div className="view-empty decisions-empty">
+            <div className="docs-empty decisions-empty">
               <p>Requirements describe what must be true. Apply one to the whole project or to specific elements, then link the decisions that explain how to meet it.</p>
               {create}
             </div>

@@ -3,7 +3,7 @@ import { ArchitectureMap } from './canvas/ArchitectureMap.tsx';
 import { DataStructuresView } from './dataStructures/DataStructuresView.tsx';
 import { FlowsView } from './flows/FlowsView.tsx';
 import { DiagramsView } from './diagrams/DiagramsView.tsx';
-import { DocumentsView } from './documents/DocumentsView.tsx';
+import { DocsView } from './docs/DocsView.tsx';
 import { RequirementsView } from './requirements/RequirementsView.tsx';
 import { DecisionsView } from './decisions/DecisionsView.tsx';
 import { Inspector } from './inspector/Inspector.tsx';
@@ -45,7 +45,7 @@ export function App() {
           {loaded && view === 'data-structures' && <DataStructuresView />}
           {loaded && view === 'flows' && <FlowsView />}
           {loaded && view === 'diagrams' && <DiagramsView />}
-          {loaded && view === 'documents' && <DocumentsView />}
+          {loaded && view === 'docs' && <DocsView />}
           {!loaded && <div className="loading">{connection === 'offline' ? 'Waiting for the ArchWeave server…' : ''}</div>}
           {empty && view === 'map' && <EmptyState />}
         </main>

@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode, type RefObject } from 'react';
 import { FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
-import { describeRef, formatRef, type ItemRef, type RefType } from '../../shared/documents/refs.ts';
+import { describeRef, formatRef, type ItemRef, type RefType } from '../../shared/docs/refs.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
 import { REQUIREMENT_STATUS_LABEL } from '../../shared/requirements.ts';

@@ -1,8 +1,8 @@
-import { formatRef } from '../../shared/documents/refs.ts';
+import { formatRef } from '../../shared/docs/refs.ts';
 import { oneLine } from '../../shared/markdown.ts';
 import { slugify, uniqueId, type Requirement, type RequirementPatch } from '../../shared/model.ts';
 import { requirementsMarkdown } from '../../shared/requirements.ts';
-import { downloadMarkdown } from '../documents/exportHtml.ts';
+import { downloadMarkdown } from '../docs/exportHtml.ts';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { copyText } from '../lib/dom.ts';
 import { commit, getState, selectRequirement, setView, toast } from '../state/store.ts';

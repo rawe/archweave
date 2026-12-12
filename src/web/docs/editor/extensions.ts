@@ -12,9 +12,9 @@ import { UniqueID } from '@tiptap/extension-unique-id';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
-import { listUri, parseListUri } from '../../../shared/documents/lists.ts';
-import { embedLine, newBlockId } from '../../../shared/documents/pages.ts';
-import { formatRef, parseRef } from '../../../shared/documents/refs.ts';
+import { listUri, parseListUri } from '../../../shared/docs/lists.ts';
+import { embedLine, newBlockId } from '../../../shared/docs/pages.ts';
+import { formatRef, parseRef } from '../../../shared/docs/refs.ts';
 
 /** The node types a page is made of at the top level: each is one block. */
 export const BLOCK_TYPES = ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock', 'horizontalRule', 'table', 'embed'];

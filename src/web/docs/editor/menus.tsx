@@ -7,7 +7,7 @@ import type { Editor } from '@tiptap/core';
 import type { EditorState } from '@tiptap/pm/state';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, FileText, Italic, Link2, Link2Off, Quote, Trash2 } from 'lucide-react';
-import { describeRef, type ItemRef, parseLink } from '../../../shared/documents/refs.ts';
+import { describeRef, type ItemRef, parseLink } from '../../../shared/docs/refs.ts';
 import type { DocRef } from '../../../shared/model.ts';
 import { cx } from '../../lib/dom.ts';
 import { useStore } from '../../state/store.ts';

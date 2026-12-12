@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
-import { resolveView } from '../../../shared/documents/embeds.ts';
-import type { ItemRef } from '../../../shared/documents/refs.ts';
+import { resolveView } from '../../../shared/docs/embeds.ts';
+import type { ItemRef } from '../../../shared/docs/refs.ts';
 import { SequenceDiagram } from '../../flows/SequenceDiagram.tsx';
 import { useStore } from '../../state/store.ts';
 import { DataExample, DataFields, DecisionCard, DiagramImage, ElementCard, ElementChildren, ElementDecisionList, ElementRelations, FlowSteps, RelationCard, RequirementCard } from './views.tsx';

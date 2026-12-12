@@ -83,7 +83,7 @@ export function DecisionsView() {
         <ViewHeading view="decisions" className="column-heading" />
         <div className="decisions-column">
           {!model.decisions.length && !draft ? (
-            <div className="view-empty decisions-empty">
+            <div className="docs-empty decisions-empty">
               <p>
                 Decisions keep the questions that came up about the architecture and how they were settled, at the elements they concern, so
                 nobody has to ask twice. Open questions and assumptions stay visible until they are settled.

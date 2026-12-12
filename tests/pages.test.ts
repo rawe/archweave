@@ -11,9 +11,9 @@ import {
   movePage,
   parseEmbedLine,
   splitMarkdown,
-} from '../src/shared/documents/pages.ts';
+} from '../src/shared/docs/pages.ts';
 import { Document, Model, type DocumentPatch } from '../src/shared/model.ts';
-import { pageMarkdown } from '../src/shared/documents/pageExport.ts';
+import { pageMarkdown } from '../src/shared/docs/pageExport.ts';
 import { docContext } from '../src/server/docViews.ts';
 import { Store } from '../src/server/store.ts';
 
@@ -400,7 +400,7 @@ describe('a page for others to read', () => {
   });
 
   it('gives the agent the selection with its occurrence and surroundings', () => {
-    const ui = { view: 'documents' as const, docId: 'guide', selectedElementIds: [], selectedRelationIds: [], selectedShapeIds: [], docSelection: { blockId: 'b-text', text: 'order service', markdown: 'order service', occurrence: 2 } };
+    const ui = { view: 'docs' as const, docId: 'guide', selectedElementIds: [], selectedRelationIds: [], selectedShapeIds: [], docSelection: { blockId: 'b-text', text: 'order service', markdown: 'order service', occurrence: 2 } };
     expect(docContext(model, ui).docSelection).toMatchObject({
       blockId: 'b-text',
       occurrence: 2,

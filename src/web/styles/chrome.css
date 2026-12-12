@@ -19,7 +19,7 @@
 }
 
 /* Reading surfaces sit on the same canvas as the drawings. Keep their tools clear while scrolling. */
-.documents-scroll,
+.docs-scroll,
 .decisions-scroll,
 .catalog {
   position: absolute;
@@ -30,7 +30,7 @@
   scroll-padding-block: 12px 64px;
 }
 
-.documents-scroll > .page,
+.docs-scroll > .page,
 .decisions-column:not(:has(.decisions-empty)) {
   background: var(--surface);
   border: 1px solid var(--line);

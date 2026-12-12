@@ -11,7 +11,7 @@ describe('browser addresses', () => {
     expect(parseHash('#/map')).toMatchObject({ view: 'map', scopeId: undefined });
     expect(parseHash('#/map/api')).toMatchObject({ view: 'map', scopeId: 'api' });
     expect(parseHash('#/data-structures/order')).toMatchObject({ view: 'data-structures', selection: { elementIds: ['order'], relationIds: [] } });
-    expect(parseHash('#/documents/guides%2Fsetup.md')).toMatchObject({ view: 'documents', docId: 'guides/setup.md' });
+    expect(parseHash('#/docs/guides%2Fsetup.md')).toMatchObject({ view: 'docs', docId: 'guides/setup.md' });
     expect(parseHash('#/flows/checkout')).toMatchObject({ view: 'flows', flowId: 'checkout' });
     expect(parseHash('#/diagrams/overview')).toMatchObject({ view: 'diagrams', diagramId: 'overview' });
     expect(parseHash('#/requirements')).toMatchObject({ view: 'requirements' });
@@ -19,7 +19,7 @@ describe('browser addresses', () => {
   });
 
   it('writes the same addresses it reads, so links keep working both ways', () => {
-    for (const hash of ['#/map', '#/map/api', '#/data-structures', '#/data-structures/order', '#/documents', '#/documents/guides%2Fsetup.md', '#/flows/checkout', '#/diagrams/overview', '#/requirements']) {
+    for (const hash of ['#/map', '#/map/api', '#/data-structures', '#/data-structures/order', '#/docs', '#/docs/guides%2Fsetup.md', '#/flows/checkout', '#/diagrams/overview', '#/requirements']) {
       expect(hashOf(at(hash))).toBe(hash);
     }
   });
@@ -30,8 +30,6 @@ describe('browser addresses', () => {
       ['#/structure/api', '#/map/api'],
       ['#/data', '#/data-structures'],
       ['#/data/order', '#/data-structures/order'],
-      ['#/docs', '#/documents'],
-      ['#/docs/guides%2Fsetup.md', '#/documents/guides%2Fsetup.md'],
     ];
     for (const [old, now] of legacy) {
       expect(parseHash(old)).toEqual(parseHash(now));
@@ -43,5 +41,6 @@ describe('browser addresses', () => {
     expect(parseHash('#/architecture-map')).toBeNull();
     expect(parseHash('#/data-structure')).toBeNull();
     expect(parseHash('#/constructor')).toBeNull();
+    expect(parseHash('#/documents')).toBeNull();
   });
 });

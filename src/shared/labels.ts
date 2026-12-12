@@ -47,7 +47,7 @@ export const VIEWS: Record<ViewKey, ViewInfo> = {
     name: 'Diagrams',
     summary: 'Drawings made separately to explain one idea. Their shapes can link to the model.',
   },
-  documents: {
+  docs: {
     name: 'Documents',
     summary: 'Pages about the architecture, with live views of the model inside.',
   },

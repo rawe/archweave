@@ -1,6 +1,6 @@
 /** Documents as the agent reads them: entries for lists, one document in full, and the human's selection in one. */
-import { blockMarkdown, documentBody, headingOutline, mentions, missingTargets, occurrences } from '../shared/documents/pages.ts';
-import { describeRef } from '../shared/documents/refs.ts';
+import { blockMarkdown, documentBody, headingOutline, mentions, missingTargets, occurrences } from '../shared/docs/pages.ts';
+import { describeRef } from '../shared/docs/refs.ts';
 import type { Document, DocRef, Model, UiState } from '../shared/model.ts';
 import { pruned } from './views.ts';
 

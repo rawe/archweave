@@ -13,7 +13,7 @@ import './styles/dataStructures.css';
 import './styles/flows.css';
 import './styles/diagrams.css';
 import './styles/code.css';
-import './styles/documents.css';
+import './styles/docs.css';
 import './styles/decisions.css';
 import './styles/requirements.css';
 import { App } from './App.tsx';

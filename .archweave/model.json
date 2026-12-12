@@ -13,7 +13,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "AgentPresence",
-          "startLine": 747,
+          "startLine": 748,
           "digest": "ifHPZnDL7Mav"
         }
       ],
@@ -1308,7 +1308,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "FocusRequest",
-          "startLine": 754,
+          "startLine": 755,
           "digest": "cKOJ0ox4aUmy"
         }
       ],
@@ -1969,7 +1969,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "slugify",
-          "startLine": 819,
+          "startLine": 820,
           "digest": "Q02Oq3HI094t"
         }
       ]
@@ -2547,7 +2547,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "Snapshot",
-          "startLine": 797,
+          "startLine": 798,
           "digest": "EMfJlbtDbHZw"
         }
       ],
@@ -2580,7 +2580,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "StaleLink",
-          "startLine": 786,
+          "startLine": 787,
           "digest": "NSTVuPXab-Jy"
         }
       ],
@@ -2680,7 +2680,7 @@
         {
           "path": "src/shared/model.ts",
           "symbol": "UiState",
-          "startLine": 711,
+          "startLine": 712,
           "digest": "xHsDT-MVTSCw"
         }
       ],

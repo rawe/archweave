@@ -98,7 +98,7 @@ export function useShortcuts() {
           return;
         case 'n':
         case 'N':
-          if (s.view === 'flows' || s.view === 'documents') return;
+          if (s.view === 'flows' || s.view === 'docs') return;
           e.preventDefault();
           sendCanvasCommand('compose');
           return;
@@ -111,7 +111,7 @@ export function useShortcuts() {
           return;
         case 'Backspace':
         case 'Delete':
-          if (s.view === 'flows' || s.view === 'documents' || s.view === 'decisions' || s.view === 'requirements') return;
+          if (s.view === 'flows' || s.view === 'docs' || s.view === 'decisions' || s.view === 'requirements') return;
           e.preventDefault();
           if (s.view === 'diagrams') removeShapes(s.selectedShapeIds);
           else void deleteSelection();

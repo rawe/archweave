@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { GripVertical, Link2 } from 'lucide-react';
-import { formatLink } from '../../../shared/documents/refs.ts';
+import { formatLink } from '../../../shared/docs/refs.ts';
 import { Menu } from '../../chrome/primitives.tsx';
 import { copyText } from '../../lib/dom.ts';
 import { getState, toast } from '../../state/store.ts';

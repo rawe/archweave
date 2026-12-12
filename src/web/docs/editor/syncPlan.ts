@@ -6,7 +6,7 @@
  * `form` gives a stored block as the editor writes it (`loadedForm`); the editor's blocks are compared with that,
  * so a block the editor merely writes differently does not count as edited.
  */
-import { blockMarkdown } from '../../../shared/documents/pages.ts';
+import { blockMarkdown } from '../../../shared/docs/pages.ts';
 import type { DocumentPatch } from '../../../shared/model.ts';
 import { type Block, sameBlock } from './blocks.ts';
 

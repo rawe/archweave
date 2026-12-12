@@ -13,9 +13,9 @@ describe('view vocabulary', () => {
   it('uses the agreed names and keeps the stable keys', () => {
     expect(VIEWS.map.name).toBe('Architecture Map');
     expect(VIEWS['data-structures'].name).toBe('Data Structures');
-    expect(VIEWS.documents.name).toBe('Documents');
+    expect(VIEWS.docs.name).toBe('Documents');
     expect(TERMS).toMatchObject({ content: 'Architecture Content', model: 'Architecture Model', views: 'Views' });
-    expect(VIEW_KEYS).toEqual(['map', 'requirements', 'decisions', 'data-structures', 'flows', 'diagrams', 'documents']);
+    expect(VIEW_KEYS).toEqual(['map', 'requirements', 'decisions', 'data-structures', 'flows', 'diagrams', 'docs']);
   });
 
   it('tells agents the names the human reads and the keys the tools take', () => {

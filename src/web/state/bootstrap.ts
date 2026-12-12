@@ -215,7 +215,7 @@ function uiStateOf(s: State): UiState {
     scopeId: s.view === 'map' ? s.scopeId : undefined,
     flowId: s.view === 'flows' ? s.flowId : undefined,
     diagramId: s.view === 'diagrams' ? s.diagramId : undefined,
-    docId: s.view === 'documents' ? s.docId : undefined,
+    docId: s.view === 'docs' ? s.docId : undefined,
     requirementId: s.view === 'requirements' ? s.requirementId : undefined,
     requirementAbout: s.view === 'requirements' ? s.requirementAbout : undefined,
     decisionId: s.view === 'decisions' ? s.decisionId : undefined,
@@ -223,16 +223,16 @@ function uiStateOf(s: State): UiState {
     selectedElementIds: s.selection.elementIds,
     selectedRelationIds: s.selection.relationIds,
     selectedShapeIds: s.view === 'diagrams' ? s.selectedShapeIds : [],
-    docSelection: s.view === 'documents' && s.docId ? s.docSelection : undefined,
+    docSelection: s.view === 'docs' && s.docId ? s.docSelection : undefined,
   };
 }
 
 /** `to` is `from`, an empty Flows, Diagrams or Documents view, with the item that view opens on its own. */
 function opensFirst(from: string, to: string): boolean {
-  return /^#\/(flows|diagrams|documents)$/.test(from) && to.startsWith(`${from}/`);
+  return /^#\/(flows|diagrams|docs)$/.test(from) && to.startsWith(`${from}/`);
 }
 
-/** An address that names a view by its key from before the rename (`#/structure`, `#/data`, `#/docs`). */
+/** An address that names a view by its key from before the rename (`#/structure`, `#/data`). */
 function isLegacyHash(hash: string): boolean {
   return Object.hasOwn(LEGACY_VIEW_KEYS, hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '');
 }
@@ -253,7 +253,7 @@ export function hashOf(s: State): string {
   if (s.view === 'flows') return s.flowId ? `#/flows/${s.flowId}` : '#/flows';
   if (s.view === 'diagrams') return s.diagramId ? `#/diagrams/${s.diagramId}` : '#/diagrams';
   // A document id may be a path with slashes; encoded, it stays one segment of the address.
-  if (s.view === 'documents') return s.docId ? `#/documents/${encodeURIComponent(s.docId)}` : '#/documents';
+  if (s.view === 'docs') return s.docId ? `#/docs/${encodeURIComponent(s.docId)}` : '#/docs';
   if (s.view === 'requirements') return recordHash('requirements', s.requirementId, s.requirementAbout, s.requirementOnly);
   if (s.view === 'decisions') return decisionsHash(s);
   // The focused structure is part of the address, so Back returns to the previous focus.
@@ -276,7 +276,7 @@ export function parseHash(hash: string): Partial<State> | null {
     scopeId: p === 'map' && id ? decodeURIComponent(id) : undefined,
     flowId: p === 'flows' && id ? decodeURIComponent(id) : undefined,
     ...(p === 'diagrams' ? { diagramId: id ? decodeURIComponent(id) : undefined } : {}),
-    ...(p === 'documents' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
+    ...(p === 'docs' ? { docId: id ? decodeURIComponent(id) : undefined } : {}),
     ...(p === 'decisions' ? parseDecisionsAddress(id, query) : {}),
     ...(p === 'data-structures' ? { selection: { elementIds: id ? [decodeURIComponent(id)] : [], relationIds: [] } } : {}),
   };

@@ -679,10 +679,10 @@ export interface JournalEntry {
 
 /**
  * The keys of the views (the tabs), in tab order. They name a view in the browser address (`#/map`,
- * `#/data-structures`, `#/documents`), in `view` of the UI state and of `focus_ui`, and in the export's
+ * `#/data-structures`, `#/docs`), in `view` of the UI state and of `focus_ui`, and in the export's
  * `views` parameter. What a view is called lives in `VIEWS` (`shared/labels.ts`); a key is never shown as text.
  */
-export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'data-structures', 'flows', 'diagrams', 'documents'] as const;
+export const VIEW_KEYS = ['map', 'requirements', 'decisions', 'data-structures', 'flows', 'diagrams', 'docs'] as const;
 export const ViewKey = z.enum(VIEW_KEYS);
 export type ViewKey = z.infer<typeof ViewKey>;
 
@@ -690,7 +690,7 @@ export type ViewKey = z.infer<typeof ViewKey>;
  * Keys used before the views were renamed, for addresses and export links saved since. Only read, never written:
  * `viewKeyOf` maps them, and `server/migrate.ts` moves stored data off them.
  */
-export const LEGACY_VIEW_KEYS: Readonly<Record<string, ViewKey>> = { structure: 'map', data: 'data-structures', docs: 'documents' };
+export const LEGACY_VIEW_KEYS: Readonly<Record<string, ViewKey>> = { structure: 'map', data: 'data-structures' };
 
 /** The view a key names, accepting the legacy keys; undefined for anything else. */
 export function viewKeyOf(key: string): ViewKey | undefined {

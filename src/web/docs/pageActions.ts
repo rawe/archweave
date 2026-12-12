@@ -1,4 +1,4 @@
-import { childPages, movePage, type PageDrop } from '../../shared/documents/pages.ts';
+import { childPages, movePage, type PageDrop } from '../../shared/docs/pages.ts';
 import { type Document, slugify, uniqueId } from '../../shared/model.ts';
 import { api } from '../api.ts';
 import { confirmAction } from '../chrome/Confirm.tsx';

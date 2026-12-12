@@ -93,7 +93,7 @@ export function ExportDialog() {
           <legend>Format</legend>
           <div className="format-grid">
             {/* Documents have no canvas to capture; a document exports from its own page menu. */}
-            {FORMATS.filter((f) => view !== 'documents' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
+            {FORMATS.filter((f) => view !== 'docs' || (f.id !== 'png' && f.id !== 'svg')).map((f) => (
               <label key={f.id} className={cx('format', format === f.id && 'is-active')}>
                 <input type="radio" name="format" value={f.id} checked={format === f.id} onChange={() => setFormat(f.id)} />
                 <span className="format-label">{f.label}</span>

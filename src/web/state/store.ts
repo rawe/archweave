@@ -378,7 +378,7 @@ function onAgentEntry(entry: JournalEntry, redrawn: string[] = []) {
   }
   for (const id of redrawn) nextFresh[id] = now;
   for (const id of diagrams) if (get().view !== 'diagrams' || get().diagramId !== id) nextUnseen[`diagram:${id}`] = true;
-  for (const id of documents) if (get().view !== 'documents' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
+  for (const id of documents) if (get().view !== 'docs' || get().docId !== id) nextUnseen[`doc:${id}`] = true;
   for (const id of requirements) {
     nextFresh[`requirement:${id}`] = now;
     if (get().view !== 'requirements' || get().requirementId !== id) nextUnseen[`requirement:${id}`] = true;
@@ -497,7 +497,7 @@ export function setView(view: ViewKey) {
   });
   set({ view, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
   if (view === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
-  if (view === 'documents' && s.docId) markSeen([`doc:${s.docId}`]);
+  if (view === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
   if (view === 'requirements' && s.requirementId) markSeen([`requirement:${s.requirementId}`]);
   if (view === 'decisions' && s.decisionId) markSeen([`decision:${s.decisionId}`]);
 }
@@ -608,7 +608,7 @@ export function openRequirementsAbout(requirementAbout?: string) {
 /** Opens a document in the Documents view, or the Documents view without one. */
 export function openDoc(docId: string | undefined, blockId?: string) {
   set((s) => ({
-    view: 'documents',
+    view: 'docs',
     docId,
     docBlockId: blockId,
     docSelection: s.docId === docId ? s.docSelection : undefined,

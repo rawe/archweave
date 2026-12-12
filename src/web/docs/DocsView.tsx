@@ -4,7 +4,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeftToLine, ArrowUp, ChevronRight, Ellipsis, FilePlus2, Pencil, Plus, Trash } from 'lucide-react';
-import { childPages, movePage, type PageDrop } from '../../shared/documents/pages.ts';
+import { childPages, movePage, type PageDrop } from '../../shared/docs/pages.ts';
 import type { Document } from '../../shared/model.ts';
 import { Menu, type MenuItem } from '../chrome/primitives.tsx';
 import { Rail } from '../chrome/Rail.tsx';
@@ -14,7 +14,7 @@ import { getState, openDoc, setState, useStore } from '../state/store.ts';
 import { createPage, deletePage, movePageTo, renamePage } from './pageActions.ts';
 import { PageEditor } from './PageEditor.tsx';
 
-export function DocumentsView() {
+export function DocsView() {
   const documents = useStore((s) => s.model.documents);
   const docId = useStore((s) => s.docId);
   const railOpen = useStore((s) => s.dataRailOpen);
@@ -29,12 +29,12 @@ export function DocumentsView() {
   }, [doc?.name]);
 
   return (
-    <div className={cx('documents-view', railOpen && 'has-rail')}>
-      <div className="documents-scroll">
+    <div className={cx('docs-view', railOpen && 'has-rail')}>
+      <div className="docs-scroll">
         {doc ? (
           <PageEditor key={doc.id} doc={doc} />
         ) : (
-          <div className="view-empty">
+          <div className="docs-empty">
             <p>{docId ? 'This page does not exist (any more).' : 'Pages hold what you write about the architecture, with live views of diagrams, flows and data structures. Your agent can write and edit them too.'}</p>
             <button type="button" className="btn" onClick={() => createPage()}>
               New page
@@ -76,7 +76,7 @@ function PageRail() {
   }, [documents, filter]);
   return (
     <Rail
-      view="documents"
+      view="docs"
       open={open}
       onToggle={() => setState((s) => ({ dataRailOpen: !s.dataRailOpen }))}
       label="Pages"

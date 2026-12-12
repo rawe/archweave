@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { BookUp, Clipboard, Ellipsis, FileCode2, FileDown, FilePlus2, FolderUp, Printer, Trash } from 'lucide-react';
-import { pageMarkdown } from '../../shared/documents/pageExport.ts';
+import { pageMarkdown } from '../../shared/docs/pageExport.ts';
 import type { Document } from '../../shared/model.ts';
 import { Menu } from '../chrome/primitives.tsx';
 import { getState, toast } from '../state/store.ts';

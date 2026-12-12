@@ -1,4 +1,4 @@
-import type { ItemRef } from '../../shared/documents/refs.ts';
+import type { ItemRef } from '../../shared/docs/refs.ts';
 import { navigateToElement, navigateToRelation, openDecision, openRequirement, openDiagram, openDoc, openFlow, setState } from '../state/store.ts';
 
 /**

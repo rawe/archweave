@@ -1,9 +1,9 @@
 /** Decision edits shared by the Decisions view, the inspectors, the canvas composer and the palette. */
 import { decisionsMarkdown } from '../../shared/decisions.ts';
-import { formatRef } from '../../shared/documents/refs.ts';
+import { formatRef } from '../../shared/docs/refs.ts';
 import { oneLine } from '../../shared/markdown.ts';
 import { slugify, uniqueId, type Decision, type DecisionPatch, type DecisionStatus } from '../../shared/model.ts';
-import { downloadMarkdown } from '../documents/exportHtml.ts';
+import { downloadMarkdown } from '../docs/exportHtml.ts';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { copyText } from '../lib/dom.ts';
 import { commit, getState, openDecision, selectDecision, setView, toast } from '../state/store.ts';

@@ -1,21 +1,21 @@
 /* ─── Documents view: pages ─────────────────────────────────────────────── */
 
-.documents-view {
+.docs-view {
   position: absolute;
   inset: 0;
 }
 
-.documents-scroll {
+.docs-scroll {
   padding-left: 64px;
   padding-bottom: var(--gutter);
   transition: padding-left 200ms var(--ease);
 }
 
-.documents-view.has-rail .documents-scroll {
+.docs-view.has-rail .docs-scroll {
   padding-left: var(--rail-end);
 }
 
-.view-empty {
+.docs-empty {
   max-width: 460px;
   margin: 18vh auto 0;
   display: grid;
@@ -27,7 +27,7 @@
 }
 
 /* The writing column: 720 px of text, the margin to its right holds sources. */
-.documents-scroll > .page {
+.docs-scroll > .page {
   position: relative;
   max-width: 802px;
   margin: 0 auto;
@@ -1129,11 +1129,11 @@
 }
 
 @media (max-width: 899px) {
-  .documents-scroll { padding-left: var(--gutter); }
+  .docs-scroll { padding-left: var(--gutter); }
 }
 
 @media (max-width: 600px) {
-  .documents-scroll > .page { padding: 18px 26px 36px; }
+  .docs-scroll > .page { padding: 18px 26px 36px; }
   .page-title { font-size: var(--fs-24); }
   .page-margin { left: 100%; }
   .block-handle { left: -24px; width: 24px; }

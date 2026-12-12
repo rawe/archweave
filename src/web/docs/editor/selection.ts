@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { MarkdownManager } from '@tiptap/markdown';
 import type { Mark, Node as PMNode } from '@tiptap/pm/model';
-import { occurrences } from '../../../shared/documents/pages.ts';
+import { occurrences } from '../../../shared/docs/pages.ts';
 import type { UiState } from '../../../shared/model.ts';
 
 export type DocSelection = NonNullable<UiState['docSelection']>;

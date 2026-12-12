@@ -4,7 +4,7 @@ import type { Element, Relation, RelationKind } from '../../shared/model.ts';
 import { Picker } from '../chrome/Picker.tsx';
 import { Tip } from '../chrome/primitives.tsx';
 import { commit, navigateToElement, navigateToRelation, openDoc, useStore } from '../state/store.ts';
-import { mentions } from '../../shared/documents/pages.ts';
+import { mentions } from '../../shared/docs/pages.ts';
 import { scopePath, type ModelIndex } from '../state/selectors.ts';
 import { slugify, uniqueId } from '../../shared/model.ts';
 import { cx } from '../lib/dom.ts';
