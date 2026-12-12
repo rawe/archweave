@@ -180,7 +180,7 @@ export interface State {
   code: CodeView | null;
   toasts: Toast[];
   humanChanged: boolean;
-  schemaRailOpen: boolean;
+  railOpen: boolean;
   /** The Schemas rail's filter; it also narrows the catalog. */
   schemaFilter: string;
   /** View option: map nodes show names without summaries. */
@@ -224,7 +224,7 @@ export const useStore = create<State>(() => ({
   code: null,
   toasts: [],
   humanChanged: false,
-  schemaRailOpen: typeof window === 'undefined' || window.innerWidth >= 900,
+  railOpen: typeof window === 'undefined' || window.innerWidth >= 900,
   schemaFilter: '',
   namesOnly: loadFlag(NAMES_ONLY_KEY),
   decisionMarks: loadDecisionMarks(),

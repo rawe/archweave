@@ -17,7 +17,7 @@ import { PageEditor } from './PageEditor.tsx';
 export function DocsView() {
   const documents = useStore((s) => s.model.documents);
   const docId = useStore((s) => s.docId);
-  const railOpen = useStore((s) => s.schemaRailOpen);
+  const railOpen = useStore((s) => s.railOpen);
   const doc = documents.find((d) => d.id === docId);
 
   // Open the first page when none is open; the breadcrumb shows the open page's name.
@@ -67,7 +67,7 @@ function dropPlace(e: React.DragEvent<HTMLElement>): PageDrop['place'] {
 
 function PageRail() {
   const documents = useStore((s) => s.model.documents);
-  const open = useStore((s) => s.schemaRailOpen);
+  const open = useStore((s) => s.railOpen);
   const [filter, setFilter] = useState('');
   const [drag, setDrag] = useState<PageDrag>();
   const matches = useMemo(() => {
@@ -78,7 +78,7 @@ function PageRail() {
     <Rail
       view="docs"
       open={open}
-      onToggle={() => setState((s) => ({ schemaRailOpen: !s.schemaRailOpen }))}
+      onToggle={() => setState((s) => ({ railOpen: !s.railOpen }))}
       label="Pages"
       filter={filter}
       onFilter={setFilter}

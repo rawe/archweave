@@ -13,7 +13,7 @@ import { SchemaFocus } from './SchemaFocus.tsx';
  * a focus view around one schema when one is. The rail lists them all.
  */
 export function SchemasView() {
-  const railOpen = useStore((s) => s.schemaRailOpen);
+  const railOpen = useStore((s) => s.railOpen);
   const focus = useStore(focusedSchemaId);
   const [composing, setComposing] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);

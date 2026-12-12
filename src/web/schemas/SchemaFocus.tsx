@@ -24,7 +24,7 @@ export function SchemaFocus({ focusId }: { focusId: string }) {
   const fresh = useStore((s) => s.fresh);
   const unseen = useStore((s) => s.unseen);
   const stale = useStore((s) => s.stale);
-  const railOpen = useStore((s) => s.schemaRailOpen);
+  const railOpen = useStore((s) => s.railOpen);
   const rf = useReactFlow<AnyNode>();
   const wrapper = useRef<HTMLDivElement>(null);
   const zoomClass = useZoomClass(wrapper);

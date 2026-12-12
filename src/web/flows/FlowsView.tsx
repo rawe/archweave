@@ -14,7 +14,7 @@ import { SequenceDiagram } from './SequenceDiagram.tsx';
 export function FlowsView() {
   const flows = useStore((s) => s.model.flows);
   const flowId = useStore((s) => s.flowId);
-  const railOpen = useStore((s) => s.schemaRailOpen);
+  const railOpen = useStore((s) => s.railOpen);
   const [fitWidth, setFitWidth] = useState(false);
   const flow = flows.find((f) => f.id === flowId);
 
@@ -88,7 +88,7 @@ function FlowHeader({ flow, fitWidth, onToggleFit }: { flow: Flow; fitWidth: boo
 function FlowRail() {
   const flows = useStore((s) => s.model.flows);
   const flowId = useStore((s) => s.flowId);
-  const open = useStore((s) => s.schemaRailOpen);
+  const open = useStore((s) => s.railOpen);
   const [filter, setFilter] = useState('');
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -109,7 +109,7 @@ function FlowRail() {
     <Rail
       view="flows"
       open={open}
-      onToggle={() => setState((s) => ({ schemaRailOpen: !s.schemaRailOpen }))}
+      onToggle={() => setState((s) => ({ railOpen: !s.railOpen }))}
       label="Flows"
       filter={filter}
       onFilter={setFilter}

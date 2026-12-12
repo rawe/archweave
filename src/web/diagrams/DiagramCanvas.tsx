@@ -364,7 +364,7 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
   const flowAt = (clientX: number, clientY: number) => rf.screenToFlowPosition({ x: clientX, y: clientY });
   const viewCentre = useCallback(() => {
     const box = wrapper.current?.getBoundingClientRect();
-    const free = freeArea(wrapper.current, getState().selectedShapeIds.length > 0, 0, getState().schemaRailOpen);
+    const free = freeArea(wrapper.current, getState().selectedShapeIds.length > 0, 0, getState().railOpen);
     return rf.screenToFlowPosition({ x: (box?.left ?? 0) + (free.left + free.right) / 2, y: (box?.top ?? 0) + (free.top + free.bottom) / 2 });
   }, [rf]);
   const here = useCallback(() => (pointer.current ? flowAt(pointer.current.x, pointer.current.y) : viewCentre()), [viewCentre]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -380,7 +380,7 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
       if (!bounds) return;
 
       const state = getState();
-      const area = freeArea(wrapper.current, !!state.selectedShapeIds.length, 0, state.schemaRailOpen);
+      const area = freeArea(wrapper.current, !!state.selectedShapeIds.length, 0, state.railOpen);
       const header = document.querySelector('.diagram-head');
       const toolbar = wrapper.current?.querySelector('.dtoolbar');
       const top = header?.getBoundingClientRect().bottom ?? area.top;
@@ -402,7 +402,7 @@ export function DiagramCanvas({ diagram }: { diagram: Diagram }) {
     else if (saved) void rf.setViewport(saved);
     else if (diagram.shapes.length) fitTo([], 0);
     else {
-      const free = freeArea(wrapper.current, false, 0, getState().schemaRailOpen);
+      const free = freeArea(wrapper.current, false, 0, getState().railOpen);
       void rf.setViewport({ x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2, zoom: 1 });
     }
   }, [initialized, diagram.shapes.length, diagram.id, rf, fitTo, revealToken]);
