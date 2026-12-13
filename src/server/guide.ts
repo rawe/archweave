@@ -1,10 +1,12 @@
 import { DECISION_STATUS_MEANING } from '../shared/decisions.ts';
-import { DECISION_STATUSES } from '../shared/model.ts';
-import { VIEW_LIST, TERMS } from '../shared/labels.ts';
+import { DECISION_STATUSES, ELEMENT_KINDS } from '../shared/model.ts';
+import { KIND_MEANING, VIEW_LIST, TERMS } from '../shared/labels.ts';
 import { PLAYBOOKS } from './playbooks.ts';
 
 /** The views as the human sees them, with the key that names each in `get_context` and `focus_ui`. */
 const VIEW_GUIDE = VIEW_LIST.map((v) => `- ${v.name} (\`${v.key}\`): ${v.summary}`).join('\n');
+
+const KIND_LIST = ELEMENT_KINDS.map((k) => `  - \`${k}\`: ${KIND_MEANING[k]}`).join('\n');
 
 const STATUS_LIST = DECISION_STATUSES.map((s) => `- \`${s}\`: ${DECISION_STATUS_MEANING[s]}`).join('\n');
 
@@ -35,7 +37,8 @@ A diagram is drawn separately and never changes the Architecture Map. A schema i
 - Top level (no parentId): the system's apps, services, stores, queues, external systems, actors and agents. At most about a dozen nodes. Use a \`system\` element only if the repository holds several products. When optional integrations or externals would push the top level to more than about a dozen, group them under one element (an \`external\` "Integrations" with the providers inside).
 - Inside each: its components. Inside those, modules only where it helps a reader. Prefer 5 to 9 children per element; group with an intermediate component rather than listing 20 siblings.
 - Containment is \`parentId\`. Relations can connect elements at any depth; the diagram lifts them to the visible level, so connect the elements that really talk to each other (component to component), not their containers.
-- Kinds: actor (person or role), external (third-party system), app (deployable: web app, CLI, worker), service (backend API), component (cohesive part inside an app or service), module (code-level unit), store (database, cache, bucket), queue (topic, stream, bus), agent (LLM-driven actor), schema (the shape of data: entity, payload, event, table, config), system (whole product).
+- Kinds:
+${KIND_LIST}
 
 ## Write for a person
 

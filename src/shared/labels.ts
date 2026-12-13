@@ -70,6 +70,21 @@ export const KIND_LABEL: Record<ElementKind, string> = {
   schema: 'Schema',
 };
 
+/** One short sentence per kind: what it stands for. Shown in the map's help and in the agents' modeling guide. */
+export const KIND_MEANING: Record<ElementKind, string> = {
+  system: 'A whole product, when one repository holds several.',
+  actor: 'A person or role who uses the system.',
+  external: 'A third-party system outside your code.',
+  app: 'Something deployed and run: web app, CLI, worker.',
+  service: 'A backend service or API.',
+  component: 'A cohesive part inside an app or service.',
+  module: 'A unit of code: package, folder, class cluster.',
+  store: 'Where data is kept: database, cache, bucket.',
+  queue: 'Where messages pass: topic, stream, event bus.',
+  agent: 'An AI agent or other LLM-driven actor.',
+  schema: 'The shape of data: entity, payload, event, table, config.',
+};
+
 export const RELATION_VERB: Record<RelationKind, string> = {
   uses: 'uses',
   calls: 'calls',

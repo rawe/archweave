@@ -1,10 +1,11 @@
-// The open view's own help: its sentence from `VIEWS`, how to work in it and its shortcuts.
+// The open view's own help: its sentence from `VIEWS`, how to work in it, the element kinds on the map, and its shortcuts.
 // Opened only by a click on the info button in the active tab; the global help sheet stays one link away.
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { ViewKey } from '../../shared/model.ts';
-import { VIEWS } from '../../shared/labels.ts';
+import { KIND_LABEL, KIND_MEANING, VIEWS } from '../../shared/labels.ts';
+import { KindIcon, MAP_KINDS } from '../lib/kinds.tsx';
 import { setOverlay, useStore } from '../state/store.ts';
 import { IconButton, Keys, useDismiss } from './primitives.tsx';
 import { SHORTCUTS } from './HelpSheet.tsx';
@@ -84,6 +85,20 @@ export function ViewHelpPopover({ anchor, onClose }: { anchor: RefObject<HTMLEle
           ))}
         </ul>
       </section>
+      {view === 'map' && (
+        <section>
+          <h3 className="section-label">Element kinds</h3>
+          <ul className="view-help-kinds">
+            {MAP_KINDS.map((k) => (
+              <li key={k}>
+                <KindIcon kind={k} size={15} />
+                <strong>{KIND_LABEL[k]}</strong>
+                <span>{KIND_MEANING[k]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {keys.length > 0 && (
         <section>
           <h3 className="section-label">Shortcuts</h3>
