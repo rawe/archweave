@@ -3,9 +3,13 @@ import { PanelLeftClose, PanelLeft } from 'lucide-react';
 import type { ViewKey } from '../../shared/model.ts';
 import { useNarrow } from '../lib/useMedia.ts';
 import { IconButton } from './primitives.tsx';
-import { ViewHeading } from './ViewHeading.tsx';
+import { VIEWS } from '../../shared/labels.ts';
 
-/** Shared list rail, headed by the view's name. On narrow screens the list floats over the workspace until a choice is made. */
+/**
+ * Shared list rail, headed by the view's name. One button hides and shows it, and it stays where it is: at the rail's
+ * top left when open, alone in the same spot when hidden. On narrow screens the list floats over the workspace until a
+ * choice is made.
+ */
 export function Rail({
   view,
   open,
@@ -28,15 +32,24 @@ export function Rail({
   footer?: ReactNode;
 }) {
   const narrow = useNarrow();
-  if (!open)
-    return (
-      <div className="rail-collapsed">
-        <IconButton icon={PanelLeft} label={`Show ${label.toLowerCase()}`} side="right" onClick={onToggle} />
-      </div>
-    );
+  const toggle = (
+    <IconButton
+      icon={open ? PanelLeftClose : PanelLeft}
+      label={open ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+      side="right"
+      size={15}
+      className="rail-toggle"
+      aria-expanded={open}
+      onClick={onToggle}
+    />
+  );
+  if (!open) return <div className="rail-collapsed">{toggle}</div>;
   return (
     <nav className="rail" aria-label={label}>
-      <ViewHeading view={view} className="rail-heading" />
+      <header className="rail-head">
+        {toggle}
+        <h1 className="rail-title">{VIEWS[view].name}</h1>
+      </header>
       <div className="rail-top">
         <input
           className="rail-filter"
@@ -52,7 +65,6 @@ export function Rail({
             }
           }}
         />
-        <IconButton icon={PanelLeftClose} label="Hide list" side="right" size={15} onClick={onToggle} />
       </div>
       <div
         className="rail-list"

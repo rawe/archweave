@@ -1,9 +1,7 @@
-import { CircleCheck, CircleDashed, Target } from 'lucide-react';
+import { CircleCheck, CircleDashed } from 'lucide-react';
 import type { RequirementStatus } from '../../shared/model.ts';
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_MEANING } from '../../shared/requirements.ts';
 import { Tip } from '../chrome/primitives.tsx';
-
-export const RequirementIcon = Target;
 
 export function RequirementStatusIcon({ status, size = 14 }: { status: RequirementStatus; size?: number }) {
   const Icon = status === 'accepted' ? CircleCheck : CircleDashed;

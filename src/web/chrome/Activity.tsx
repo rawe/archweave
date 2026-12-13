@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Check, Copy, Workflow } from 'lucide-react';
+import { ArrowRight, Check, Copy } from 'lucide-react';
 import type { JournalEntry, StaleLink } from '../../shared/model.ts';
 import { linkProblem, ownerName, refreshStale, repairLinks, showLinkOwner } from '../state/codeLinks.ts';
 import { navigateToElement, navigateToEntry, openDecision, setOverlay, useStore } from '../state/store.ts';
@@ -11,6 +11,7 @@ import { copyText, cx } from '../lib/dom.ts';
 import { lineRange, plural, relativeTime } from '../lib/format.ts';
 import { KindIcon } from '../lib/kinds.tsx';
 import { Tip, useDismiss } from './primitives.tsx';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 export function mcpUrl(): string {
   return `${location.origin}/mcp`;
@@ -280,7 +281,7 @@ function OpenNotes() {
 function OwnerIcon({ link }: { link: StaleLink }) {
   const kind = useStore((s) => (link.ownerType === 'element' ? s.model.elements.find((e) => e.id === link.ownerId)?.kind : undefined));
   if (kind) return <KindIcon kind={kind} size={13} />;
-  if (link.ownerType === 'flow') return <Workflow size={13} strokeWidth={1.6} aria-hidden className="links-icon" />;
+  if (link.ownerType === 'flow') return <ITEM_ICON.flow size={13} strokeWidth={1.6} aria-hidden className="links-icon" />;
   return <ArrowRight size={13} strokeWidth={1.6} aria-hidden className="links-icon" />;
 }
 

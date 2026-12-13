@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, Download, Moon, Search, Sun } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { ArrowLeft, ArrowRight, ChevronRight, CircleQuestionMark, Download, Info, Moon, Search, Sun } from 'lucide-react';
 import { TERMS, VIEW_LIST } from '../../shared/labels.ts';
 import { ancestorsOf, indexById } from '../../shared/projection.ts';
 import { renameModel } from '../state/actions.ts';
@@ -9,6 +9,8 @@ import { ALT, MOD } from '../lib/format.ts';
 import { toggleTheme, useTheme } from '../lib/theme.ts';
 import { IconButton, Tip } from './primitives.tsx';
 import { ActivityPopover, PresenceButton } from './Activity.tsx';
+import { ViewHelpPopover } from './ViewHelp.tsx';
+import { VIEW_ICON } from '../lib/icons.ts';
 
 export function Mark() {
   return (
@@ -23,6 +25,8 @@ export function TopBar() {
   const theme = useTheme();
   const overlay = useStore((s) => s.overlay);
   const presenceRef = useRef<HTMLButtonElement>(null);
+  const helpRef = useRef<HTMLButtonElement>(null);
+  const [viewHelp, setViewHelp] = useState(false);
   return (
     <>
       <div className="top-bar">
@@ -31,7 +35,7 @@ export function TopBar() {
           <Breadcrumb />
         </div>
         <div className="chrome chrome-center">
-          <ViewTabs />
+          <ViewTabs helpRef={helpRef} helpOpen={viewHelp} onHelp={() => setViewHelp((o) => !o)} />
         </div>
         <div className="chrome chrome-right">
           <IconButton icon={Search} label="Search and commands" keys={`${MOD} K`} onClick={() => setOverlay('palette')} />
@@ -47,6 +51,7 @@ export function TopBar() {
         </div>
       </div>
       {overlay === 'activity' && <ActivityPopover anchor={presenceRef} />}
+      {viewHelp && <ViewHelpPopover anchor={helpRef} onClose={() => setViewHelp(false)} />}
     </>
   );
 }
@@ -63,8 +68,11 @@ function BackForward() {
   );
 }
 
-/** The tabs: one per view, named from `VIEWS`, with what the view holds as the tooltip. */
-function ViewTabs() {
+/**
+ * The tabs: one per view, with its icon and name from `VIEWS`, and what the view holds as the tooltip. The active tab carries
+ * the view's help. On narrow screens the other tabs keep only their icon.
+ */
+function ViewTabs({ helpRef, helpOpen, onHelp }: { helpRef: RefObject<HTMLButtonElement | null>; helpOpen: boolean; onHelp: () => void }) {
   const view = useStore((s) => s.view);
   const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -73,19 +81,22 @@ function ViewTabs() {
   }, [view]);
   return (
     <div ref={tabs} className="segmented" role="tablist" aria-label={TERMS.views}>
-      {VIEW_LIST.map(({ key, name, summary }, i) => (
-        <Tip key={key} label={summary} keys={String(i + 1)}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === key}
-            className={cx('segment', view === key && 'is-active')}
-            onClick={() => setView(key)}
-          >
-            {name}
-          </button>
-        </Tip>
-      ))}
+      {VIEW_LIST.map(({ key, name, summary }, i) => {
+        const Icon = VIEW_ICON[key];
+        const active = view === key;
+        // Every tab sits in the same wrapper, so becoming active keeps its button and the keyboard focus.
+        return (
+          <span key={key} className={cx('segment-slot', active && 'segment-with-help', active && helpOpen && 'is-open')}>
+            <Tip label={`${name}: ${summary}`} keys={String(i + 1)}>
+              <button type="button" role="tab" aria-selected={active} className={cx('segment', active && 'is-active')} onClick={() => setView(key)}>
+                <Icon size={15} strokeWidth={1.7} aria-hidden />
+                <span className="segment-label">{name}</span>
+              </button>
+            </Tip>
+            {active && <IconButton icon={Info} label={`About ${name}`} size={14} className="segment-help" buttonRef={helpRef} aria-expanded={helpOpen} onClick={onHelp} />}
+          </span>
+        );
+      })}
     </div>
   );
 }

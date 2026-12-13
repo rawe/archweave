@@ -1,4 +1,4 @@
-import { CircleArrowRight, CircleCheck, CircleDashed, CircleQuestionMark, CircleSlash, Signpost, type LucideIcon } from 'lucide-react';
+import { CircleArrowRight, CircleCheck, CircleDashed, CircleQuestionMark, CircleSlash, type LucideIcon } from 'lucide-react';
 import { DECISION_STATUS_LABEL, DECISION_STATUS_MEANING } from '../../shared/decisions.ts';
 import type { DecisionStatus } from '../../shared/model.ts';
 import { Tip } from '../chrome/primitives.tsx';
@@ -12,9 +12,6 @@ export const STATUS_ICON: Record<DecisionStatus, LucideIcon> = {
   superseded: CircleArrowRight,
   dropped: CircleSlash,
 };
-
-/** A decision as a kind of item (links, embeds, search), whatever its status. */
-export const DecisionIcon = Signpost;
 
 /** "Decided. Settled. Binding: don't ask again." */
 export function statusTip(status: DecisionStatus): string {

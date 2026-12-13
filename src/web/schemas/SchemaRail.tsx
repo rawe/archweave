@@ -8,7 +8,7 @@ import { useIndex } from '../state/selectors.ts';
 import { groupSchemas } from './groups.ts';
 
 export function SchemaRail() {
-  const open = useStore((s) => s.schemaRailOpen);
+  const open = useStore((s) => s.railOpen);
   const focus = useStore(focusedSchemaId);
   const unseen = useStore((s) => s.unseen);
   const filter = useStore((s) => s.schemaFilter);
@@ -19,7 +19,7 @@ export function SchemaRail() {
     <Rail
       view="schemas"
       open={open}
-      onToggle={() => setState((s) => ({ schemaRailOpen: !s.schemaRailOpen }))}
+      onToggle={() => setState((s) => ({ railOpen: !s.railOpen }))}
       label="Schemas"
       filter={filter}
       onFilter={(schemaFilter) => setState({ schemaFilter })}
@@ -51,7 +51,7 @@ export function SchemaRail() {
           </ul>
         </section>
       ))}
-      {!groups.length && <p className="rail-empty">{filter ? 'No schema matches.' : 'No schemas yet.'}</p>}
+      {!groups.length && filter && <p className="rail-empty">No schema matches.</p>}
     </Rail>
   );
 }

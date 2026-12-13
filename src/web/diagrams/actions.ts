@@ -60,7 +60,7 @@ export function createDiagram(name: string): string {
 
 /** Asks the rail for a name: it opens if hidden and shows its new-diagram field. */
 export function askNewDiagram() {
-  setState({ schemaRailOpen: true });
+  setState({ railOpen: true });
   setEditor({ naming: true });
 }
 

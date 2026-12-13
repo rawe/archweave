@@ -31,78 +31,11 @@
 }
 
 .docs-scroll > .page,
-.decisions-column:not(:has(.decisions-empty)) {
+.decisions-column {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-}
-
-/* ── View heading: the view's full name and what it holds (VIEWS in shared/labels.ts) ── */
-.view-heading {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.view-heading-name {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--fs-15);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.view-heading-summary {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: var(--fs-12);
-  line-height: 1.45;
-}
-
-/* At the top of a list rail. */
-.rail-heading {
-  padding: 12px 14px 4px;
-}
-
-/* Above a reading column, aligned with its card. */
-.column-heading {
-  max-width: 802px;
-  margin: 10px auto 12px;
-  padding-inline: 4px;
-}
-
-.column-heading .view-heading-name {
-  font-size: var(--fs-18);
-}
-
-.column-heading .view-heading-summary {
-  font-size: var(--fs-13);
-}
-
-/* An empty list: the heading leads its explanation instead of sitting far above it. */
-.decisions-scroll:has(.decisions-empty) .column-heading {
-  max-width: 460px;
-  margin-top: 18vh;
-  padding-inline: 0;
-}
-
-.decisions-column .decisions-empty {
-  margin-top: 0;
-}
-
-/* On a canvas without a rail: floats where a rail would start. */
-.view-heading-float {
-  position: absolute;
-  z-index: 30;
-  top: var(--top-h);
-  left: var(--gutter);
-  width: var(--rail-w);
-  padding: 10px 14px 11px;
-  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-float);
 }
 
 /* Shared heading for the two views that pair a drawing with an editable caption. */
@@ -255,8 +188,12 @@
   max-width: calc(100% - 28px);
 }
 
+/* Below a scope the root shrinks with the other crumbs once the breadcrumb runs out of room, but only down to its
+   longest word: the model's name wraps between words, never inside one. */
 .crumb-root:not(.is-current) {
-  max-width: 42%;
+  flex-shrink: 1;
+  min-width: min-content;
+  overflow-wrap: break-word;
 }
 
 button.crumb:hover {
@@ -285,6 +222,39 @@ button.crumb:hover {
   font-weight: 600;
 }
 
+/* ── Empty view: one line and the view's New control, centred beside the list rail ── */
+
+.empty-view {
+  position: absolute;
+  z-index: 5;
+  inset: var(--top-h) var(--gutter) calc(var(--gutter) + var(--drawer-h));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  text-align: center;
+  pointer-events: none;
+  transition: left 200ms var(--ease);
+}
+
+.empty-view p {
+  margin: 0;
+}
+
+/* Only the actions take the pointer, so a canvas behind still answers a double-click. */
+.empty-view-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.has-rail > .empty-view {
+  left: var(--rail-end);
+}
+
 /* ── View tabs ── */
 
 .segmented {
@@ -297,6 +267,9 @@ button.crumb:hover {
 }
 
 .segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
@@ -779,6 +752,31 @@ button.toast-body:hover .toast-action {
   outline: none;
 }
 
+.palette-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-field .palette-input {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.palette-field .narrow-pill {
+  margin-left: 16px;
+}
+
+.palette-field .narrow-pill + .palette-input {
+  padding-left: 0;
+}
+
+.palette-field .narrow-button {
+  margin-right: 10px;
+}
+
 .palette-list {
   max-height: min(440px, 56vh);
   overflow: auto;
@@ -1037,7 +1035,20 @@ button.toast-body:hover .toast-action {
   color: var(--ink-2);
 }
 
-/* The tabs with the views' full names take their own row before they would crowd the breadcrumb. */
+/* Before the tabs with full names would crowd the breadcrumb, the other tabs keep only their icon; the name stays in
+   the tooltip and for screen readers. */
+@media (max-width: 1359px) {
+  .segment { padding-inline: 10px; }
+  .segment:not(.is-active) .segment-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The tabs take their own row before they would crowd the breadcrumb. */
 @media (max-width: 1219px) {
   .app { --top-h: 112px; }
   .top-bar {
@@ -1064,10 +1075,6 @@ button.toast-body:hover .toast-action {
   .app {
     --rail-end: var(--gutter);
   }
-  .app:has(.rail-collapsed) .chrome-left {
-    margin-left: 46px;
-    max-width: calc(100% - 46px);
-  }
   .segment { padding-inline: clamp(4px, 2vw, 12px); }
   .help-cols { grid-template-columns: 1fr; }
   .help-row { grid-template-columns: min(38%, 126px) 1fr; }
@@ -1092,10 +1099,136 @@ button.toast-body:hover .toast-action {
   .flow-head, .diagram-head { gap: 4px; padding-left: 8px; }
   .crumb-root { max-width: 100%; }
   .app:not(.view-map) .crumb-root { max-width: 100%; }
-  .crumb-root:not(.is-current) { max-width: 38%; }
+  /* Too narrow to keep the model's name whole: it gives way to the scope. */
+  .crumb-root:not(.is-current) { min-width: 0; max-width: 38%; overflow-wrap: anywhere; }
   .crumb-step:not(:last-child) { display: none; }
 }
 
 .stage:has(.composer) .empty {
   display: none;
+}
+
+/* ── View help: the info button in the active tab and its popover ── */
+.segment-slot {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.segment-with-help {
+  border-radius: 8px;
+  background: var(--human-soft);
+  box-shadow: inset 0 0 0 1px var(--human-ring);
+}
+
+.segment-with-help .segment.is-active {
+  padding-right: 4px;
+  background: none;
+  box-shadow: none;
+}
+
+.segment-with-help .segment-help {
+  width: 26px;
+  height: 26px;
+  margin-right: 3px;
+  color: color-mix(in srgb, var(--human) 70%, transparent);
+}
+
+.segment-with-help .segment-help:hover,
+.segment-with-help.is-open .segment-help {
+  color: var(--human);
+  background: color-mix(in srgb, var(--human) 14%, transparent);
+}
+
+.view-help {
+  display: grid;
+  gap: 12px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  overflow-y: auto;
+  padding: 14px 16px 12px;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  line-height: 1.55;
+}
+
+.view-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -6px -6px 0;
+}
+
+.view-help-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-weight: 600;
+}
+
+.view-help-summary {
+  margin: 0;
+  color: var(--ink);
+}
+
+.view-help .section-label {
+  margin: 0 0 4px;
+}
+
+.view-help-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.view-help-kinds {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.view-help-kinds li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  column-gap: 8px;
+  line-height: 1.35;
+}
+
+.view-help-kinds svg {
+  margin-top: 1px;
+  color: var(--ink);
+}
+
+.view-help-kinds strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.view-help-kinds span {
+  grid-column: 2;
+  font-size: var(--fs-12);
+}
+
+.view-help-keys {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.view-help-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 4px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.view-help-more:hover {
+  color: var(--ink);
 }

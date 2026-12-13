@@ -221,9 +221,21 @@ export function Markdown({ source, className }: { source: string; className?: st
   return <div className={cx('markdown', className)} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/** Rendered markdown that turns into a textarea on click. */
-export function MarkdownField({ value, onCommit, placeholder, label }: { value: string; onCommit: (v: string) => void; placeholder: string; label: string }) {
-  const [editing, setEditing] = useState(false);
+/** Rendered markdown that turns into a textarea on click, or right away with `autoEdit`. */
+export function MarkdownField({
+  value,
+  onCommit,
+  placeholder,
+  label,
+  autoEdit = false,
+}: {
+  value: string;
+  onCommit: (v: string) => void;
+  placeholder: string;
+  label: string;
+  autoEdit?: boolean;
+}) {
+  const [editing, setEditing] = useState(autoEdit);
   if (editing)
     return <GrowingText value={value} onCommit={onCommit} label={label} placeholder={placeholder} autoFocus onDone={() => setEditing(false)} className="md-editor" />;
   if (!value.trim())

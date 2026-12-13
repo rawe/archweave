@@ -17,7 +17,6 @@ import { ExportDialog } from './chrome/ExportDialog.tsx';
 import { HelpSheet } from './chrome/HelpSheet.tsx';
 import { ConfirmHost } from './chrome/Confirm.tsx';
 import { useShortcuts } from './chrome/useShortcuts.ts';
-import { ViewHeading } from './chrome/ViewHeading.tsx';
 import { VIEWS } from '../shared/labels.ts';
 import { focusedSchemaId, useStore } from './state/store.ts';
 import { cx } from './lib/dom.ts';
@@ -39,7 +38,6 @@ export function App() {
       <div className={cx('app', `view-${view}`, codeOpen && 'has-code', namesOnly && 'names-only')}>
         <main className="stage" aria-label={VIEWS[view].name}>
           {loaded && view === 'map' && <ArchitectureMap key="map" />}
-          {loaded && view === 'map' && <ViewHeading view="map" className="view-heading-float" />}
           {loaded && view === 'requirements' && <RequirementsView />}
           {loaded && view === 'decisions' && <DecisionsView />}
           {loaded && view === 'schemas' && <SchemasView />}

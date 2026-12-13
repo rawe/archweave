@@ -6,7 +6,7 @@ import { TERMS, VIEW_LIST } from '../../shared/labels.ts';
 import { IconButton, Keys } from './primitives.tsx';
 import { useModalKeys } from './useModalKeys.ts';
 
-const SHORTCUTS: { group: string; items: [string, string][] }[] = [
+export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   {
     group: 'Anywhere',
     items: [
@@ -23,7 +23,7 @@ const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   {
     group: 'Canvas',
     items: [
-      ['N', 'New element, or double-click empty canvas; Tab on to Question or Decision'],
+      ['N', 'New element, or double-click empty canvas'],
       ['↵', 'Open the selected element'],
       [`${MOD} ↑`, 'Go up a level'],
       ['⌫', 'Delete the selection'],

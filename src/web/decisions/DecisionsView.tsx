@@ -4,16 +4,15 @@
  * as the chips: needs attention (open, assumed), decided, history.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Download, Plus } from 'lucide-react';
+import { Download } from 'lucide-react';
 import type { Decision, Element } from '../../shared/model.ts';
 import { IconButton, Menu, Tip } from '../chrome/primitives.tsx';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 import { ScopeFilter } from '../inspector/ElementScope.tsx';
-import { onCanvasCommand } from '../lib/commands.ts';
 import { cx } from '../lib/dom.ts';
 import { useIndex, type ModelIndex } from '../state/selectors.ts';
-import { decisionFilterOf, decisionFilterState, openDecision, setState, useStore } from '../state/store.ts';
-import { createDecision, exportDecisions, type DraftKind } from './actions.ts';
-import { DecisionDraft } from './DecisionDraft.tsx';
+import { decisionFilterOf, decisionFilterState, setState, startNewRecord, useStore } from '../state/store.ts';
+import { exportDecisions, type DraftKind } from './actions.ts';
 import { DecisionRow } from './DecisionRow.tsx';
 import {
   ATTENTION_CHIPS,
@@ -29,7 +28,6 @@ import {
   type FilteredDecisions,
 } from './filter.ts';
 import { STATUS_ICON, StatusIcon } from './glyph.tsx';
-import { ViewHeading } from '../chrome/ViewHeading.tsx';
 
 export function DecisionsView() {
   const model = useStore((s) => s.model);
@@ -39,7 +37,7 @@ export function DecisionsView() {
   const query = useStore((s) => s.decisionQuery);
   const selected = useStore((s) => s.model.decisions.find((d) => d.id === s.decisionId));
   const index = useIndex();
-  const [draft, setDraft] = useState<DraftKind | null>(null);
+  const creating = useStore((s) => !!s.newRecord && s.newRecord.kind !== 'requirement');
 
   const filtered = useMemo(() => filterDecisions(model, { statuses, about, only, query }), [model, statuses, about, only, query]);
   const groups = useMemo(() => groupDecisions(filtered.list), [filtered.list]);
@@ -47,14 +45,6 @@ export function DecisionsView() {
   // Including what is inside, the filtered element's chip stands out, so a row about something deeper reads as such.
   const marked = aboutEl && !only ? aboutEl.id : undefined;
 
-  useEffect(
-    () =>
-      onCanvasCommand((cmd) => {
-        if (cmd === 'compose' || cmd === 'new-question') setDraft('question');
-        else if (cmd === 'new-decision') setDraft('decision');
-      }),
-    [],
-  );
   // A decision selected from the address or by Back, or one whose status just changed, stays listed: the filters
   // widen just enough to show it.
   const selectedId = selected?.id;
@@ -67,57 +57,63 @@ export function DecisionsView() {
     const next = revealIn(filter, decision, s.model);
     if (next !== filter) setState(decisionFilterState(next));
   }, [selectedId, selectedStatus]);
-  // Opened from elsewhere: bring the row into view.
+  // Opened from elsewhere or just created: bring the row into view.
   const revealToken = useStore((s) => s.revealToken);
   useEffect(() => {
     const id = useStore.getState().decisionId;
     if (id) requestAnimationFrame(() => document.querySelector(`[data-decision="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
-  }, [revealToken]);
+  }, [revealToken, selectedId]);
 
-  const create = (title: string, kind: DraftKind) => openDecision(createDecision({ title, kind, about }));
-  const draftRow = draft && <DecisionDraft kind={draft} aboutName={aboutEl?.name} onCreate={create} onDone={() => setDraft(null)} />;
+  const startNew = (kind: DraftKind) => startNewRecord({ kind, about });
 
   return (
-    <div className={cx('decisions-view', selected && 'has-inspector')}>
-      <div className="decisions-scroll">
-        <ViewHeading view="decisions" className="column-heading" />
-        <div className="decisions-column">
-          {!model.decisions.length && !draft ? (
-            <div className="docs-empty decisions-empty">
-              <p>
-                Decisions keep the questions that came up about the architecture and how they were settled, at the elements they concern, so
-                nobody has to ask twice. Open questions and assumptions stay visible until they are settled.
-              </p>
-              <div className="decisions-empty-actions">
-                <button type="button" className="btn" onClick={() => setDraft('question')}>
-                  New question
-                </button>
-                <button type="button" className="btn" onClick={() => setDraft('decision')}>
-                  New decision
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <Filters filtered={filtered} aboutEl={aboutEl} index={index} onNew={setDraft} list={inListOrder(groups)} />
-              {draftRow}
-              {(groups.open.length > 0 || groups.assumed.length > 0) && (
-                <section className="dec-group" aria-label="Needs attention">
-                  <h2 className="section-label dec-group-label">Needs attention</h2>
-                  {STATUS_CHIPS.filter((c) => ATTENTION_CHIPS.includes(c.id)).map((c) => (
-                    <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} sub />
-                  ))}
-                </section>
-              )}
-              {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map((c) => (
-                <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} />
-              ))}
-              {!filtered.list.length && !draft && <p className="dec-none">No decisions match these filters.</p>}
-            </>
-          )}
+    <div className={cx('decisions-view', (selected || creating) && 'has-inspector')}>
+      {!model.decisions.length ? (
+        <EmptyView view="decisions">
+          <NewDecision onNew={startNew} />
+        </EmptyView>
+      ) : (
+        <div className="decisions-scroll">
+          <div className="decisions-column">
+            <Filters filtered={filtered} aboutEl={aboutEl} index={index} onNew={startNew} list={inListOrder(groups)} />
+            {(groups.open.length > 0 || groups.assumed.length > 0) && (
+              <section className="dec-group" aria-label="Needs attention">
+                <h2 className="section-label dec-group-label">Needs attention</h2>
+                {STATUS_CHIPS.filter((c) => ATTENTION_CHIPS.includes(c.id)).map((c) => (
+                  <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} sub />
+                ))}
+              </section>
+            )}
+            {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map((c) => (
+              <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} />
+            ))}
+            {!filtered.list.length && <p className="dec-none">No decisions match these filters.</p>}
+          </div>
         </div>
-      </div>
+      )}
     </div>
+  );
+}
+
+/** New ▾: a question (N) or a decision, wherever the view offers to create. */
+function NewDecision({ onNew }: { onNew: (kind: DraftKind) => void }) {
+  const [menu, setMenu] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <NewButton label="New" menu buttonRef={ref} onClick={() => setMenu(true)} />
+      {menu && (
+        <Menu
+          anchor={ref}
+          align="end"
+          onClose={() => setMenu(false)}
+          items={[
+            { label: 'Question', icon: STATUS_ICON.open, keys: 'N', onSelect: () => onNew('question') },
+            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => onNew('decision') },
+          ]}
+        />
+      )}
+    </>
   );
 }
 
@@ -155,8 +151,6 @@ function Filters({
   const statuses = useStore((s) => s.decisionStatuses);
   const only = useStore((s) => s.decisionOnly);
   const query = useStore((s) => s.decisionQuery);
-  const [menu, setMenu] = useState(false);
-  const newRef = useRef<HTMLButtonElement>(null);
   const chip = (c: (typeof STATUS_CHIPS)[number]) => {
     const on = statuses.includes(c.id);
     const count = filtered.counts[c.id];
@@ -198,11 +192,7 @@ function Filters({
           {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map(chip)}
         </div>
         <span className="dec-actions">
-          <button ref={newRef} type="button" className="btn btn-small" aria-haspopup="menu" onClick={() => setMenu(true)}>
-            <Plus size={14} strokeWidth={1.8} aria-hidden />
-            New
-            <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
-          </button>
+          <NewDecision onNew={onNew} />
           <IconButton icon={Download} label="Export the list as Markdown" size={15} disabled={!list.length} onClick={() => exportDecisions(list, aboutEl ? `Decisions about ${aboutEl.name}` : undefined)} />
         </span>
       </div>
@@ -216,17 +206,6 @@ function Filters({
         onScope={(decisionAbout, decisionOnly) => setState({ decisionAbout, decisionOnly })}
         onQuery={(decisionQuery) => setState({ decisionQuery })}
       />
-      {menu && (
-        <Menu
-          anchor={newRef}
-          align="end"
-          onClose={() => setMenu(false)}
-          items={[
-            { label: 'Question', icon: STATUS_ICON.open, keys: 'N', onSelect: () => onNew('question') },
-            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => onNew('decision') },
-          ]}
-        />
-      )}
     </div>
   );
 }

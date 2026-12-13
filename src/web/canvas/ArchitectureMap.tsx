@@ -26,6 +26,7 @@ import {
   markSeen,
   navigateToElement,
   setState,
+  startNewRecord,
   toast,
   useStore,
 } from '../state/store.ts';
@@ -36,10 +37,9 @@ import { MAP_KINDS } from '../lib/kinds.tsx';
 import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { ElementNode, type ElementNodeData, type ElementNodeType, type NodeDecisions } from './ElementNode.tsx';
 import { decisionMarks, marksTip } from '../decisions/filter.ts';
-import { createDecisionFromCanvas, type DraftKind } from '../decisions/actions.ts';
 import { STATUS_ICON } from '../decisions/glyph.tsx';
 import { ThreadEdge, type ThreadEdgeType } from './ThreadEdge.tsx';
-import { Composer, type ComposerKind } from './Composer.tsx';
+import { Composer } from './Composer.tsx';
 import { useAutoPlace } from './useAutoPlace.ts';
 import { useSyncedNodes } from './useSyncedNodes.ts';
 import { captureFlow, fitOptions, freeArea, useZoomClass } from './flowUtils.ts';
@@ -47,14 +47,13 @@ import { chipHeight, chipWidth, insideHeight, INSIDE_W } from './nodeSize.ts';
 import { assignPorts } from '../lib/ports.ts';
 import { useFontsReady } from '../lib/text.ts';
 import type { Rect } from '../lib/geometry.ts';
+import { ITEM_ICON } from '../lib/icons.ts';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 
 const nodeTypes = { element: ElementNode };
 const edgeTypes = { thread: ThreadEdge };
 
 const DWELL_MS = 280;
-
-/** The kinds Tab cycles through in the composer: elements first, then a question or decision about the target. */
-const COMPOSER_KINDS: ComposerKind[] = [...MAP_KINDS, 'question', 'decision'];
 
 /** Remembered viewports per canvas, so switching views returns to the same view. */
 export const viewports = new Map<string, Viewport>();
@@ -151,7 +150,7 @@ export function ArchitectureMap() {
   // ── Interaction state ──
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
-  const [composer, setComposer] = useState<{ screen: { x: number; y: number }; flow: { x: number; y: number }; kind?: DraftKind; target?: string } | null>(null);
+  const [composer, setComposer] = useState<{ screen: { x: number; y: number }; flow: { x: number; y: number } } | null>(null);
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; items: (MenuItem | 'sep')[] } | null>(null);
   const [tidying, setTidying] = useState(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -533,14 +532,11 @@ export function ArchitectureMap() {
   }, [layoutNodes, layoutEdges, key, rf, reduced]);
 
   const openComposer = useCallback(
-    (screen?: { x: number; y: number }, kind?: DraftKind, about?: string) => {
+    (screen?: { x: number; y: number }) => {
       const box = wrapper.current?.getBoundingClientRect();
       if (!box) return;
       const at = screen ?? pointer.current ?? { x: box.left + box.width / 2 - 120, y: box.top + box.height / 2 - 20 };
-      // A question or decision is about the one selected element, else the scope, else the whole project.
-      const { selection, scopeId: scope } = getState();
-      const target = about ?? (selection.elementIds.length === 1 ? selection.elementIds[0] : scope);
-      setComposer({ screen: { x: at.x - box.left, y: at.y - box.top }, flow: rf.screenToFlowPosition(at), kind, target });
+      setComposer({ screen: { x: at.x - box.left, y: at.y - box.top }, flow: rf.screenToFlowPosition(at) });
     },
     [rf],
   );
@@ -549,7 +545,6 @@ export function ArchitectureMap() {
     () =>
       onCanvasCommand((cmd) => {
         if (cmd === 'compose') openComposer();
-        else if (cmd === 'new-question' || cmd === 'new-decision') openComposer(undefined, cmd === 'new-question' ? 'question' : 'decision');
         else if (cmd === 'tidy') void tidy();
         else if (cmd === 'fit') void rf.fitView(fitOptions({ duration: reduced ? 0 : 300 }));
         else if (cmd === 'zoom-in') void rf.zoomIn({ duration: reduced ? 0 : 160 });
@@ -643,8 +638,9 @@ export function ArchitectureMap() {
       { label: 'Copy id', icon: Copy, onSelect: () => void copyText(el.id).then(() => toast({ tone: 'info', text: `Copied ${el.id}` })) },
       { label: 'Draw as diagram', icon: PenTool, onSelect: () => drawAsDiagram(getState().selection.elementIds) },
       'sep',
-      { label: 'Add question', icon: STATUS_ICON.open, onSelect: () => openComposer(at, 'question', el.id) },
-      { label: 'Add decision', icon: STATUS_ICON.decided, onSelect: () => openComposer(at, 'decision', el.id) },
+      { label: 'Add requirement', icon: ITEM_ICON.requirement, onSelect: () => startNewRecord({ kind: 'requirement', about: el.id }) },
+      { label: 'Add question', icon: STATUS_ICON.open, onSelect: () => startNewRecord({ kind: 'question', about: el.id }) },
+      { label: 'Add decision', icon: STATUS_ICON.decided, onSelect: () => startNewRecord({ kind: 'decision', about: el.id }) },
       'sep',
       { label: 'Delete', icon: Trash, keys: '⌫', danger: true, onSelect: () => void deleteSelection() },
     );
@@ -711,24 +707,19 @@ export function ArchitectureMap() {
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} className="canvas-dots" />
       </ReactFlow>
       {empty && scope && (
-        <div className="canvas-empty-scope">
-          <p>Nothing inside {scope.name} yet.</p>
-          <button type="button" className="btn" onClick={() => openComposer()}>
-            Add the first part
-          </button>
-        </div>
+        <EmptyView view="map" text={`Nothing inside ${scope.name} yet.`}>
+          <NewButton label="New element" onClick={() => openComposer()} />
+        </EmptyView>
       )}
       {composer && (
-        <Composer<ComposerKind>
+        <Composer
           at={composer.screen}
-          defaultKind={composer.kind ?? (scopeId ? 'component' : 'service')}
-          kinds={COMPOSER_KINDS}
-          target={composer.target ? model.elements.find((e) => e.id === composer.target)?.name : undefined}
+          defaultKind={scopeId ? 'component' : 'service'}
+          kinds={MAP_KINDS}
           onCancel={() => setComposer(null)}
           onCreate={(name, kind) => {
             setComposer(null);
-            if (kind === 'question' || kind === 'decision') createDecisionFromCanvas(name, kind, composer.target);
-            else void createElement({ name, kind, parentId: scopeId, position: { x: Math.round(composer.flow.x), y: Math.round(composer.flow.y) }, canvas: key });
+            void createElement({ name, kind, parentId: scopeId, position: { x: Math.round(composer.flow.x), y: Math.round(composer.flow.y) }, canvas: key });
           }}
         />
       )}

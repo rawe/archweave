@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Element } from '../../shared/model.ts';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 import { registerCanvasTarget } from '../lib/canvasTarget.ts';
+import { sendCanvasCommand } from '../lib/commands.ts';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
 import { navigateToElement, select, setState, useStore } from '../state/store.ts';
@@ -50,10 +52,9 @@ export function SchemaCatalog() {
   const total = index.schemas.length;
   if (!total)
     return (
-      <div className="catalog-empty">
-        <p>No schemas yet.</p>
-        <p className="catalog-empty-hint">Add one with N, or ask the agent to model the payloads and entities of this repository.</p>
-      </div>
+      <EmptyView view="schemas">
+        <NewButton label="New schema" onClick={() => sendCanvasCommand('compose')} />
+      </EmptyView>
     );
 
   return (

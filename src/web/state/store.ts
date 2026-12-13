@@ -17,6 +17,7 @@ import {
 import { revealRequirement } from '../requirements/filter.ts';
 import { api, ApiError } from '../api.ts';
 import { DEFAULT_STATUS_CHIPS, revealIn, type DecisionFilter, type StatusChip } from '../decisions/filter.ts';
+import type { DraftKind } from '../decisions/actions.ts';
 import { applyLocal, isLayoutOnly, type PlainChangeSet } from './apply.ts';
 
 interface Pending {
@@ -25,6 +26,12 @@ interface Pending {
   layoutOnly: boolean;
   ackRevision?: number;
   snapshotsSinceAck: number;
+}
+
+/** What a new record is and, when started from an element, what it is about. */
+export interface NewRecord {
+  kind: 'requirement' | DraftKind;
+  about?: string;
 }
 
 export interface Toast {
@@ -168,6 +175,10 @@ export interface State {
   navMax: number;
   /** A relation whose label field the inspector should focus once, right after connecting. */
   labelFocusFor?: string;
+  /** A requirement, question or decision being started in the inspector; nothing exists until it has a title. */
+  newRecord: NewRecord | null;
+  /** A requirement or decision whose text the inspector opens for writing once, right after it was created. */
+  textFocusFor?: string;
 
   /** Element and relation ids recently touched by the agent → time of the change; shapes as "<diagram>/<shape>". */
   fresh: Record<string, number>;
@@ -180,7 +191,7 @@ export interface State {
   code: CodeView | null;
   toasts: Toast[];
   humanChanged: boolean;
-  schemaRailOpen: boolean;
+  railOpen: boolean;
   /** The Schemas rail's filter; it also narrows the catalog. */
   schemaFilter: string;
   /** View option: map nodes show names without summaries. */
@@ -224,7 +235,8 @@ export const useStore = create<State>(() => ({
   code: null,
   toasts: [],
   humanChanged: false,
-  schemaRailOpen: typeof window === 'undefined' || window.innerWidth >= 900,
+  railOpen: typeof window === 'undefined' || window.innerWidth >= 900,
+  newRecord: null,
   schemaFilter: '',
   namesOnly: loadFlag(NAMES_ONLY_KEY),
   decisionMarks: loadDecisionMarks(),
@@ -495,7 +507,7 @@ export function setView(view: ViewKey) {
     if (!el) return false;
     return view === 'schemas' ? el.kind === 'schema' : view === 'map' ? el.kind !== 'schema' : false;
   });
-  set({ view, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [] });
+  set({ view, selection: { elementIds: keep, relationIds: [] }, stepIndex: null, selectedShapeIds: [], newRecord: null });
   if (view === 'diagrams' && s.diagramId) markSeen([`diagram:${s.diagramId}`]);
   if (view === 'docs' && s.docId) markSeen([`doc:${s.docId}`]);
   if (view === 'requirements' && s.requirementId) markSeen([`requirement:${s.requirementId}`]);
@@ -515,6 +527,7 @@ export function openDecision(decisionId: string) {
     view: 'decisions',
     decisionId,
     ...decisionFilterState(filter),
+    newRecord: null,
     selection: EMPTY_SELECTION,
     stepIndex: null,
     selectedShapeIds: [],
@@ -550,9 +563,30 @@ export function openDecisionsAbout(elementId: string | undefined) {
   }));
 }
 
+/**
+ * Starts a requirement, question or decision: its view opens with the inspector asking for a title, the one thing a
+ * record needs. The record is created when the title is entered; leaving it empty creates nothing.
+ */
+export function startNewRecord(record: NewRecord) {
+  set((s) => ({
+    view: record.kind === 'requirement' ? 'requirements' : 'decisions',
+    requirementId: undefined,
+    decisionId: undefined,
+    newRecord: record,
+    selection: EMPTY_SELECTION,
+    stepIndex: null,
+    selectedShapeIds: [],
+    navToken: s.navToken + 1,
+  }));
+}
+
+export function endNewRecord() {
+  set({ newRecord: null });
+}
+
 /** Selects a decision in the list, or none. */
 export function selectDecision(decisionId: string | undefined) {
-  set({ decisionId });
+  set({ decisionId, newRecord: null });
   if (decisionId) markSeen([`decision:${decisionId}`]);
 }
 
@@ -576,6 +610,7 @@ export function openRequirement(requirementId: string) {
     view: 'requirements',
     requirementId,
     ...requirementRevealState(s, requirement),
+    newRecord: null,
     selection: EMPTY_SELECTION,
     stepIndex: null,
     selectedShapeIds: [],
@@ -586,7 +621,7 @@ export function openRequirement(requirementId: string) {
 }
 
 export function selectRequirement(requirementId: string | undefined) {
-  set({ requirementId });
+  set({ requirementId, newRecord: null });
   if (requirementId) markSeen([`requirement:${requirementId}`]);
 }
 

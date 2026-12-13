@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, FileText, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Plus, X } from 'lucide-react';
 import type { Element, Relation, RelationKind } from '../../shared/model.ts';
 import { Picker } from '../chrome/Picker.tsx';
 import { Tip } from '../chrome/primitives.tsx';
@@ -13,6 +13,7 @@ import { DATA_VERBS, KindIcon, RELATION_VERB } from '../lib/kinds.tsx';
 import { Section } from './fields.tsx';
 import { connect } from '../state/actions.ts';
 import { VIEWS } from '../../shared/labels.ts';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
 
@@ -169,7 +170,7 @@ function AddRelation({ el, others, index }: { el: Element; others: Element[]; in
         <Picker
           anchor={addRef}
           placeholder={dir === 'to' ? `${el.name} uses…` : `Uses ${el.name}…`}
-          items={others.map((o) => ({ id: o.id, label: o.name, detail: scopePath(o, index), icon: <KindIcon kind={o.kind} size={13} /> }))}
+          items={others.map((o) => ({ id: o.id, label: o.name, detail: scopePath(o, index), icon: <KindIcon kind={o.kind} size={13} />, kind: o.kind }))}
           onClose={() => setPicking(false)}
           onPick={(item) => (dir === 'to' ? connect(el.id, item.id) : connect(item.id, el.id))}
           header={
@@ -346,7 +347,7 @@ export function Documents({ type, id, label = 'Documents' }: { type: 'element' |
         {list.map((m) => (
           <li key={m.docId} className="rel-row-wrap">
             <button type="button" className="rel-row" onClick={() => openDoc(m.docId, m.blockIds[0])} title="Open the page at the first mention">
-              <FileText size={13} strokeWidth={1.8} className="rel-kind" aria-hidden />
+              <ITEM_ICON.doc size={13} strokeWidth={1.8} className="rel-kind" aria-hidden />
               <span className="rel-text">
                 <span className="rel-name">{m.name}</span>{' '}
                 <span className="rel-verb">{m.blockIds.length === 1 ? '1 mention' : `${m.blockIds.length} mentions`}</span>

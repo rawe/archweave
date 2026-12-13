@@ -11,6 +11,7 @@ import {
   setOverlay,
   setView,
   setState,
+  startNewRecord,
   undo,
 } from '../state/store.ts';
 import { sendCanvasCommand } from '../lib/commands.ts';
@@ -100,7 +101,9 @@ export function useShortcuts() {
         case 'N':
           if (s.view === 'flows' || s.view === 'docs') return;
           e.preventDefault();
-          sendCanvasCommand('compose');
+          if (s.view === 'requirements') startNewRecord({ kind: 'requirement', about: s.requirementAbout });
+          else if (s.view === 'decisions') startNewRecord({ kind: 'question', about: s.decisionAbout });
+          else sendCanvasCommand('compose');
           return;
         case 'Enter':
           const single = s.view === 'diagrams' ? s.selectedShapeIds.length === 1 : s.view === 'map' && s.selection.elementIds.length === 1;

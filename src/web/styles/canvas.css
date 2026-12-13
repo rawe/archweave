@@ -649,9 +649,6 @@
 .composer {
   position: absolute;
   z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   padding: 5px 6px 5px 5px;
   border-radius: 12px;
   background: var(--surface);
@@ -661,6 +658,92 @@
     var(--shadow-pop);
   transform: translate(-16px, -50%);
   animation: pop-in 140ms var(--ease);
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* With several kinds, all of them show in a grid under the name (above it near the bottom edge);
+   the name row stays where the pointer was. */
+.composer.has-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(344px, calc(100vw - 24px));
+  padding: 5px;
+  transform: translate(-16px, -21px);
+}
+
+.composer.has-kinds.is-up {
+  flex-direction: column-reverse;
+  transform: translate(-16px, calc(-100% + 21px));
+}
+
+.composer.has-kinds input {
+  flex: 1;
+  min-width: 0;
+}
+
+.composer-kinds {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.is-up .composer-kinds {
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.composer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 3px;
+}
+
+.composer-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 50px;
+  padding: 8px 2px 6px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.composer-tile span {
+  color: var(--ink);
+}
+
+.composer-tile:hover {
+  background: var(--surface-2);
+}
+
+.composer-tile.is-active {
+  background: var(--human-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--human) 45%, transparent);
+}
+
+.composer-tile.is-active,
+.composer-tile.is-active span {
+  color: var(--human);
+  font-weight: 600;
+}
+
+.composer-meaning {
+  margin: 0;
+  padding: 0 6px 2px;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
 }
 
 .composer-kind {

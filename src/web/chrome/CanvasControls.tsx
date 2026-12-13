@@ -1,11 +1,10 @@
 import { Maximize, Minus, Plus, Text, Undo2 } from 'lucide-react';
 import { useViewport } from '@xyflow/react';
 import { toggleDecisionMarks, toggleRequirementMarks, toggleNamesOnly, undo, useStore } from '../state/store.ts';
-import { RequirementIcon } from '../requirements/glyph.tsx';
-import { DecisionIcon } from '../decisions/glyph.tsx';
 import { sendCanvasCommand } from '../lib/commands.ts';
 import { MOD } from '../lib/format.ts';
 import { IconButton, Tip } from './primitives.tsx';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; viewOptions?: boolean }) {
   const humanChanged = useStore((s) => s.humanChanged);
@@ -26,7 +25,7 @@ export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; v
             onClick={toggleNamesOnly}
           />
           <IconButton
-            icon={RequirementIcon}
+            icon={ITEM_ICON.requirement}
             label={requirementMarks ? 'Hide requirements' : 'Show requirements'}
             side="top"
             active={requirementMarks}
@@ -34,7 +33,7 @@ export function CanvasControls({ zoomable, viewOptions }: { zoomable: boolean; v
             onClick={toggleRequirementMarks}
           />
           <IconButton
-            icon={DecisionIcon}
+            icon={ITEM_ICON.decision}
             label={decisionMarks ? 'Hide decisions' : 'Show decisions'}
             side="top"
             active={decisionMarks}

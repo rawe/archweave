@@ -433,7 +433,6 @@ button.check-result:hover {
   left: calc(50% + 116px);
 }
 
-.diagrams-view.has-rail > .canvas-empty-scope,
 .diagrams-view.has-rail .diagram-empty {
   left: calc(var(--gutter) + 220px);
 }
@@ -624,8 +623,6 @@ button.check-result:hover {
 }
 
 @media (max-width: 899px) {
-  .diagram-head { left: var(--gutter); }
-  .diagrams-view.has-rail > .canvas-empty-scope,
   .diagrams-view.has-rail .diagram-empty { left: 0; }
   .dtoolbar .chrome-group { max-width: calc(100vw - 24px); overflow-x: auto; }
 

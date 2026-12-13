@@ -5,23 +5,25 @@ import { Tip } from '../chrome/primitives.tsx';
 import { ElementScope } from '../inspector/ElementScope.tsx';
 import { InlineText, MarkdownField, Section, Segmented } from '../inspector/fields.tsx';
 import { Documents } from '../inspector/sections.tsx';
+import { useTextFocus } from '../inspector/NewRecordInspector.tsx';
 import { relativeTime } from '../lib/format.ts';
 import { useIndex } from '../state/selectors.ts';
 import { copyRequirementLink, deleteRequirement, patchRequirement } from './actions.ts';
-import { RequirementIcon } from './glyph.tsx';
 import { RequirementDecisions } from './RecordLinks.tsx';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 const STATUS_OPTIONS = REQUIREMENT_STATUSES.map((value) => ({ value, label: REQUIREMENT_STATUS_LABEL[value], tip: REQUIREMENT_STATUS_MEANING[value] }));
 
 export function RequirementInspector({ requirement }: { requirement: Requirement }) {
   const index = useIndex();
   const patch = (change: Parameters<typeof patchRequirement>[1]) => patchRequirement(requirement.id, change);
+  const writeText = useTextFocus(requirement.id);
   return (
     <div className="inspector-body">
       <header className="insp-head">
         <div className="insp-title-row is-top">
           <span className="insp-kind dec-insp-glyph">
-            <RequirementIcon size={17} strokeWidth={1.7} aria-hidden />
+            <ITEM_ICON.requirement size={17} strokeWidth={1.7} aria-hidden />
           </span>
           <InlineText className="insp-name" value={requirement.title} label="Title" allowEmpty={false} maxLength={200} onCommit={(title) => patch({ title })} />
         </div>
@@ -35,7 +37,13 @@ export function RequirementInspector({ requirement }: { requirement: Requirement
         onRemove={(id) => patch({ removeAbout: [id] })}
       />
       <Section label="Description">
-        <MarkdownField value={requirement.description ?? ''} label="Description" placeholder="Add details or an acceptance example" onCommit={(description) => patch({ description })} />
+        <MarkdownField
+          value={requirement.description ?? ''}
+          label="Description"
+          placeholder="Add details or an acceptance example"
+          autoEdit={writeText}
+          onCommit={(description) => patch({ description })}
+        />
       </Section>
       <RequirementDecisions requirement={requirement} />
       <Documents type="requirement" id={requirement.id} label="Mentioned in" />

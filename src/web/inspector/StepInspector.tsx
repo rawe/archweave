@@ -33,7 +33,7 @@ export function StepInspector({ flow, stepIndex, index }: { flow: Flow; stepInde
     setState({ stepIndex: target });
   };
   const participants = [...index.byId.values()].filter((e) => e.kind !== 'schema');
-  const participantItems = participants.map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index), icon: <KindIcon kind={e.kind} size={13} /> }));
+  const participantItems = participants.map((e) => ({ id: e.id, label: e.name, detail: scopePath(e, index), icon: <KindIcon kind={e.kind} size={13} />, kind: e.kind }));
 
   return (
     <div className="inspector-body">
