@@ -10,7 +10,7 @@ import { navigateToElement } from '../state/store.ts';
 import { Section, Segmented } from './fields.tsx';
 
 function elementOption(el: Element, index: ModelIndex) {
-  return { id: el.id, label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} /> };
+  return { id: el.id, label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, kind: el.kind };
 }
 
 /**

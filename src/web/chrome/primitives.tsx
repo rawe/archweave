@@ -154,7 +154,7 @@ export function IconButton({
 }
 
 /** Closes on outside pointer down or Escape. */
-export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, onClose: () => void, ignore?: RefObject<HTMLElement | null>) {
+export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, onClose: (reason: 'outside' | 'escape') => void, ignore?: RefObject<HTMLElement | null>) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -162,13 +162,13 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, on
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (ref.current?.contains(t) || ignore?.current?.contains(t)) return;
-      close.current();
+      close.current('outside');
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         e.preventDefault();
-        close.current();
+        close.current('escape');
       }
     };
     document.addEventListener('pointerdown', onDown, true);

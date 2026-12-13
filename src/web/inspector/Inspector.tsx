@@ -149,7 +149,7 @@ function MultiInspector({ ids }: { ids: string[] }) {
             { id: '__root', label: 'Top level' },
             ...[...index.byId.values()]
               .filter((p) => p.kind !== 'schema' && !ids.includes(p.id))
-              .map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} /> })),
+              .map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} />, kind: p.kind })),
           ]}
           onClose={() => setMoving(false)}
           onPick={(item) => reparent(structural.map((e) => e.id), item.id === '__root' ? null : item.id, mapCanvasKey(scopeId))}

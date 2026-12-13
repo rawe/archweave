@@ -752,6 +752,31 @@ button.toast-body:hover .toast-action {
   outline: none;
 }
 
+.palette-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-field .palette-input {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.palette-field .narrow-pill {
+  margin-left: 16px;
+}
+
+.palette-field .narrow-pill + .palette-input {
+  padding-left: 0;
+}
+
+.palette-field .narrow-button {
+  margin-right: 10px;
+}
+
 .palette-list {
   max-height: min(440px, 56vh);
   overflow: auto;

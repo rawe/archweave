@@ -53,7 +53,7 @@ export function TargetPicker({
     for (const schema of [false, true])
       for (const el of model.elements)
         if ((el.kind === 'schema') === schema && elements !== (schema ? 'other' : 'schema'))
-          add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, group: schema ? VIEWS.schemas.name : 'Elements' });
+          add({ type: 'element', id: el.id }, { label: el.name, detail: scopePath(el, index) || undefined, icon: <KindIcon kind={el.kind} size={13} />, kind: el.kind, group: schema ? VIEWS.schemas.name : 'Elements' });
     for (const f of model.flows) add({ type: 'flow', id: f.id }, { label: f.name, detail: f.summary || undefined, icon: <ITEM_ICON.flow {...ICON} />, group: 'Flows' });
     for (const d of model.diagrams) add({ type: 'diagram', id: d.id }, { label: d.name, detail: d.summary || undefined, icon: <ITEM_ICON.diagram {...ICON} />, group: 'Diagrams' });
     for (const r of model.requirements) {

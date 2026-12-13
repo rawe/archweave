@@ -439,7 +439,7 @@ Read-only view of the linked file with syntax highlighting (`highlight.js`), the
 
 ### 5.12 Search and commands
 
-`⌘K` opens a centered palette: elements, schemas, flows, diagrams, requirements, decisions (status glyph, title, what it is about), and files that have links, each with kind icon and scope path. `Enter` navigates to it in the right view and scope and selects it. Commands also live here: export, tidy, toggle theme, undo, new diagram, new question, new decision, show or hide decisions on the canvas, and "Draw as diagram" while elements are selected on the Architecture Map.
+`⌘K` opens a centered palette: elements, schemas, flows, diagrams, requirements, decisions (status glyph, title, what it is about), and files that have links, each with kind icon and scope path. `Enter` navigates to it in the right view and scope and selects it. Commands also live here: export, tidy, toggle theme, undo, new diagram, new question, new decision, show or hide decisions on the canvas, and "Draw as diagram" while elements are selected on the Architecture Map. The palette and every picker narrow the same way (`web/lib/narrow.ts`): `:` or the filter button at the end of the field lists the groups the search holds and, under "Elements by kind", the kinds among its elements; the choice becomes one pill that only hides entries, `Backspace` in the empty field or its `×` drops it, and `Esc` first leaves the list.
 
 ### 5.13 Agent presence and activity
 

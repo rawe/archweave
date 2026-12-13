@@ -32,6 +32,8 @@ import { StatusIcon } from '../decisions/glyph.tsx';
 import { askNewDiagram, drawAsDiagram } from '../diagrams/actions.ts';
 import { scopePath, useIndex } from '../state/selectors.ts';
 import { Keys } from './primitives.tsx';
+import { NarrowButton, NarrowIcon, NarrowPill, useNarrowing } from './Narrow.tsx';
+import type { ElementKind } from '../../shared/model.ts';
 import { ITEM_ICON, VIEW_ICON } from '../lib/icons.ts';
 
 interface Entry {
@@ -42,6 +44,7 @@ interface Entry {
   keys?: string;
   icon: ReactNode;
   group: 'Elements' | 'Schemas' | 'Requirements' | 'Decisions' | 'Flows' | 'Diagrams' | 'Files' | 'Commands';
+  kind?: ElementKind;
   mono?: boolean;
   run: () => void;
 }
@@ -57,10 +60,12 @@ export function Palette() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const entries = useMemo<Entry[]>(() => {
     const out: Entry[] = [];
-    for (const el of model.elements) {
+    // Elements before schemas, so the groups are offered in that order when narrowing.
+    for (const el of [...model.elements].sort((a, b) => Number(a.kind === 'schema') - Number(b.kind === 'schema'))) {
       const path = scopePath(el, index);
       out.push({
         id: `el:${el.id}`,
@@ -68,6 +73,7 @@ export function Palette() {
         detail: path || undefined,
         hint: el.kind,
         icon: <KindIcon kind={el.kind} size={15} />,
+        kind: el.kind,
         group: el.kind === 'schema' ? 'Schemas' : 'Elements',
         run: () => navigateToElement(el.id),
       });
@@ -143,8 +149,13 @@ export function Palette() {
     return out;
   }, [model, index, view, mapSelection]);
 
+  const narrow = useNarrowing(entries, query, setQuery);
+  const narrowed = narrow.narrowing !== null;
+  const visible = narrow.visible;
+
   const results = useMemo(() => {
     const q = query.trim();
+    if (!q && narrowed) return visible.slice(0, 40);
     if (!q) {
       const { scopeId } = getState();
       const here = entries.filter((e) => e.group === 'Elements' && model.elements.find((el) => `el:${el.id}` === e.id)?.parentId === scopeId).slice(0, 8);
@@ -153,13 +164,14 @@ export function Palette() {
       return [...here, ...flows, ...diagrams, ...entries.filter((e) => e.group === 'Commands')];
     }
     const weight: Record<Entry['group'], number> = { Elements: 30, 'Schemas': 28, Requirements: 27, Decisions: 27, Flows: 26, Diagrams: 24, Commands: 10, Files: 0 };
-    return entries
+    return visible
       .map((e) => ({ e, score: Math.max(fuzzyScore(q, e.label), fuzzyScore(q, `${e.detail ?? ''} ${e.label}`) - 40) }))
       .filter((x) => x.score >= 0)
       .sort((a, b) => b.score + weight[b.e.group] - (a.score + weight[a.e.group]))
       .slice(0, 40)
       .map((x) => x.e);
-  }, [entries, query, model.elements]);
+  }, [entries, visible, narrowed, query, model.elements]);
+  const count = narrow.choosing ? narrow.options.length : results.length;
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
@@ -175,57 +187,95 @@ export function Palette() {
   return (
     <div className="scrim scrim-top" onPointerDown={(e) => e.target === e.currentTarget && setOverlay(null)}>
       <div className="palette" role="dialog" aria-modal="true" aria-label="Search and commands">
-        <input
-          className="palette-input"
-          autoFocus
-          value={query}
-          placeholder="Search elements, data, requirements, decisions, flows, diagrams, files, commands"
-          role="combobox"
-          aria-expanded
-          aria-controls="palette-list"
-          aria-activedescendant={results[active] ? `pal-${active}` : undefined}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setActive((a) => Math.min(results.length - 1, a + 1));
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              setActive((a) => Math.max(0, a - 1));
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              run(results[active]);
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              e.stopPropagation();
-              setOverlay(null);
-            }
-          }}
-        />
+        <div className="palette-field">
+          {narrow.narrowing && <NarrowPill narrowing={narrow.narrowing} onClear={narrow.clear} />}
+          <input
+            ref={input}
+            className="palette-input"
+            autoFocus
+            value={query}
+            placeholder="Search elements, data, requirements, decisions, flows, diagrams, files, commands"
+            role="combobox"
+            aria-expanded
+            aria-controls="palette-list"
+            aria-activedescendant={active < count ? `pal-${active}` : undefined}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (narrow.onKeyDown(e)) return;
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActive((a) => Math.min(count - 1, a + 1));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActive((a) => Math.max(0, a - 1));
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const option = narrow.choosing && narrow.options[active];
+                if (option) narrow.choose(option);
+                else if (!narrow.choosing) run(results[active]);
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                // Escape while choosing how to narrow only stops choosing.
+                if (narrow.choosing) setQuery('');
+                else setOverlay(null);
+              }
+            }}
+          />
+          {narrow.offered && (
+            <NarrowButton
+              active={narrow.choosing}
+              onClick={() => {
+                narrow.toggle();
+                input.current?.focus();
+              }}
+            />
+          )}
+        </div>
         <ul className="palette-list" id="palette-list" role="listbox" ref={list}>
-          {results.map((r, i) => {
-            const groupStart = i === 0 || results[i - 1]!.group !== r.group;
-            return (
-              <li key={r.id} role="presentation">
-                {groupStart && !query.trim() && <div className="palette-group">{r.group === 'Elements' ? 'Here' : r.group}</div>}
-                <button
-                  id={`pal-${i}`}
-                  type="button"
-                  role="option"
-                  aria-selected={i === active}
-                  className={cx('palette-item', i === active && 'is-active')}
-                  onPointerMove={() => i !== active && setActive(i)}
-                  onClick={() => run(r)}
-                >
-                  <span className="palette-icon">{r.icon}</span>
-                  <span className={cx('palette-label', r.mono && 'mono')}>{r.label}</span>
-                  {r.detail && <span className="palette-detail">{r.detail}</span>}
-                  {r.keys ? <Keys keys={r.keys} /> : r.hint && query.trim() ? <span className="palette-hint">{r.hint}</span> : null}
-                </button>
-              </li>
-            );
-          })}
-          {!results.length && <li className="palette-empty">Nothing matches “{query}”.</li>}
+          {narrow.choosing
+            ? narrow.options.map((o, i) => (
+                <li key={o.id} role="presentation">
+                  {(i === 0 || narrow.options[i - 1]!.heading !== o.heading) && <div className="palette-group">{o.heading}</div>}
+                  <button
+                    id={`pal-${i}`}
+                    type="button"
+                    role="option"
+                    aria-selected={i === active}
+                    className={cx('palette-item', i === active && 'is-active')}
+                    onPointerMove={() => i !== active && setActive(i)}
+                    onClick={() => narrow.choose(o)}
+                  >
+                    <span className="palette-icon">
+                      <NarrowIcon narrowing={o.narrowing} size={15} />
+                    </span>
+                    <span className="palette-label">{o.label}</span>
+                  </button>
+                </li>
+              ))
+            : results.map((r, i) => {
+                const groupStart = i === 0 || results[i - 1]!.group !== r.group;
+                return (
+                  <li key={r.id} role="presentation">
+                    {groupStart && !query.trim() && !narrowed && <div className="palette-group">{r.group === 'Elements' ? 'Here' : r.group}</div>}
+                    <button
+                      id={`pal-${i}`}
+                      type="button"
+                      role="option"
+                      aria-selected={i === active}
+                      className={cx('palette-item', i === active && 'is-active')}
+                      onPointerMove={() => i !== active && setActive(i)}
+                      onClick={() => run(r)}
+                    >
+                      <span className="palette-icon">{r.icon}</span>
+                      <span className={cx('palette-label', r.mono && 'mono')}>{r.label}</span>
+                      {r.detail && <span className="palette-detail">{r.detail}</span>}
+                      {r.keys ? <Keys keys={r.keys} /> : r.hint && query.trim() ? <span className="palette-hint">{r.hint}</span> : null}
+                    </button>
+                  </li>
+                );
+              })}
+          {!count && <li className="palette-empty">Nothing matches “{query}”.</li>}
         </ul>
       </div>
     </div>

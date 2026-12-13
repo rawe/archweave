@@ -3,14 +3,22 @@ import type { PickItem } from '../chrome/Picker.tsx';
 import { KindIcon } from '../lib/kinds.tsx';
 import { buildIndex, scopePath } from '../state/selectors.ts';
 import { ITEM_ICON } from '../lib/icons.ts';
+import { VIEWS } from '../../shared/labels.ts';
 
 /** Everything a shape can stand for, as picker entries: elements, flows, and the other diagrams. */
 export function linkItems(model: Model, exceptDiagram?: string): PickItem[] {
   const index = buildIndex(model);
   return [
-    ...model.elements.map((e) => ({ id: `element:${e.id}`, label: e.name, detail: scopePath(e, index) || undefined, icon: <KindIcon kind={e.kind} size={13} /> })),
-    ...model.flows.map((f) => ({ id: `flow:${f.id}`, label: f.name, detail: 'flow', icon: <LinkIcon type="flow" /> })),
-    ...model.diagrams.filter((d) => d.id !== exceptDiagram).map((d) => ({ id: `diagram:${d.id}`, label: d.name, detail: 'diagram', icon: <LinkIcon type="diagram" /> })),
+    ...[...model.elements].sort((a, b) => Number(a.kind === 'schema') - Number(b.kind === 'schema')).map((e) => ({
+      id: `element:${e.id}`,
+      label: e.name,
+      detail: scopePath(e, index) || undefined,
+      icon: <KindIcon kind={e.kind} size={13} />,
+      kind: e.kind,
+      group: e.kind === 'schema' ? VIEWS.schemas.name : 'Elements',
+    })),
+    ...model.flows.map((f) => ({ id: `flow:${f.id}`, label: f.name, detail: 'flow', icon: <LinkIcon type="flow" />, group: VIEWS.flows.name })),
+    ...model.diagrams.filter((d) => d.id !== exceptDiagram).map((d) => ({ id: `diagram:${d.id}`, label: d.name, detail: 'diagram', icon: <LinkIcon type="diagram" />, group: VIEWS.diagrams.name })),
   ];
 }
 

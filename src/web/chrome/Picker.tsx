@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { fuzzyFilter } from '../lib/fuzzy.ts';
 import { cx } from '../lib/dom.ts';
 import { useDismiss } from './primitives.tsx';
+import { NarrowButton, NarrowIcon, NarrowPill, useNarrowing } from './Narrow.tsx';
+import type { ElementKind } from '../../shared/model.ts';
 
 export interface PickItem {
   id: string;
@@ -12,9 +14,13 @@ export interface PickItem {
   mono?: boolean;
   /** Items with a group are listed under its title, groups in the order they first appear in `items`. */
   group?: string;
+  /** The element's kind, for an item that is an element: lets the search be narrowed to one kind. */
+  kind?: ElementKind;
 }
 
-/** A small anchored search list: type to filter, arrows to move, Enter to pick. */
+const NO_ITEMS: PickItem[] = [];
+
+/** A small anchored search list: type to filter, arrows to move, Enter to pick, `:` to narrow to a group or kind. */
 export function Picker({
   anchor,
   items,
@@ -41,7 +47,10 @@ export function Picker({
   const [loaded, setLoaded] = useState<PickItem[]>([]);
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
-  useDismiss(ref, true, onClose, anchor);
+  const input = useRef<HTMLInputElement>(null);
+  const narrow = useNarrowing(items ?? NO_ITEMS, query, setQuery);
+  // Escape while choosing how to narrow only stops choosing; otherwise it closes, as does a click outside.
+  useDismiss(ref, true, (reason) => (reason === 'escape' && narrow.choosing ? setQuery('') : onClose()), anchor);
 
   useLayoutEffect(() => {
     const r = anchor.current?.getBoundingClientRect();
@@ -63,7 +72,20 @@ export function Picker({
     };
   }, [query, load]);
 
-  const list = load ? loaded : grouped(fuzzyFilter(items ?? [], query, (i) => `${i.label} ${i.detail ?? ''}`, limit), items ?? []);
+  const list: PickItem[] = narrow.choosing
+    ? narrow.options.map((o) => ({ id: o.id, label: o.label, icon: <NarrowIcon narrowing={o.narrowing} />, group: o.heading }))
+    : load
+      ? loaded
+      : grouped(fuzzyFilter(narrow.visible, query, (i) => `${i.label} ${i.detail ?? ''}`, limit), narrow.visible);
+  const pick = (item: PickItem) => {
+    const option = narrow.choosing && narrow.options.find((o) => o.id === item.id);
+    if (option) {
+      narrow.choose(option);
+      return;
+    }
+    onPick(item);
+    onClose();
+  };
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
     ref.current?.querySelector('.pick-item.is-active')?.scrollIntoView({ block: 'nearest' });
@@ -71,45 +93,53 @@ export function Picker({
 
   return createPortal(
     <div ref={ref} className="popover picker" style={pos ?? { left: -9999, top: -9999 }} role="dialog" aria-label={placeholder}>
-      <input
-        className="picker-input"
-        autoFocus
-        value={query}
-        placeholder={placeholder}
-        onChange={(e) => setQuery(e.target.value)}
-        role="combobox"
-        aria-expanded
-        aria-controls="picker-list"
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setActive((a) => Math.min(list.length - 1, a + 1));
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setActive((a) => Math.max(0, a - 1));
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            const item = list[active];
-            if (item) {
-              onPick(item);
-              onClose();
+      <div className="picker-field">
+        {narrow.narrowing && <NarrowPill narrowing={narrow.narrowing} onClear={narrow.clear} />}
+        <input
+          ref={input}
+          className="picker-input"
+          autoFocus
+          value={query}
+          placeholder={placeholder}
+          onChange={(e) => setQuery(e.target.value)}
+          role="combobox"
+          aria-expanded
+          aria-controls="picker-list"
+          onKeyDown={(e) => {
+            if (narrow.onKeyDown(e)) return;
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setActive((a) => Math.min(list.length - 1, a + 1));
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setActive((a) => Math.max(0, a - 1));
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              const item = list[active];
+              if (item) pick(item);
             }
-          }
-        }}
-      />
-      {header}
+          }}
+        />
+        {narrow.offered && (
+          <NarrowButton
+            active={narrow.choosing}
+            onClick={() => {
+              narrow.toggle();
+              input.current?.focus();
+            }}
+          />
+        )}
+      </div>
+      {!narrow.choosing && header}
       <ul className="picker-list" id="picker-list" role="listbox">
         {list.map((item, i) => (
           <li key={item.id} role="option" aria-selected={i === active}>
-            {item.group && item.group !== list[i - 1]?.group && <div className="pick-group">{item.group}</div>}
+            {item.group && item.group !== list[i - 1]?.group && (narrow.choosing || !narrow.narrowing) && <div className="pick-group">{item.group}</div>}
             <button
               type="button"
               className={cx('pick-item', i === active && 'is-active')}
               onPointerEnter={() => setActive(i)}
-              onClick={() => {
-                onPick(item);
-                onClose();
-              }}
+              onClick={() => pick(item)}
             >
               {item.icon}
               <span className={cx('pick-label', item.mono && 'mono')}>{item.label}</span>
@@ -125,7 +155,7 @@ export function Picker({
 }
 
 /** Keeps the matches' order within each group and puts the groups in the order of `all`. */
-function grouped(matches: PickItem[], all: PickItem[]): PickItem[] {
+function grouped(matches: PickItem[], all: readonly PickItem[]): PickItem[] {
   if (!matches.some((m) => m.group)) return matches;
   const rank = new Map<string | undefined, number>();
   for (const item of all) if (!rank.has(item.group)) rank.set(item.group, rank.size);

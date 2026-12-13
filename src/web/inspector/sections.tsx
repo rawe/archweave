@@ -170,7 +170,7 @@ function AddRelation({ el, others, index }: { el: Element; others: Element[]; in
         <Picker
           anchor={addRef}
           placeholder={dir === 'to' ? `${el.name} uses…` : `Uses ${el.name}…`}
-          items={others.map((o) => ({ id: o.id, label: o.name, detail: scopePath(o, index), icon: <KindIcon kind={o.kind} size={13} /> }))}
+          items={others.map((o) => ({ id: o.id, label: o.name, detail: scopePath(o, index), icon: <KindIcon kind={o.kind} size={13} />, kind: o.kind }))}
           onClose={() => setPicking(false)}
           onPick={(item) => (dir === 'to' ? connect(el.id, item.id) : connect(item.id, el.id))}
           header={

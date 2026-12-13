@@ -387,7 +387,7 @@ function AddStep({ flow, participants, top, left }: { flow: Flow; participants: 
   const items: PickItem[] = useMemo(() => {
     const els = [...index.byId.values()].filter((e) => e.kind !== 'schema');
     els.sort((a, b) => Number(participants.includes(b.id)) - Number(participants.includes(a.id)) || a.name.localeCompare(b.name));
-    return els.map((e) => ({ id: e.id, label: e.name, detail: participants.includes(e.id) ? 'in this flow' : scopePath(e, index), icon: <KindIcon kind={e.kind} size={13} /> }));
+    return els.map((e) => ({ id: e.id, label: e.name, detail: participants.includes(e.id) ? 'in this flow' : scopePath(e, index), icon: <KindIcon kind={e.kind} size={13} />, kind: e.kind }));
   }, [index, participants]);
 
   const start = () => {

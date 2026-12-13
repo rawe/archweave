@@ -169,7 +169,7 @@ function Footer({ el, index }: { el: Element; index: ModelIndex }) {
           placeholder={isSchema ? 'Owned by…' : 'Move into…'}
           items={[
             ...(el.parentId ? [{ id: '__root', label: isSchema ? 'No owner' : 'Top level', icon: <CornerLeftUp size={13} strokeWidth={1.7} /> }] : []),
-            ...parents.map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} /> })),
+            ...parents.map((p) => ({ id: p.id, label: p.name, detail: scopePath(p, index), icon: <KindIcon kind={p.kind} size={13} />, kind: p.kind })),
           ]}
           onClose={() => setMoving(false)}
           onPick={(item) => {
