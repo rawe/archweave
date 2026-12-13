@@ -83,25 +83,17 @@ function ViewTabs({ helpRef, helpOpen, onHelp }: { helpRef: RefObject<HTMLButton
     <div ref={tabs} className="segmented" role="tablist" aria-label={TERMS.views}>
       {VIEW_LIST.map(({ key, name, summary }, i) => {
         const Icon = VIEW_ICON[key];
-        const tab = (
-          <Tip key={key} label={`${name}: ${summary}`} keys={String(i + 1)}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === key}
-              className={cx('segment', view === key && 'is-active')}
-              onClick={() => setView(key)}
-            >
-              <Icon size={15} strokeWidth={1.7} aria-hidden />
-              <span className="segment-label">{name}</span>
-            </button>
-          </Tip>
-        );
-        if (view !== key) return tab;
+        const active = view === key;
+        // Every tab sits in the same wrapper, so becoming active keeps its button and the keyboard focus.
         return (
-          <span key={key} className={cx('segment-with-help', helpOpen && 'is-open')}>
-            {tab}
-            <IconButton icon={Info} label={`About ${name}`} size={14} className="segment-help" buttonRef={helpRef} aria-expanded={helpOpen} onClick={onHelp} />
+          <span key={key} className={cx('segment-slot', active && 'segment-with-help', active && helpOpen && 'is-open')}>
+            <Tip label={`${name}: ${summary}`} keys={String(i + 1)}>
+              <button type="button" role="tab" aria-selected={active} className={cx('segment', active && 'is-active')} onClick={() => setView(key)}>
+                <Icon size={15} strokeWidth={1.7} aria-hidden />
+                <span className="segment-label">{name}</span>
+              </button>
+            </Tip>
+            {active && <IconButton icon={Info} label={`About ${name}`} size={14} className="segment-help" buttonRef={helpRef} aria-expanded={helpOpen} onClick={onHelp} />}
           </span>
         );
       })}

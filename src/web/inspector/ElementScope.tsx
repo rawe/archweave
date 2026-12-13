@@ -184,7 +184,7 @@ export function canLinkToElement(about: readonly string[], elementId: string) {
   return about.length > 0 && !about.includes(elementId);
 }
 
-/** In an element inspector, start a new record or attach an existing one without leaving the canvas. */
+/** In an element inspector, start a new record about the element or attach an existing one. */
 export function AddToElement({
   noun, create, options, onAdd,
 }: {

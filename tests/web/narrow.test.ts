@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { isNarrowQuery, matchesNarrowing, matchOptions, narrowingLabel, narrowOptions, type Narrowable } from '../../src/web/lib/narrow.ts';
 import { MAP_KINDS } from '../../src/web/lib/kinds.tsx';
 
+const KINDS = [...MAP_KINDS, 'schema' as const];
+
 type Item = Narrowable & { id: string };
 
 const mixed: Item[] = [
@@ -27,8 +29,13 @@ describe('narrowOptions', () => {
     expect(options.filter((o) => 'kind' in o.narrowing).every((o) => o.heading === 'Elements by kind')).toBe(true);
   });
 
-  it('never offers the schema kind, which has a group of its own', () => {
-    expect(narrowOptions(mixed, MAP_KINDS).some((o) => 'kind' in o.narrowing && o.narrowing.kind === 'schema')).toBe(false);
+  it('offers schemas as their group, not again as a kind, where the search is grouped', () => {
+    expect(narrowOptions(mixed, KINDS).some((o) => 'kind' in o.narrowing && o.narrowing.kind === 'schema')).toBe(false);
+  });
+
+  it('offers schemas as a kind where the search lists elements and schemas without groups', () => {
+    const options = narrowOptions([{ kind: 'service' }, { kind: 'schema' }], KINDS);
+    expect(options.map((o) => o.label)).toEqual(['Service', 'Schema']);
   });
 
   it('offers only kinds where every entry is an element, so nothing else can be reached', () => {

@@ -60,12 +60,13 @@ const SHORTCUT_GROUP: Partial<Record<ViewKey, string>> = {
 export function ViewHelpPopover({ anchor, onClose }: { anchor: RefObject<HTMLElement | null>; onClose: () => void }) {
   const view = useStore((s) => s.view);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   useDismiss(ref, true, onClose, anchor);
   useLayoutEffect(() => {
     const r = anchor.current?.getBoundingClientRect();
     const w = 380;
-    if (r) setPos({ top: r.bottom + 8, left: Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) });
+    // Below its tab, wherever the tabs sit, and never past the bottom of the window.
+    if (r) setPos({ top: r.bottom + 8, left: Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)), maxHeight: window.innerHeight - r.bottom - 20 });
   }, [anchor, view]);
   const { name, summary } = VIEWS[view];
   const keys = SHORTCUTS.find((g) => g.group === SHORTCUT_GROUP[view])?.items ?? [];

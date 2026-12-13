@@ -244,7 +244,10 @@ export function Palette() {
                     aria-selected={i === active}
                     className={cx('palette-item', i === active && 'is-active')}
                     onPointerMove={() => i !== active && setActive(i)}
-                    onClick={() => narrow.choose(o)}
+                    onClick={() => {
+                      narrow.choose(o);
+                      input.current?.focus();
+                    }}
                   >
                     <span className="palette-icon">
                       <NarrowIcon narrowing={o.narrowing} size={15} />

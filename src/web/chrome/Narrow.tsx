@@ -6,12 +6,15 @@ import { cx } from '../lib/dom.ts';
 import { isNarrowQuery, matchesNarrowing, matchOptions, NARROW_KEY, narrowingLabel, narrowOptions, type Narrowable, type Narrowing, type NarrowOption } from '../lib/narrow.ts';
 import { Tip } from './primitives.tsx';
 
+/** The kinds a search narrows to, in the composer's order, schemas last. */
+const KINDS = [...MAP_KINDS, 'schema' as const];
+
 /**
  * The narrowing of one search, shared by the pickers and the palette. `visible` is `items` narrowed;
  * while the query starts with `:` the search lists `options` instead of entries.
  */
 export function useNarrowing<T extends Narrowable>(items: readonly T[], query: string, setQuery: (query: string) => void) {
-  const all = useMemo(() => narrowOptions(items, MAP_KINDS), [items]);
+  const all = useMemo(() => narrowOptions(items, KINDS), [items]);
   const [narrowing, setNarrowing] = useState<Narrowing | null>(null);
   const choosing = all.length > 0 && isNarrowQuery(query);
   const options = useMemo(() => (choosing ? matchOptions(all, query) : []), [choosing, all, query]);

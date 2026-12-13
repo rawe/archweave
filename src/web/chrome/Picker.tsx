@@ -81,6 +81,7 @@ export function Picker({
     const option = narrow.choosing && narrow.options.find((o) => o.id === item.id);
     if (option) {
       narrow.choose(option);
+      input.current?.focus();
       return;
     }
     onPick(item);

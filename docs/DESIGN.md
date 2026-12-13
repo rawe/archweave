@@ -461,7 +461,7 @@ In the Diagrams view, PNG and SVG are the open diagram, rendered by the image ro
 
 ### 5.16 Help
 
-`?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent (the first lists the playbooks, title and prompt, as the things to ask it for), one on decisions (questions and how they were settled, at the elements they are about; the agent records what it needs decided and what it assumed; nodes show what needs attention and what is decided, inside them too) and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. It opens with the list of views, each with the name and summary its tab and heading show. Beyond that and the view headings, the interface does not explain itself.
+`?` opens a sheet with the shortcut list (including the Diagrams keys), three short paragraphs on working with an agent (the first lists the playbooks, title and prompt, as the things to ask it for), one on decisions (questions and how they were settled, at the elements they are about; the agent records what it needs decided and what it assumed; nodes show what needs attention and what is decided, inside them too) and one on diagrams: drawings beside the model, shapes that link to model items, promote and seed, and that the agent draws and reads them too. It opens with the list of views, each with the name and summary its tab shows. Beyond that and each view's help (the info button in the active tab), the interface does not explain itself.
 
 ## 6. Running
 

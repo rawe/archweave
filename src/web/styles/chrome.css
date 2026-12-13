@@ -1109,9 +1109,13 @@ button.toast-body:hover .toast-action {
 }
 
 /* ── View help: the info button in the active tab and its popover ── */
-.segment-with-help {
+.segment-slot {
   display: inline-flex;
   align-items: center;
+  flex: none;
+}
+
+.segment-with-help {
   border-radius: 8px;
   background: var(--human-soft);
   box-shadow: inset 0 0 0 1px var(--human-ring);
@@ -1141,7 +1145,6 @@ button.toast-body:hover .toast-action {
   gap: 12px;
   width: 380px;
   max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 64px);
   overflow-y: auto;
   padding: 14px 16px 12px;
   color: var(--ink-2);

@@ -57,12 +57,12 @@ export function DecisionsView() {
     const next = revealIn(filter, decision, s.model);
     if (next !== filter) setState(decisionFilterState(next));
   }, [selectedId, selectedStatus]);
-  // Opened from elsewhere: bring the row into view.
+  // Opened from elsewhere or just created: bring the row into view.
   const revealToken = useStore((s) => s.revealToken);
   useEffect(() => {
     const id = useStore.getState().decisionId;
     if (id) requestAnimationFrame(() => document.querySelector(`[data-decision="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
-  }, [revealToken]);
+  }, [revealToken, selectedId]);
 
   const startNew = (kind: DraftKind) => startNewRecord({ kind, about });
 

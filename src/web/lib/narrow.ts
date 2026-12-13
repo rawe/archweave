@@ -32,7 +32,8 @@ export interface NarrowOption {
 export function narrowOptions(items: readonly Narrowable[], kinds: readonly ElementKind[]): NarrowOption[] {
   const groups = [...new Set(items.flatMap((i) => (i.group ? [i.group] : [])))];
   const present = new Set(items.flatMap((i) => (i.kind ? [i.kind] : [])));
-  const kindList = kinds.filter((k) => present.has(k));
+  // In a list grouped by content, schemas have their group; elsewhere they are one more kind.
+  const kindList = kinds.filter((k) => present.has(k) && !(k === 'schema' && groups.length > 1));
   const out: NarrowOption[] = [];
   if (groups.length > 1) for (const group of groups) out.push({ id: `group:${group}`, label: group, heading: 'Narrow to', narrowing: { group } });
   if (kindList.length > 1) {
