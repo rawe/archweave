@@ -515,11 +515,15 @@
   display: none;
 }
 
-/* Narrow screens: the margin keeps only the icons; each still names its source on hover and to screen readers. */
+/* Narrow screens: the margin keeps only the icons, each with its remove button on hover; each still names its source on hover and to screen readers. */
 @media (max-width: 1460px) {
+  .docs-scroll > .page {
+    padding-right: 56px;
+  }
+
   .page-margin {
     left: calc(100% + 8px);
-    width: 30px;
+    width: 44px;
   }
 
   .source-chip-open > span {
@@ -528,10 +532,6 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-
-  .source-chip-remove {
-    display: none;
   }
 
   .conflict-card {
@@ -1129,7 +1129,7 @@
 }
 
 @media (max-width: 600px) {
-  .docs-scroll > .page { padding: 18px 26px 36px; }
+  .docs-scroll > .page { padding: 18px 46px 36px 26px; }
   .page-title { font-size: var(--fs-24); }
   .page-margin { left: 100%; }
   .block-handle { left: -24px; width: 24px; }
