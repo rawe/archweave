@@ -1,0 +1,2 @@
+[mcp_servers.archweave]
+url = "http://localhost:4317/mcp"

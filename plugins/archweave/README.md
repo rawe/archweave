@@ -32,4 +32,4 @@ In the repository you want to model, ask the agent to set up ArchWeave (or name 
 
 ## Templates
 
-`skills/archweave-setup/templates/` holds `docker-compose.yml`, a byte-identical copy of the repository's root `docker-compose.yml`, and `mcp.json`, the root `.mcp.json`.
+`skills/archweave-setup/templates/` holds `docker-compose.yml`, a byte-identical copy of the repository's root `docker-compose.yml`, `mcp.json`, the root `.mcp.json`, and `codex-config.toml`, the `[mcp_servers.archweave]` entry for a project's `.codex/config.toml`.
