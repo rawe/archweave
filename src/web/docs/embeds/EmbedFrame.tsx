@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
-import { ArrowUpRight, CircleDashed, FileText, MoveRight, Shapes, Workflow } from 'lucide-react';
+import { ArrowUpRight, CircleDashed } from 'lucide-react';
 import type { DocEmbed } from '../../../shared/model.ts';
-import { RequirementIcon } from '../../requirements/glyph.tsx';
 import { ListEmbed } from './ListEmbed.tsx';
 import { describeRef, type DocLookup, type ItemRef, missingText } from '../../../shared/docs/refs.ts';
-import { DecisionIcon } from '../../decisions/glyph.tsx';
 import { KindIcon } from '../../lib/kinds.tsx';
 import { useStore } from '../../state/store.ts';
 import { openRef } from '../openRef.ts';
 import { EmbedView, useStill } from './EmbedView.tsx';
+import { ITEM_ICON } from '../../lib/icons.ts';
 
 const ICON = { size: 14, strokeWidth: 1.6, 'aria-hidden': true } as const;
 
@@ -16,12 +15,8 @@ const ICON = { size: 14, strokeWidth: 1.6, 'aria-hidden': true } as const;
 export function RefIcon({ item }: { item: ItemRef }) {
   const kind = useStore((s) => (item.type === 'element' ? s.model.elements.find((e) => e.id === item.id)?.kind : undefined));
   if (item.type === 'element') return kind ? <KindIcon kind={kind} size={14} /> : <CircleDashed {...ICON} />;
-  if (item.type === 'relation') return <MoveRight {...ICON} />;
-  if (item.type === 'flow') return <Workflow {...ICON} />;
-  if (item.type === 'diagram') return <Shapes {...ICON} />;
-  if (item.type === 'requirement') return <RequirementIcon {...ICON} />;
-  if (item.type === 'decision') return <DecisionIcon {...ICON} />;
-  return <FileText {...ICON} />;
+  const Icon = ITEM_ICON[item.type];
+  return <Icon {...ICON} />;
 }
 
 /**

@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createDecision, DRAFT_STATUS } from '../decisions/actions.ts';
 import { StatusIcon } from '../decisions/glyph.tsx';
 import { createRequirement } from '../requirements/actions.ts';
-import { RequirementIcon } from '../requirements/glyph.tsx';
 import { Keys } from '../chrome/primitives.tsx';
 import { endNewRecord, getState, selectDecision, selectRequirement, setState, type NewRecord } from '../state/store.ts';
 import type { ModelIndex } from '../state/selectors.ts';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 const WORDING: Record<NewRecord['kind'], { label: string; placeholder: string }> = {
   requirement: { label: 'New requirement', placeholder: 'What must be true?' },
@@ -53,7 +53,7 @@ export function NewRecordInspector({ record, index }: { record: NewRecord; index
       <header className="insp-head">
         <div className="insp-title-row is-top">
           <span className="insp-kind dec-insp-glyph">
-            {record.kind === 'requirement' ? <RequirementIcon size={17} strokeWidth={1.7} aria-hidden /> : <StatusIcon status={DRAFT_STATUS[record.kind]} size={17} />}
+            {record.kind === 'requirement' ? <ITEM_ICON.requirement size={17} strokeWidth={1.7} aria-hidden /> : <StatusIcon status={DRAFT_STATUS[record.kind]} size={17} />}
           </span>
           <textarea
             ref={input}

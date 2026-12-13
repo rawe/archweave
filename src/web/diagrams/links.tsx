@@ -1,8 +1,8 @@
-import { Shapes, Workflow } from 'lucide-react';
 import type { Model, ModelLink } from '../../shared/model.ts';
 import type { PickItem } from '../chrome/Picker.tsx';
 import { KindIcon } from '../lib/kinds.tsx';
 import { buildIndex, scopePath } from '../state/selectors.ts';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 /** Everything a shape can stand for, as picker entries: elements, flows, and the other diagrams. */
 export function linkItems(model: Model, exceptDiagram?: string): PickItem[] {
@@ -20,6 +20,6 @@ export function parseLinkItem(id: string): ModelLink {
 }
 
 export function LinkIcon({ type, size = 13 }: { type: 'flow' | 'diagram'; size?: number }) {
-  const Icon = type === 'flow' ? Workflow : Shapes;
+  const Icon = ITEM_ICON[type];
   return <Icon size={size} strokeWidth={1.6} aria-hidden />;
 }

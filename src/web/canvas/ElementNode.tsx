@@ -6,8 +6,8 @@ import { cx } from '../lib/dom.ts';
 import { KindIcon, KIND_LABEL } from '../lib/kinds.tsx';
 import { chipWidth } from './nodeSize.ts';
 import { StatusIcon } from '../decisions/glyph.tsx';
-import { RequirementIcon } from '../requirements/glyph.tsx';
 import { openRequirementsAbout, openDecisionsAbout } from '../state/store.ts';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 export interface ElementNodeData extends Record<string, unknown> {
   element: Element;
@@ -124,7 +124,7 @@ function ElementNodeImpl({ id, data, selected }: NodeProps<ElementNodeType>) {
             openRequirementsAbout(id);
           }}
         >
-          <RequirementIcon size={12} strokeWidth={1.7} aria-hidden />
+          <ITEM_ICON.requirement size={12} strokeWidth={1.7} aria-hidden />
           {data.requirements}
         </button>
       )}

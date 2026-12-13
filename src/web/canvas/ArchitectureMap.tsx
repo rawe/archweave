@@ -38,7 +38,6 @@ import { registerCanvasTarget } from '../lib/canvasTarget.ts';
 import { ElementNode, type ElementNodeData, type ElementNodeType, type NodeDecisions } from './ElementNode.tsx';
 import { decisionMarks, marksTip } from '../decisions/filter.ts';
 import { STATUS_ICON } from '../decisions/glyph.tsx';
-import { RequirementIcon } from '../requirements/glyph.tsx';
 import { ThreadEdge, type ThreadEdgeType } from './ThreadEdge.tsx';
 import { Composer } from './Composer.tsx';
 import { useAutoPlace } from './useAutoPlace.ts';
@@ -48,6 +47,7 @@ import { chipHeight, chipWidth, insideHeight, INSIDE_W } from './nodeSize.ts';
 import { assignPorts } from '../lib/ports.ts';
 import { useFontsReady } from '../lib/text.ts';
 import type { Rect } from '../lib/geometry.ts';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 const nodeTypes = { element: ElementNode };
 const edgeTypes = { thread: ThreadEdge };
@@ -637,7 +637,7 @@ export function ArchitectureMap() {
       { label: 'Copy id', icon: Copy, onSelect: () => void copyText(el.id).then(() => toast({ tone: 'info', text: `Copied ${el.id}` })) },
       { label: 'Draw as diagram', icon: PenTool, onSelect: () => drawAsDiagram(getState().selection.elementIds) },
       'sep',
-      { label: 'Add requirement', icon: RequirementIcon, onSelect: () => startNewRecord({ kind: 'requirement', about: el.id }) },
+      { label: 'Add requirement', icon: ITEM_ICON.requirement, onSelect: () => startNewRecord({ kind: 'requirement', about: el.id }) },
       { label: 'Add question', icon: STATUS_ICON.open, onSelect: () => startNewRecord({ kind: 'question', about: el.id }) },
       { label: 'Add decision', icon: STATUS_ICON.decided, onSelect: () => startNewRecord({ kind: 'decision', about: el.id }) },
       'sep',

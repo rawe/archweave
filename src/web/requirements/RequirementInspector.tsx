@@ -9,8 +9,8 @@ import { useTextFocus } from '../inspector/NewRecordInspector.tsx';
 import { relativeTime } from '../lib/format.ts';
 import { useIndex } from '../state/selectors.ts';
 import { copyRequirementLink, deleteRequirement, patchRequirement } from './actions.ts';
-import { RequirementIcon } from './glyph.tsx';
 import { RequirementDecisions } from './RecordLinks.tsx';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 const STATUS_OPTIONS = REQUIREMENT_STATUSES.map((value) => ({ value, label: REQUIREMENT_STATUS_LABEL[value], tip: REQUIREMENT_STATUS_MEANING[value] }));
 
@@ -23,7 +23,7 @@ export function RequirementInspector({ requirement }: { requirement: Requirement
       <header className="insp-head">
         <div className="insp-title-row is-top">
           <span className="insp-kind dec-insp-glyph">
-            <RequirementIcon size={17} strokeWidth={1.7} aria-hidden />
+            <ITEM_ICON.requirement size={17} strokeWidth={1.7} aria-hidden />
           </span>
           <InlineText className="insp-name" value={requirement.title} label="Title" allowEmpty={false} maxLength={200} onCommit={(title) => patch({ title })} />
         </div>

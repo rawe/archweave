@@ -10,6 +10,7 @@ import { toggleTheme, useTheme } from '../lib/theme.ts';
 import { IconButton, Tip } from './primitives.tsx';
 import { ActivityPopover, PresenceButton } from './Activity.tsx';
 import { ViewHelpPopover } from './ViewHelp.tsx';
+import { VIEW_ICON } from '../lib/icons.ts';
 
 export function Mark() {
   return (
@@ -67,7 +68,10 @@ function BackForward() {
   );
 }
 
-/** The tabs: one per view, named from `VIEWS`, with what the view holds as the tooltip. The active tab carries the view's help. */
+/**
+ * The tabs: one per view, with its icon and name from `VIEWS`, and what the view holds as the tooltip. The active tab carries
+ * the view's help. On narrow screens the other tabs keep only their icon.
+ */
 function ViewTabs({ helpRef, helpOpen, onHelp }: { helpRef: RefObject<HTMLButtonElement | null>; helpOpen: boolean; onHelp: () => void }) {
   const view = useStore((s) => s.view);
   const tabs = useRef<HTMLDivElement>(null);
@@ -78,8 +82,9 @@ function ViewTabs({ helpRef, helpOpen, onHelp }: { helpRef: RefObject<HTMLButton
   return (
     <div ref={tabs} className="segmented" role="tablist" aria-label={TERMS.views}>
       {VIEW_LIST.map(({ key, name, summary }, i) => {
+        const Icon = VIEW_ICON[key];
         const tab = (
-          <Tip key={key} label={summary} keys={String(i + 1)}>
+          <Tip key={key} label={`${name}: ${summary}`} keys={String(i + 1)}>
             <button
               type="button"
               role="tab"
@@ -87,7 +92,8 @@ function ViewTabs({ helpRef, helpOpen, onHelp }: { helpRef: RefObject<HTMLButton
               className={cx('segment', view === key && 'is-active')}
               onClick={() => setView(key)}
             >
-              {name}
+              <Icon size={15} strokeWidth={1.7} aria-hidden />
+              <span className="segment-label">{name}</span>
             </button>
           </Tip>
         );

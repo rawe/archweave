@@ -230,6 +230,9 @@ button.crumb:hover {
 }
 
 .segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
@@ -970,7 +973,20 @@ button.toast-body:hover .toast-action {
   color: var(--ink-2);
 }
 
-/* The tabs with the views' full names take their own row before they would crowd the breadcrumb. */
+/* Before the tabs with full names would crowd the breadcrumb, the other tabs keep only their icon; the name stays in
+   the tooltip and for screen readers. */
+@media (max-width: 1359px) {
+  .segment { padding-inline: 10px; }
+  .segment:not(.is-active) .segment-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The tabs take their own row before they would crowd the breadcrumb. */
 @media (max-width: 1219px) {
   .app { --top-h: 112px; }
   .top-bar {

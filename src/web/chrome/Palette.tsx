@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CircleQuestionMark, Download, FileCheck, FileCode, FileText, LayoutGrid, Maximize, Moon, Plus, Rows3, Undo2, Workflow, Network, Braces, Text, Shapes, PenTool } from 'lucide-react';
+import { CircleQuestionMark, Download, FileCheck, FileCode, LayoutGrid, Maximize, Moon, Plus, Undo2, Text, PenTool } from 'lucide-react';
 import { fuzzyScore } from '../lib/fuzzy.ts';
 import { cx } from '../lib/dom.ts';
 import { MOD } from '../lib/format.ts';
@@ -25,13 +25,14 @@ import {
   undo,
   useStore,
 } from '../state/store.ts';
-import { RequirementIcon, RequirementGlyph } from '../requirements/glyph.tsx';
+import { RequirementGlyph } from '../requirements/glyph.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
-import { VIEWS } from '../../shared/labels.ts';
-import { DecisionIcon, StatusIcon } from '../decisions/glyph.tsx';
+import { VIEW_LIST } from '../../shared/labels.ts';
+import { StatusIcon } from '../decisions/glyph.tsx';
 import { askNewDiagram, drawAsDiagram } from '../diagrams/actions.ts';
 import { scopePath, useIndex } from '../state/selectors.ts';
 import { Keys } from './primitives.tsx';
+import { ITEM_ICON, VIEW_ICON } from '../lib/icons.ts';
 
 interface Entry {
   id: string;
@@ -92,9 +93,9 @@ export function Palette() {
         run: () => openDecision(d.id),
       });
     for (const f of model.flows)
-      out.push({ id: `flow:${f.id}`, label: f.name, detail: f.summary || undefined, hint: 'flow', icon: <Workflow {...ICON} />, group: 'Flows', run: () => openFlow(f.id) });
+      out.push({ id: `flow:${f.id}`, label: f.name, detail: f.summary || undefined, hint: 'flow', icon: <ITEM_ICON.flow {...ICON} />, group: 'Flows', run: () => openFlow(f.id) });
     for (const d of model.diagrams)
-      out.push({ id: `diagram:${d.id}`, label: d.name, detail: d.summary || undefined, hint: 'diagram', icon: <Shapes {...ICON} />, group: 'Diagrams', run: () => openDiagram(d.id) });
+      out.push({ id: `diagram:${d.id}`, label: d.name, detail: d.summary || undefined, hint: 'diagram', icon: <ITEM_ICON.diagram {...ICON} />, group: 'Diagrams', run: () => openDiagram(d.id) });
     const files = new Map<string, { owner: string; line?: number; ownerId: string }>();
     for (const el of model.elements) for (const r of el.codeRefs) if (!files.has(r.path)) files.set(r.path, { owner: el.name, line: r.startLine, ownerId: el.id });
     for (const r of model.relations) for (const c of r.codeRefs) if (!files.has(c.path)) files.set(c.path, { owner: 'a relation', line: c.startLine, ownerId: r.id });
@@ -110,15 +111,12 @@ export function Palette() {
       });
     const cmd = (id: string, label: string, icon: ReactNode, run: () => void, keys?: string): Entry => ({ id: `cmd:${id}`, label, icon, run, keys, group: 'Commands' });
     out.push(
-      cmd('map', `Go to ${VIEWS.map.name}`, <Network {...ICON} />, () => setView('map'), '1'),
-      cmd('requirements', `Go to ${VIEWS.requirements.name}`, <RequirementIcon {...ICON} />, () => setView('requirements'), '2'),
-      cmd('decisions', `Go to ${VIEWS.decisions.name}`, <DecisionIcon {...ICON} />, () => setView('decisions'), '3'),
-      cmd('schemas', `Go to ${VIEWS.schemas.name}`, <Braces {...ICON} />, () => setView('schemas'), '4'),
-      cmd('flows', `Go to ${VIEWS.flows.name}`, <Rows3 {...ICON} />, () => setView('flows'), '5'),
-      cmd('diagrams', `Go to ${VIEWS.diagrams.name}`, <Shapes {...ICON} />, () => setView('diagrams'), '6'),
-      cmd('docs', `Go to ${VIEWS.docs.name}`, <FileText {...ICON} />, () => setView('docs'), '7'),
+      ...VIEW_LIST.map(({ key, name }, i) => {
+        const Icon = VIEW_ICON[key];
+        return cmd(key, `Go to ${name}`, <Icon {...ICON} />, () => setView(key), String(i + 1));
+      }),
       ...(view === 'diagrams' || view === 'docs' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'schemas' ? 'New schema' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
-      cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, () => startNewRecord({ kind: 'requirement' })),
+      cmd('new-requirement', 'New requirement', <ITEM_ICON.requirement {...ICON} />, () => startNewRecord({ kind: 'requirement' })),
       cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewRecord({ kind: 'question' })),
       cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewRecord({ kind: 'decision' })),
       cmd('new-diagram', 'New diagram', <Plus {...ICON} />, () => {
@@ -131,8 +129,8 @@ export function Palette() {
         : []),
       cmd('tidy', 'Tidy layout', <LayoutGrid {...ICON} />, () => sendCanvasCommand('tidy')),
       cmd('names-only', useStore.getState().namesOnly ? 'Show summaries on nodes' : 'Names only on nodes', <Text {...ICON} />, toggleNamesOnly),
-      cmd('requirement-marks', useStore.getState().requirementMarks ? 'Hide requirements on canvas' : 'Show requirements on canvas', <RequirementIcon {...ICON} />, toggleRequirementMarks),
-      cmd('decision-marks', useStore.getState().decisionMarks ? 'Hide decisions on canvas' : 'Show decisions on canvas', <DecisionIcon {...ICON} />, toggleDecisionMarks),
+      cmd('requirement-marks', useStore.getState().requirementMarks ? 'Hide requirements on canvas' : 'Show requirements on canvas', <ITEM_ICON.requirement {...ICON} />, toggleRequirementMarks),
+      cmd('decision-marks', useStore.getState().decisionMarks ? 'Hide decisions on canvas' : 'Show decisions on canvas', <ITEM_ICON.decision {...ICON} />, toggleDecisionMarks),
       cmd('fit', 'Fit to screen', <Maximize {...ICON} />, () => sendCanvasCommand('fit'), '⇧ 1'),
       cmd('check-links', 'Check code links', <FileCheck {...ICON} />, () =>
         void checkLinks().then((stale) => (stale.length ? setOverlay('activity') : toast({ tone: 'info', text: 'Every code link matches the code' }))),

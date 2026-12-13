@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/core';
 import type { EditorState } from '@tiptap/pm/state';
 import { BubbleMenu } from '@tiptap/react/menus';
-import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, FileText, Italic, Link2, Link2Off, Quote, Trash2 } from 'lucide-react';
+import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, Italic, Link2, Link2Off, Quote, Trash2 } from 'lucide-react';
 import { describeRef, type ItemRef, parseLink } from '../../../shared/docs/refs.ts';
 import type { DocRef } from '../../../shared/model.ts';
 import { cx } from '../../lib/dom.ts';
@@ -14,6 +14,7 @@ import { useStore } from '../../state/store.ts';
 import { openRef } from '../openRef.ts';
 import { TargetPicker, type TargetEntry } from '../TargetPicker.tsx';
 import { type PickRequest, slashStore } from './slash.ts';
+import { ITEM_ICON } from '../../lib/icons.ts';
 
 const ICON = { size: 14, strokeWidth: 1.8, 'aria-hidden': true } as const;
 
@@ -60,7 +61,7 @@ export function SlashMenu() {
 export function usePageEntries(exceptId?: string): TargetEntry[] {
   const documents = useStore((s) => s.model.documents);
   return useMemo(
-    () => documents.filter((d) => d.id !== exceptId).map((d) => ({ ref: { type: 'doc' as const, id: d.id }, label: d.name, detail: d.summary || undefined, icon: <FileText size={13} strokeWidth={1.6} aria-hidden />, group: 'Pages' })),
+    () => documents.filter((d) => d.id !== exceptId).map((d) => ({ ref: { type: 'doc' as const, id: d.id }, label: d.name, detail: d.summary || undefined, icon: <ITEM_ICON.doc size={13} strokeWidth={1.6} aria-hidden />, group: 'Pages' })),
     [documents, exceptId],
   );
 }

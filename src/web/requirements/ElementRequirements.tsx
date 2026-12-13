@@ -8,7 +8,8 @@ import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
 import { openRequirement, openRequirementsAbout, startNewRecord, useStore } from '../state/store.ts';
 import { patchRequirement } from './actions.ts';
-import { RequirementGlyph, RequirementIcon } from './glyph.tsx';
+import { RequirementGlyph } from './glyph.tsx';
+import { ITEM_ICON } from '../lib/icons.ts';
 
 export function ElementRequirements({ el }: { el: Element }) {
   const model = useStore((s) => s.model);
@@ -24,7 +25,7 @@ export function ElementRequirements({ el }: { el: Element }) {
       action={
         <AddToElement
           noun="requirement"
-          create={[{ label: 'New requirement', icon: RequirementIcon, onSelect: () => startNewRecord({ kind: 'requirement', about: el.id }) }]}
+          create={[{ label: 'New requirement', icon: ITEM_ICON.requirement, onSelect: () => startNewRecord({ kind: 'requirement', about: el.id }) }]}
           options={model.requirements.filter((r) => canLinkToElement(r.about, el.id)).map((r) => ({
             id: r.id, label: r.title, detail: REQUIREMENT_STATUS_LABEL[r.status],
             icon: <RequirementGlyph status={r.status} size={13} />,
