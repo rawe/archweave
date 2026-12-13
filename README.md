@@ -22,7 +22,7 @@ ArchWeave stores the model in `.archweave/` inside your repository; commit it.
 
 ### Or let your agent set it up
 
-This repository is also a plugin marketplace for Claude Code and OpenAI Codex. The plugin has one skill, `archweave-setup`, which does the steps above in the repository you are in (it picks a free port, writes the compose file, starts ArchWeave and registers the MCP server) and then tells you what to ask for next.
+This repository is also a plugin marketplace for Claude Code and OpenAI Codex. The plugin has one skill, `archweave-setup`, which does the steps above in the repository you are in (it picks a port for the repository, writes the compose file, starts ArchWeave and registers the MCP server in the repository's configuration) and then tells you what to ask for next.
 
 ```sh
 # Claude Code
@@ -60,7 +60,14 @@ ArchWeave serves MCP over Streamable HTTP at `/mcp`:
 { "mcpServers": { "archweave": { "type": "http", "url": "http://localhost:4317/mcp" } } }
 ```
 
-For Claude Code: `claude mcp add --transport http archweave http://localhost:4317/mcp`.
+For Claude Code: `claude mcp add --scope project --transport http archweave http://localhost:4317/mcp`.
+
+For Codex, add to `.codex/config.toml` in the repository:
+
+```toml
+[mcp_servers.archweave]
+url = "http://localhost:4317/mcp"
+```
 
 Four things to ask your agent for, each backed by a playbook, a procedure the server hands the agent for the whole job:
 
