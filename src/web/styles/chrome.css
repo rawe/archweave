@@ -188,8 +188,12 @@
   max-width: calc(100% - 28px);
 }
 
+/* Below a scope the root shrinks with the other crumbs once the breadcrumb runs out of room, but only down to its
+   longest word: the model's name wraps between words, never inside one. */
 .crumb-root:not(.is-current) {
-  max-width: 42%;
+  flex-shrink: 1;
+  min-width: min-content;
+  overflow-wrap: break-word;
 }
 
 button.crumb:hover {
@@ -1037,7 +1041,8 @@ button.toast-body:hover .toast-action {
   .flow-head, .diagram-head { gap: 4px; padding-left: 8px; }
   .crumb-root { max-width: 100%; }
   .app:not(.view-map) .crumb-root { max-width: 100%; }
-  .crumb-root:not(.is-current) { max-width: 38%; }
+  /* Too narrow to keep the model's name whole: it gives way to the scope. */
+  .crumb-root:not(.is-current) { min-width: 0; max-width: 38%; overflow-wrap: anywhere; }
   .crumb-step:not(:last-child) { display: none; }
 }
 
