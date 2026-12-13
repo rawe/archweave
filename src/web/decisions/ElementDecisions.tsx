@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { DECISION_STATUS_LABEL, decisionsWithin, HISTORY } from '../../shared/decisions.ts';
 import type { Element } from '../../shared/model.ts';
@@ -6,9 +5,8 @@ import { AddToElement, canLinkToElement } from '../inspector/ElementScope.tsx';
 import { Section } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
-import { openDecision, openDecisionsAbout, useStore } from '../state/store.ts';
-import { createDecision, patchDecision, type DraftKind } from './actions.ts';
-import { DecisionDraft } from './DecisionDraft.tsx';
+import { openDecision, openDecisionsAbout, startNewRecord, useStore } from '../state/store.ts';
+import { patchDecision } from './actions.ts';
 import { STATUS_ICON, StatusGlyph } from './glyph.tsx';
 
 /**
@@ -18,7 +16,6 @@ import { STATUS_ICON, StatusGlyph } from './glyph.tsx';
 export function ElementDecisions({ el }: { el: Element }) {
   const model = useStore((s) => s.model);
   const unseen = useStore((s) => s.unseen);
-  const [draft, setDraft] = useState<DraftKind | null>(null);
   const applies = (status: string) => !(HISTORY as readonly string[]).includes(status);
   const own = model.decisions.filter((d) => d.about.includes(el.id) && applies(d.status));
   const inside = decisionsWithin(model, el.id).filter((d) => !d.about.includes(el.id) && applies(d.status)).length;
@@ -30,8 +27,8 @@ export function ElementDecisions({ el }: { el: Element }) {
         <AddToElement
           noun="decision"
           create={[
-            { label: 'Question', icon: STATUS_ICON.open, onSelect: () => setDraft('question') },
-            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => setDraft('decision') },
+            { label: 'Question', icon: STATUS_ICON.open, onSelect: () => startNewRecord({ kind: 'question', about: el.id }) },
+            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => startNewRecord({ kind: 'decision', about: el.id }) },
           ]}
           options={model.decisions.filter((d) => canLinkToElement(d.about, el.id) && applies(d.status)).map((d) => ({
             id: d.id,
@@ -58,7 +55,6 @@ export function ElementDecisions({ el }: { el: Element }) {
           ))}
         </ul>
       )}
-      {draft && <DecisionDraft kind={draft} onCreate={(title, kind) => createDecision({ title, kind, about: el.id })} onDone={() => setDraft(null)} />}
       {inside > 0 && (
         <button type="button" className={cx('fold', 'dec-inside')} onClick={() => openDecisionsAbout(el.id)}>
           {own.length ? `${inside} more inside` : `${plural(inside, 'decision')} inside`}

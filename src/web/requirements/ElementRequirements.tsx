@@ -6,14 +6,12 @@ import { AddToElement, canLinkToElement } from '../inspector/ElementScope.tsx';
 import { Section } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { plural } from '../lib/format.ts';
-import { openRequirement, openRequirementsAbout, useStore } from '../state/store.ts';
+import { openRequirement, openRequirementsAbout, startNewRecord, useStore } from '../state/store.ts';
 import { patchRequirement } from './actions.ts';
 import { RequirementGlyph, RequirementIcon } from './glyph.tsx';
-import { RequirementDraft } from './RequirementDraft.tsx';
 
 export function ElementRequirements({ el }: { el: Element }) {
   const model = useStore((s) => s.model);
-  const [draft, setDraft] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const applicable = requirementsFor(model, el.id);
   const own = applicable.filter((r) => r.about.includes(el.id));
@@ -26,7 +24,7 @@ export function ElementRequirements({ el }: { el: Element }) {
       action={
         <AddToElement
           noun="requirement"
-          create={[{ label: 'New requirement', icon: RequirementIcon, onSelect: () => setDraft(true) }]}
+          create={[{ label: 'New requirement', icon: RequirementIcon, onSelect: () => startNewRecord({ kind: 'requirement', about: el.id }) }]}
           options={model.requirements.filter((r) => canLinkToElement(r.about, el.id)).map((r) => ({
             id: r.id, label: r.title, detail: REQUIREMENT_STATUS_LABEL[r.status],
             icon: <RequirementGlyph status={r.status} size={13} />,
@@ -36,7 +34,6 @@ export function ElementRequirements({ el }: { el: Element }) {
       }
     >
       {own.length > 0 && <Rows items={own} />}
-      {draft && <RequirementDraft about={el.id} onDone={() => setDraft(false)} />}
       {inherited.length > 0 && (
         <div>
           <button type="button" className="fold" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>

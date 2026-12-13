@@ -460,43 +460,15 @@
   color: var(--ink-3);
 }
 
-/* A new decision, typed in place */
-.dec-draft {
+/* A new requirement, question or decision: its inspector asks for the title first */
+.new-record-hint {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin: 4px 0 10px;
-  padding: 6px 8px 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--human);
-  box-shadow: 0 0 0 3px var(--human-soft);
-  background: var(--surface);
-}
-
-.dec-draft-input {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  border: 0;
-  background: transparent;
-  font-size: var(--fs-15);
-  outline: none;
-}
-
-.dec-draft-hint {
-  display: inline-flex;
-  align-items: center;
+  gap: 4px;
+  margin: 0;
   color: var(--ink-3);
   font-size: var(--fs-12);
-  white-space: nowrap;
-}
-
-.inspector .dec-draft {
-  margin: 4px 0;
-}
-
-.inspector .dec-draft-input {
-  font-size: var(--fs-13);
 }
 
 /* Inspector */

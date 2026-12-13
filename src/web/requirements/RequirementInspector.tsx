@@ -5,6 +5,7 @@ import { Tip } from '../chrome/primitives.tsx';
 import { ElementScope } from '../inspector/ElementScope.tsx';
 import { InlineText, MarkdownField, Section, Segmented } from '../inspector/fields.tsx';
 import { Documents } from '../inspector/sections.tsx';
+import { useTextFocus } from '../inspector/NewRecordInspector.tsx';
 import { relativeTime } from '../lib/format.ts';
 import { useIndex } from '../state/selectors.ts';
 import { copyRequirementLink, deleteRequirement, patchRequirement } from './actions.ts';
@@ -16,6 +17,7 @@ const STATUS_OPTIONS = REQUIREMENT_STATUSES.map((value) => ({ value, label: REQU
 export function RequirementInspector({ requirement }: { requirement: Requirement }) {
   const index = useIndex();
   const patch = (change: Parameters<typeof patchRequirement>[1]) => patchRequirement(requirement.id, change);
+  const writeText = useTextFocus(requirement.id);
   return (
     <div className="inspector-body">
       <header className="insp-head">
@@ -35,7 +37,13 @@ export function RequirementInspector({ requirement }: { requirement: Requirement
         onRemove={(id) => patch({ removeAbout: [id] })}
       />
       <Section label="Description">
-        <MarkdownField value={requirement.description ?? ''} label="Description" placeholder="Add details or an acceptance example" onCommit={(description) => patch({ description })} />
+        <MarkdownField
+          value={requirement.description ?? ''}
+          label="Description"
+          placeholder="Add details or an acceptance example"
+          autoEdit={writeText}
+          onCommit={(description) => patch({ description })}
+        />
       </Section>
       <RequirementDecisions requirement={requirement} />
       <Documents type="requirement" id={requirement.id} label="Mentioned in" />

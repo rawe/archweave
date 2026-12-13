@@ -21,14 +21,13 @@ import {
   toggleDecisionMarks,
   toggleRequirementMarks,
   toggleNamesOnly,
+  startNewRecord,
   undo,
   useStore,
 } from '../state/store.ts';
-import { startNewRequirement } from '../requirements/actions.ts';
 import { RequirementIcon, RequirementGlyph } from '../requirements/glyph.tsx';
 import { DECISION_STATUS_LABEL } from '../../shared/decisions.ts';
 import { VIEWS } from '../../shared/labels.ts';
-import { startNewDecision } from '../decisions/actions.ts';
 import { DecisionIcon, StatusIcon } from '../decisions/glyph.tsx';
 import { askNewDiagram, drawAsDiagram } from '../diagrams/actions.ts';
 import { scopePath, useIndex } from '../state/selectors.ts';
@@ -119,9 +118,9 @@ export function Palette() {
       cmd('diagrams', `Go to ${VIEWS.diagrams.name}`, <Shapes {...ICON} />, () => setView('diagrams'), '6'),
       cmd('docs', `Go to ${VIEWS.docs.name}`, <FileText {...ICON} />, () => setView('docs'), '7'),
       ...(view === 'diagrams' || view === 'docs' || view === 'decisions' || view === 'requirements' ? [] : [cmd('new', view === 'schemas' ? 'New schema' : 'New element', <Plus {...ICON} />, () => setTimeout(() => sendCanvasCommand('compose'), 30), 'N')]),
-      cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, startNewRequirement),
-      cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewDecision('question')),
-      cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewDecision('decision')),
+      cmd('new-requirement', 'New requirement', <RequirementIcon {...ICON} />, () => startNewRecord({ kind: 'requirement' })),
+      cmd('new-question', 'New question', <StatusIcon status="open" size={15} />, () => startNewRecord({ kind: 'question' })),
+      cmd('new-decision', 'New decision', <StatusIcon status="decided" size={15} />, () => startNewRecord({ kind: 'decision' })),
       cmd('new-diagram', 'New diagram', <Plus {...ICON} />, () => {
         setView('diagrams');
         setTimeout(askNewDiagram, 30);

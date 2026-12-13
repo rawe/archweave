@@ -6,6 +6,7 @@ import { Picker } from '../chrome/Picker.tsx';
 import { Tip } from '../chrome/primitives.tsx';
 import { InlineText, MarkdownField, Section, Segmented } from '../inspector/fields.tsx';
 import { Documents } from '../inspector/sections.tsx';
+import { useTextFocus } from '../inspector/NewRecordInspector.tsx';
 import { relativeTime } from '../lib/format.ts';
 import type { ModelIndex } from '../state/selectors.ts';
 import { openDecision, useStore } from '../state/store.ts';
@@ -33,6 +34,7 @@ function when(iso: string): string {
 export function DecisionInspector({ decision, index }: { decision: Decision; index: ModelIndex }) {
   const patch = (p: Parameters<typeof patchDecision>[1]) => patchDecision(decision.id, p);
   const outcome = OUTCOME[decision.status];
+  const writeText = useTextFocus(decision.id);
   return (
     <div className="inspector-body">
       <header className="insp-head">
@@ -47,7 +49,13 @@ export function DecisionInspector({ decision, index }: { decision: Decision; ind
 
       <ElementScope label="About" about={decision.about} index={index} onAdd={(id) => patch({ addAbout: [id] })} onRemove={(id) => patch({ removeAbout: [id] })} />
       <Section label="Context">
-        <MarkdownField value={decision.context} onCommit={(context) => patch({ context })} placeholder="Why it came up, the options considered" label="Context" />
+        <MarkdownField
+          value={decision.context}
+          onCommit={(context) => patch({ context })}
+          placeholder="Why it came up, the options considered"
+          label="Context"
+          autoEdit={writeText}
+        />
       </Section>
       <Section label={outcome.label}>
         <MarkdownField value={decision.outcome} onCommit={(value) => patch({ outcome: value })} placeholder={outcome.placeholder} label={outcome.label} />

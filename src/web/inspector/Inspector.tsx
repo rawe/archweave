@@ -15,6 +15,7 @@ import { StepInspector } from './StepInspector.tsx';
 import { DiagramInspector } from '../diagrams/DiagramInspector.tsx';
 import { RequirementInspector } from '../requirements/RequirementInspector.tsx';
 import { DecisionInspector } from '../decisions/DecisionInspector.tsx';
+import { NewRecordInspector } from './NewRecordInspector.tsx';
 
 export function Inspector() {
   const selection = useStore((s) => s.selection);
@@ -26,6 +27,7 @@ export function Inspector() {
   const shapeIds = useStore((s) => s.selectedShapeIds);
   const requirement = useStore((s) => (s.view === 'requirements' ? s.model.requirements.find((r) => r.id === s.requirementId) : undefined));
   const decision = useStore((s) => (s.view === 'decisions' ? s.model.decisions.find((d) => d.id === s.decisionId) : undefined));
+  const newRecord = useStore((s) => s.newRecord);
   const index = useIndex();
 
   let content: React.ReactNode = null;
@@ -34,11 +36,17 @@ export function Inspector() {
     if (requirement) {
       content = <RequirementInspector requirement={requirement} />;
       key = `requirement-${requirement.id}`;
+    } else if (newRecord?.kind === 'requirement') {
+      content = <NewRecordInspector record={newRecord} index={index} />;
+      key = 'new-requirement';
     }
   } else if (view === 'decisions') {
     if (decision) {
       content = <DecisionInspector decision={decision} index={index} />;
       key = `decision-${decision.id}`;
+    } else if (newRecord && newRecord.kind !== 'requirement') {
+      content = <NewRecordInspector record={newRecord} index={index} />;
+      key = `new-${newRecord.kind}`;
     }
   } else if (view === 'diagrams') {
     if (diagram && [...diagram.shapes, ...diagram.connectors].some((s) => shapeIds.includes(s.id))) {

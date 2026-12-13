@@ -3,14 +3,8 @@ import { oneLine } from '../../shared/markdown.ts';
 import { slugify, uniqueId, type Requirement, type RequirementPatch } from '../../shared/model.ts';
 import { requirementsMarkdown } from '../../shared/requirements.ts';
 import { downloadMarkdown } from '../docs/exportHtml.ts';
-import { sendCanvasCommand } from '../lib/commands.ts';
 import { copyText } from '../lib/dom.ts';
-import { commit, getState, selectRequirement, setView, toast } from '../state/store.ts';
-
-export function startNewRequirement() {
-  setView('requirements');
-  setTimeout(() => sendCanvasCommand('compose'), 30);
-}
+import { commit, getState, selectRequirement, toast } from '../state/store.ts';
 
 export function createRequirement({ title, about }: { title: string; about?: string }): string {
   const id = uniqueId(slugify(title), new Set(getState().model.requirements.map((r) => r.id)));
