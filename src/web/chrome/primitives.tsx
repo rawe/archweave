@@ -10,8 +10,30 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import type { LucideIcon } from 'lucide-react';
+import { Search, type LucideIcon } from 'lucide-react';
 import { cx } from '../lib/dom.ts';
+
+/** A list filter shared by the rails, record views and the document list picker. */
+export function FilterField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="filter-field">
+      <Search size={14} strokeWidth={1.7} aria-hidden />
+      <input
+        value={value}
+        placeholder={label}
+        aria-label={label}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            onChange('');
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
+  );
+}
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
 

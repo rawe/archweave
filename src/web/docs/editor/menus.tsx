@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/core';
 import type { EditorState } from '@tiptap/pm/state';
 import { BubbleMenu } from '@tiptap/react/menus';
-import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, Italic, Link2, Link2Off, Quote, Trash2 } from 'lucide-react';
+import { ArrowUpRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Bold, Code, Heading1, Heading2, Heading3, Italic, Link2, Link2Off, List, ListChecks, ListOrdered, Minus, Quote, Table2, Text, Trash2, type LucideIcon } from 'lucide-react';
 import { describeRef, type ItemRef, parseLink } from '../../../shared/docs/refs.ts';
 import type { DocRef } from '../../../shared/model.ts';
 import { cx } from '../../lib/dom.ts';
@@ -14,9 +14,18 @@ import { useStore } from '../../state/store.ts';
 import { openRef } from '../openRef.ts';
 import { TargetPicker, type TargetEntry } from '../TargetPicker.tsx';
 import { type PickRequest, slashStore } from './slash.ts';
-import { ITEM_ICON } from '../../lib/icons.ts';
+import { ITEM_ICON, VIEW_ICON } from '../../lib/icons.ts';
 
 const ICON = { size: 14, strokeWidth: 1.8, 'aria-hidden': true } as const;
+
+const BLOCK_ICON: Record<string, LucideIcon> = {
+  text: Text, h1: Heading1, h2: Heading2, h3: Heading3,
+  bullets: List, numbers: ListOrdered, tasks: ListChecks,
+  quote: Quote, code: Code, divider: Minus, table: Table2, link: Link2,
+  diagram: ITEM_ICON.diagram, flow: ITEM_ICON.flow, schema: VIEW_ICON.schemas, element: VIEW_ICON.map,
+  requirement: ITEM_ICON.requirement, decision: ITEM_ICON.decision,
+  requirements: VIEW_ICON.requirements, decisions: VIEW_ICON.decisions,
+};
 
 export function SlashMenu() {
   const s = useSyncExternalStore(slashStore.subscribe, slashStore.get);
@@ -32,6 +41,7 @@ export function SlashMenu() {
     <div ref={listRef} className="slash-menu" style={style} role="listbox" aria-label="Insert">
       {!s.items.length && <p className="slash-empty">Nothing matches</p>}
       {s.items.map((item, i) => {
+        const Icon = BLOCK_ICON[item.id];
         const head = item.group !== lastGroup ? item.group : '';
         lastGroup = item.group;
         return (
@@ -46,6 +56,7 @@ export function SlashMenu() {
               onMouseEnter={() => slashStore.set({ active: i })}
               onClick={() => s.choose?.(item)}
             >
+              {Icon && <Icon {...ICON} />}
               <span>{item.label}</span>
               {item.hint && <span className="slash-hint">{item.hint}</span>}
             </button>

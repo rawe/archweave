@@ -240,8 +240,23 @@ button.crumb:hover {
   transition: left 200ms var(--ease);
 }
 
+.empty-view-icon {
+  color: var(--human);
+}
+
 .empty-view p {
   margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-18);
+  font-weight: 560;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.empty-view-actions .btn {
+  height: 32px;
+  font-size: var(--fs-13);
+  box-shadow: var(--shadow-card);
 }
 
 /* Only the actions take the pointer, so a canvas behind still answers a double-click. */

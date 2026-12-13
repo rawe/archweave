@@ -17,6 +17,7 @@ export function InlineText({
   label,
   autoFocus,
   onFocused,
+  onAdvance,
   allowEmpty = true,
   maxLength,
   multiline = true,
@@ -30,6 +31,8 @@ export function InlineText({
   label: string;
   autoFocus?: boolean;
   onFocused?: () => void;
+  /** Continue into the page body on Enter or ArrowDown at the end of the field. */
+  onAdvance?: () => void;
   allowEmpty?: boolean;
   maxLength?: number;
   /** Wraps like text and grows with it (the default, so nothing is ever cut off); Enter still commits. */
@@ -52,13 +55,19 @@ export function InlineText({
     const el = ref.current;
     if (!multiline || !el || typeof ResizeObserver === 'undefined') return;
     let width = el.clientWidth;
+    let frame = 0;
     const ro = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
-      fitHeight(el);
+      // Changing the observed height during resize delivery would trigger another notification in the same frame.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitHeight(el));
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [multiline]);
 
   useEffect(() => {
@@ -104,9 +113,12 @@ export function InlineText({
       }}
       onBlur={commit}
       onKeyDown={(e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        if (e.key === 'Enter' && !(lineBreaks && e.shiftKey)) {
+        if (e.nativeEvent.isComposing) return;
+        const advance = onAdvance && e.key === 'ArrowDown' && e.currentTarget.selectionStart === draft.length;
+        if ((e.key === 'Enter' && !(lineBreaks && e.shiftKey)) || advance) {
           e.preventDefault();
           e.currentTarget.blur();
+          onAdvance?.();
         } else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();

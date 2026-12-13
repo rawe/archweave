@@ -37,7 +37,7 @@ export function ListDialog({ type, initial, onSave, onClose }: {
   const remove = (id: string) => setIds(ids.filter((i) => i !== id));
 
   useEffect(() => {
-    dialog.current?.querySelector<HTMLInputElement>('.dec-query')?.focus();
+    dialog.current?.querySelector<HTMLInputElement>('.filter-field input')?.focus();
   }, []);
 
   return createPortal(
