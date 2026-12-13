@@ -4,9 +4,10 @@
  * as the chips: needs attention (open, assumed), decided, history.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Download, Plus } from 'lucide-react';
+import { Download } from 'lucide-react';
 import type { Decision, Element } from '../../shared/model.ts';
 import { IconButton, Menu, Tip } from '../chrome/primitives.tsx';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 import { ScopeFilter } from '../inspector/ElementScope.tsx';
 import { cx } from '../lib/dom.ts';
 import { useIndex, type ModelIndex } from '../state/selectors.ts';
@@ -67,43 +68,52 @@ export function DecisionsView() {
 
   return (
     <div className={cx('decisions-view', (selected || creating) && 'has-inspector')}>
-      <div className="decisions-scroll">
-        <div className="decisions-column">
-          {!model.decisions.length ? (
-            <div className="docs-empty decisions-empty">
-              <p>
-                Decisions keep the questions that came up about the architecture and how they were settled, at the elements they concern, so
-                nobody has to ask twice. Open questions and assumptions stay visible until they are settled.
-              </p>
-              <div className="decisions-empty-actions">
-                <button type="button" className="btn" onClick={() => startNew('question')}>
-                  New question
-                </button>
-                <button type="button" className="btn" onClick={() => startNew('decision')}>
-                  New decision
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <Filters filtered={filtered} aboutEl={aboutEl} index={index} onNew={startNew} list={inListOrder(groups)} />
-              {(groups.open.length > 0 || groups.assumed.length > 0) && (
-                <section className="dec-group" aria-label="Needs attention">
-                  <h2 className="section-label dec-group-label">Needs attention</h2>
-                  {STATUS_CHIPS.filter((c) => ATTENTION_CHIPS.includes(c.id)).map((c) => (
-                    <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} sub />
-                  ))}
-                </section>
-              )}
-              {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map((c) => (
-                <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} />
-              ))}
-              {!filtered.list.length && <p className="dec-none">No decisions match these filters.</p>}
-            </>
-          )}
+      {!model.decisions.length ? (
+        <EmptyView view="decisions">
+          <NewDecision onNew={startNew} />
+        </EmptyView>
+      ) : (
+        <div className="decisions-scroll">
+          <div className="decisions-column">
+            <Filters filtered={filtered} aboutEl={aboutEl} index={index} onNew={startNew} list={inListOrder(groups)} />
+            {(groups.open.length > 0 || groups.assumed.length > 0) && (
+              <section className="dec-group" aria-label="Needs attention">
+                <h2 className="section-label dec-group-label">Needs attention</h2>
+                {STATUS_CHIPS.filter((c) => ATTENTION_CHIPS.includes(c.id)).map((c) => (
+                  <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} sub />
+                ))}
+              </section>
+            )}
+            {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map((c) => (
+              <Group key={c.id} label={c.label} decisions={groups[c.id]} index={index} marked={marked} />
+            ))}
+            {!filtered.list.length && <p className="dec-none">No decisions match these filters.</p>}
+          </div>
         </div>
-      </div>
+      )}
     </div>
+  );
+}
+
+/** New ▾: a question (N) or a decision, wherever the view offers to create. */
+function NewDecision({ onNew }: { onNew: (kind: DraftKind) => void }) {
+  const [menu, setMenu] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <NewButton label="New" menu buttonRef={ref} onClick={() => setMenu(true)} />
+      {menu && (
+        <Menu
+          anchor={ref}
+          align="end"
+          onClose={() => setMenu(false)}
+          items={[
+            { label: 'Question', icon: STATUS_ICON.open, keys: 'N', onSelect: () => onNew('question') },
+            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => onNew('decision') },
+          ]}
+        />
+      )}
+    </>
   );
 }
 
@@ -141,8 +151,6 @@ function Filters({
   const statuses = useStore((s) => s.decisionStatuses);
   const only = useStore((s) => s.decisionOnly);
   const query = useStore((s) => s.decisionQuery);
-  const [menu, setMenu] = useState(false);
-  const newRef = useRef<HTMLButtonElement>(null);
   const chip = (c: (typeof STATUS_CHIPS)[number]) => {
     const on = statuses.includes(c.id);
     const count = filtered.counts[c.id];
@@ -184,11 +192,7 @@ function Filters({
           {STATUS_CHIPS.filter((c) => !ATTENTION_CHIPS.includes(c.id)).map(chip)}
         </div>
         <span className="dec-actions">
-          <button ref={newRef} type="button" className="btn btn-small" aria-haspopup="menu" onClick={() => setMenu(true)}>
-            <Plus size={14} strokeWidth={1.8} aria-hidden />
-            New
-            <ChevronDown size={13} strokeWidth={1.7} aria-hidden />
-          </button>
+          <NewDecision onNew={onNew} />
           <IconButton icon={Download} label="Export the list as Markdown" size={15} disabled={!list.length} onClick={() => exportDecisions(list, aboutEl ? `Decisions about ${aboutEl.name}` : undefined)} />
         </span>
       </div>
@@ -202,17 +206,6 @@ function Filters({
         onScope={(decisionAbout, decisionOnly) => setState({ decisionAbout, decisionOnly })}
         onQuery={(decisionQuery) => setState({ decisionQuery })}
       />
-      {menu && (
-        <Menu
-          anchor={newRef}
-          align="end"
-          onClose={() => setMenu(false)}
-          items={[
-            { label: 'Question', icon: STATUS_ICON.open, keys: 'N', onSelect: () => onNew('question') },
-            { label: 'Decision', icon: STATUS_ICON.decided, onSelect: () => onNew('decision') },
-          ]}
-        />
-      )}
     </div>
   );
 }

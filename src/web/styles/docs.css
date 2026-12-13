@@ -15,17 +15,6 @@
   padding-left: var(--rail-end);
 }
 
-.docs-empty {
-  max-width: 460px;
-  margin: 18vh auto 0;
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  color: var(--ink-2);
-  font-size: var(--fs-15);
-  line-height: 1.6;
-}
-
 /* The writing column: 720 px of text, the margin to its right holds sources. */
 .docs-scroll > .page {
   position: relative;

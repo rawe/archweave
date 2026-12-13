@@ -3,6 +3,7 @@ import { Copy, Ellipsis, ImageDown, LayoutGrid, ListPlus, Plus, Trash } from 'lu
 import type { Diagram } from '../../shared/model.ts';
 import { Menu } from '../chrome/primitives.tsx';
 import { Rail } from '../chrome/Rail.tsx';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 import { InlineText } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { fuzzyScore } from '../lib/fuzzy.ts';
@@ -29,12 +30,9 @@ export function DiagramsView() {
       {diagram ? (
         <DiagramCanvas key={diagram.id} diagram={diagram} />
       ) : (
-        <div className="canvas-empty-scope">
-          <p>A diagram is a drawing beside the model that explains one idea, for a document or a conversation. Your agent can draw one too.</p>
-          <button type="button" className="btn" onClick={askNewDiagram}>
-            New diagram
-          </button>
-        </div>
+        <EmptyView view="diagrams">
+          <NewButton label="New diagram" onClick={askNewDiagram} />
+        </EmptyView>
       )}
       <DiagramRail />
       {diagram && <DiagramHeader diagram={diagram} />}
@@ -159,7 +157,7 @@ function DiagramRail() {
           </li>
         ))}
       </ul>
-      {!list.length && <p className="rail-empty">{filter ? 'No diagram matches.' : 'No diagrams yet.'}</p>}
+      {!list.length && filter && <p className="rail-empty">No diagram matches.</p>}
     </Rail>
   );
 }

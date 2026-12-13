@@ -327,25 +327,8 @@ button.catalog-owner:hover {
   pointer-events: none;
 }
 
-.catalog-nomatch,
-.catalog-empty {
+.catalog-nomatch {
   color: var(--ink-2);
-}
-
-.catalog-empty {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  gap: 6px;
-  text-align: center;
-  padding: 0 24px;
-  font-size: var(--fs-15);
-}
-
-.catalog-empty-hint {
-  color: var(--ink-3);
-  font-size: var(--fs-13);
 }
 
 .link-btn {

@@ -3,6 +3,7 @@ import { Ellipsis, MoveHorizontal, Plus, Trash } from 'lucide-react';
 import { slugify, uniqueId, type Flow } from '../../shared/model.ts';
 import { IconButton, Menu } from '../chrome/primitives.tsx';
 import { Rail } from '../chrome/Rail.tsx';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 import { confirmAction } from '../chrome/Confirm.tsx';
 import { InlineText } from '../inspector/fields.tsx';
 import { commit, openFlow, setState, useStore } from '../state/store.ts';
@@ -16,6 +17,7 @@ export function FlowsView() {
   const flowId = useStore((s) => s.flowId);
   const railOpen = useStore((s) => s.railOpen);
   const [fitWidth, setFitWidth] = useState(false);
+  const [adding, setAdding] = useState(false);
   const flow = flows.find((f) => f.id === flowId);
 
   useEffect(() => {
@@ -24,19 +26,23 @@ export function FlowsView() {
 
   return (
     <div className={cx('flows-view', railOpen && 'has-rail')}>
-      <FlowRail />
-      <div className="flow-stage">
-        {flow ? (
-          <>
-            <FlowHeader flow={flow} fitWidth={fitWidth} onToggleFit={() => setFitWidth(!fitWidth)} />
-            <SequenceDiagram key={flow.id} flow={flow} fitWidth={fitWidth} />
-          </>
-        ) : (
-          <div className="canvas-empty-scope">
-            <p>No flows yet. A flow walks through one scenario step by step, like a request from the browser to the database and back.</p>
-          </div>
-        )}
-      </div>
+      <FlowRail adding={adding} onAdding={setAdding} />
+      {flow ? (
+        <div className="flow-stage">
+          <FlowHeader flow={flow} fitWidth={fitWidth} onToggleFit={() => setFitWidth(!fitWidth)} />
+          <SequenceDiagram key={flow.id} flow={flow} fitWidth={fitWidth} />
+        </div>
+      ) : (
+        <EmptyView view="flows">
+          <NewButton
+            label="New flow"
+            onClick={() => {
+              setState({ railOpen: true });
+              setAdding(true);
+            }}
+          />
+        </EmptyView>
+      )}
     </div>
   );
 }
@@ -85,12 +91,12 @@ function FlowHeader({ flow, fitWidth, onToggleFit }: { flow: Flow; fitWidth: boo
   );
 }
 
-function FlowRail() {
+/** The list of flows; `adding` names a new one in its footer, also when the empty view asked for it. */
+function FlowRail({ adding, onAdding: setAdding }: { adding: boolean; onAdding: (adding: boolean) => void }) {
   const flows = useStore((s) => s.model.flows);
   const flowId = useStore((s) => s.flowId);
   const open = useStore((s) => s.railOpen);
   const [filter, setFilter] = useState('');
-  const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const list = useMemo(
     () => flows.filter((f) => !filter.trim() || fuzzyScore(filter, `${f.name} ${f.summary}`) >= 0).sort((a, b) => a.name.localeCompare(b.name)),
@@ -151,7 +157,7 @@ function FlowRail() {
           </li>
         ))}
       </ul>
-      {!list.length && <p className="rail-empty">{filter ? 'No flow matches.' : 'No flows yet.'}</p>}
+      {!list.length && filter && <p className="rail-empty">No flow matches.</p>}
     </Rail>
   );
 }

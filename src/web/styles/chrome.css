@@ -31,7 +31,7 @@
 }
 
 .docs-scroll > .page,
-.decisions-column:not(:has(.decisions-empty)) {
+.decisions-column {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -220,6 +220,39 @@ button.crumb:hover {
   border-radius: 6px;
   background: var(--surface);
   font-weight: 600;
+}
+
+/* ── Empty view: one line and the view's New control, centred beside the list rail ── */
+
+.empty-view {
+  position: absolute;
+  z-index: 5;
+  inset: var(--top-h) var(--gutter) calc(var(--gutter) + var(--drawer-h));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  text-align: center;
+  pointer-events: none;
+  transition: left 200ms var(--ease);
+}
+
+.empty-view p {
+  margin: 0;
+}
+
+/* Only the actions take the pointer, so a canvas behind still answers a double-click. */
+.empty-view-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.has-rail > .empty-view {
+  left: var(--rail-end);
 }
 
 /* ── View tabs ── */

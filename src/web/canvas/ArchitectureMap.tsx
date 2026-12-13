@@ -48,6 +48,7 @@ import { assignPorts } from '../lib/ports.ts';
 import { useFontsReady } from '../lib/text.ts';
 import type { Rect } from '../lib/geometry.ts';
 import { ITEM_ICON } from '../lib/icons.ts';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 
 const nodeTypes = { element: ElementNode };
 const edgeTypes = { thread: ThreadEdge };
@@ -706,12 +707,9 @@ export function ArchitectureMap() {
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} className="canvas-dots" />
       </ReactFlow>
       {empty && scope && (
-        <div className="canvas-empty-scope">
-          <p>Nothing inside {scope.name} yet.</p>
-          <button type="button" className="btn" onClick={() => openComposer()}>
-            Add the first part
-          </button>
-        </div>
+        <EmptyView view="map" text={`Nothing inside ${scope.name} yet.`}>
+          <NewButton label="New element" onClick={() => openComposer()} />
+        </EmptyView>
       )}
       {composer && (
         <Composer

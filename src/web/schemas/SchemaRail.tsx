@@ -51,7 +51,7 @@ export function SchemaRail() {
           </ul>
         </section>
       ))}
-      {!groups.length && <p className="rail-empty">{filter ? 'No schema matches.' : 'No schemas yet.'}</p>}
+      {!groups.length && filter && <p className="rail-empty">No schema matches.</p>}
     </Rail>
   );
 }

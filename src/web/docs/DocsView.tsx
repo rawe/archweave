@@ -8,6 +8,7 @@ import { childPages, movePage, type PageDrop } from '../../shared/docs/pages.ts'
 import type { Document } from '../../shared/model.ts';
 import { Menu, type MenuItem } from '../chrome/primitives.tsx';
 import { Rail } from '../chrome/Rail.tsx';
+import { EmptyView, NewButton } from '../chrome/EmptyView.tsx';
 import { cx } from '../lib/dom.ts';
 import { fuzzyScore } from '../lib/fuzzy.ts';
 import { getState, openDoc, setState, useStore } from '../state/store.ts';
@@ -28,20 +29,18 @@ export function DocsView() {
     setState({ docTitle: doc?.name });
   }, [doc?.name]);
 
+  const newPage = <NewButton label="New page" onClick={() => createPage()} />;
   return (
     <div className={cx('docs-view', railOpen && 'has-rail')}>
-      <div className="docs-scroll">
-        {doc ? (
+      {doc ? (
+        <div className="docs-scroll">
           <PageEditor key={doc.id} doc={doc} />
-        ) : (
-          <div className="docs-empty">
-            <p>{docId ? 'This page does not exist (any more).' : 'Pages hold what you write about the architecture, with live views of diagrams, flows and schemas. Your agent can write and edit them too.'}</p>
-            <button type="button" className="btn" onClick={() => createPage()}>
-              New page
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <EmptyView view="docs" text={docId ? 'This page does not exist (any more).' : undefined}>
+          {newPage}
+        </EmptyView>
+      )}
       <PageRail />
     </div>
   );
@@ -107,7 +106,6 @@ function PageRail() {
           </div>
         </PageDragContext.Provider>
       )}
-      {!documents.length && <p className="rail-empty">No pages yet.</p>}
       {matches && !matches.length && <p className="rail-empty">No page matches.</p>}
     </Rail>
   );

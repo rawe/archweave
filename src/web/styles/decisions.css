@@ -27,11 +27,6 @@
   .dec-filter-row:has(.dec-actions) .dec-chips { display: contents; }
 }
 
-.decisions-empty-actions {
-  display: flex;
-  gap: 8px;
-}
-
 /* Status glyphs: ink tones only, distinguished by shape. What waits for the human reads strongest. */
 .status-glyph {
   flex: none;
