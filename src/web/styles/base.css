@@ -111,6 +111,44 @@ textarea::placeholder {
   font-size: var(--fs-12);
 }
 
+.filter-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
+  cursor: text;
+}
+
+.filter-field > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.filter-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  outline: none;
+}
+
+.filter-field:focus-within {
+  border-color: var(--human);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--human-soft);
+}
+
+.filter-field:focus-within > svg {
+  color: var(--human);
+}
+
 /* ── Buttons ── */
 
 .icon-btn {

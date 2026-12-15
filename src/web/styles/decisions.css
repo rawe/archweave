@@ -266,7 +266,7 @@
   border-radius: 0 7px 7px 0;
 }
 
-.dec-query {
+.dec-filter-row .filter-field {
   flex: 1 1 200px;
 }
 

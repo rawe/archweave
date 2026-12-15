@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ChevronDown, Link2, Plus, X } from 'lucide-react';
 import type { Element } from '../../shared/model.ts';
 import { Picker, type PickItem } from '../chrome/Picker.tsx';
-import { Menu, Tip, type MenuItem } from '../chrome/primitives.tsx';
+import { FilterField, Menu, Tip, type MenuItem } from '../chrome/primitives.tsx';
 import { cx } from '../lib/dom.ts';
 import { KindIcon } from '../lib/kinds.tsx';
 import { scopePath, type ModelIndex } from '../state/selectors.ts';
@@ -143,20 +143,7 @@ export function ScopeFilter({
           ]}
         />
       )}
-      <input
-        className="rail-filter dec-query"
-        value={query}
-        placeholder={`Filter ${records}`}
-        aria-label={`Filter ${records}`}
-        onChange={(e) => onQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.stopPropagation();
-            onQuery('');
-            e.currentTarget.blur();
-          }
-        }}
-      />
+      <FilterField label={`Filter ${records}`} value={query} onChange={onQuery} />
       {picking && (
         <Picker
           anchor={aboutRef}

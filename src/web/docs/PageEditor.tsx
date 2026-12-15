@@ -1,7 +1,7 @@
 /**
  * One open page: its title, the block editor, the sources in the margin, conflicts, and who links here.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Editor } from '@tiptap/core';
 import type { MarkdownManager } from '@tiptap/markdown';
 import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react';
@@ -9,6 +9,7 @@ import { X } from 'lucide-react';
 import { describeRef, formatRef, type ItemRef } from '../../shared/docs/refs.ts';
 import { mentions } from '../../shared/docs/pages.ts';
 import type { Document, DocRef, DocList } from '../../shared/model.ts';
+import { InlineText } from '../inspector/fields.tsx';
 import { cx } from '../lib/dom.ts';
 import { docChannel } from '../state/docChannel.ts';
 import { commit, getState, openDoc, setState, useStore } from '../state/store.ts';
@@ -25,6 +26,7 @@ import { pageCommands, type PickRequest } from './editor/slash.ts';
 import { PageSync, type SyncStatus } from './editor/sync.ts';
 import type { Conflict } from './editor/syncPlan.ts';
 import { ListDialog } from './editor/ListDialog.tsx';
+import { renamePage } from './pageActions.ts';
 import { PageMenu } from './PageMenu.tsx';
 
 const SELECTION_MS = 250;
@@ -52,7 +54,7 @@ export function PageEditor({ doc }: { doc: Document }) {
         pageCommands((request) => askRef.current(request)),
         MoveBlocks,
       ],
-      editorProps: { attributes: { class: 'page-body', 'aria-label': 'Page text', spellcheck: 'true' } },
+      editorProps: { attributes: { class: 'page-body page-prose', 'aria-label': 'Page text', spellcheck: 'true' } },
       shouldRerenderOnTransaction: false,
       immediatelyRender: true,
     },
@@ -175,56 +177,45 @@ function revealBlock(editor: Editor, blockId: string) {
 // ─── Title ──────────────────────────────────────────────────────────────────
 
 function PageHead({ doc, editor }: { doc: Document; editor: Editor | null }) {
-  const [name, setName] = useState(doc.name);
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const editing = useRef(false);
-  useEffect(() => {
-    if (!editing.current) setName(doc.name);
-  }, [doc.name]);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = '0';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [name]);
-  // A new page opens with its title selected.
-  useEffect(() => {
-    if (doc.name === 'Untitled' && !doc.blocks.length) ref.current?.select();
-    // Only when a page opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc.id]);
-  const save = () => {
-    editing.current = false;
-    const next = name.replace(/\s+/g, ' ').trim();
-    if (!next) return setName(doc.name);
-    if (next !== doc.name) void commit({ summary: `Renamed page ${doc.name} to ${next}`, documents: [{ id: doc.id, name: next }] });
-  };
+  const [addingSummary, setAddingSummary] = useState(false);
+  // Keeps the field while the human edits it, even when an agent clears the summary meanwhile.
+  const [summaryFocused, setSummaryFocused] = useState(false);
+  const [selectTitle] = useState(() => doc.name === 'Untitled' && !doc.blocks.length);
+  const focusBody = () => editor?.commands.focus('start');
   return (
     <header className="page-head">
-      <textarea
-        ref={ref}
+      <InlineText
         className="page-title"
-        value={name}
-        rows={1}
+        value={doc.name}
+        label="Page title"
         placeholder="Untitled"
-        aria-label="Page title"
         maxLength={200}
-        onFocus={() => (editing.current = true)}
-        onChange={(e) => setName(e.target.value.replace(/\n/g, ''))}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || (e.key === 'ArrowDown' && e.currentTarget.selectionStart === name.length)) {
-            e.preventDefault();
-            save();
-            editor?.commands.focus('start');
-          }
-          if (e.key === 'Escape') {
-            setName(doc.name);
-            e.currentTarget.blur();
-          }
-        }}
+        allowEmpty={false}
+        autoFocus={selectTitle}
+        onCommit={(name) => renamePage(doc, name)}
+        onAdvance={focusBody}
       />
-      <PageMenu doc={doc} />
+      <PageMenu doc={doc} onAddSummary={() => setAddingSummary(true)} />
+      {(doc.summary || addingSummary || summaryFocused) && (
+        <div
+          className="page-summary"
+          onFocus={() => setSummaryFocused(true)}
+          onBlur={() => {
+            setAddingSummary(false);
+            setSummaryFocused(false);
+          }}
+        >
+          <InlineText
+            value={doc.summary}
+            label="Page summary"
+            placeholder="Summarize this page"
+            maxLength={280}
+            autoFocus={addingSummary}
+            onCommit={(summary) => void commit({ summary: 'Updated page summary', documents: [{ id: doc.id, summary }] })}
+            onAdvance={focusBody}
+          />
+        </div>
+      )}
     </header>
   );
 }

@@ -33,8 +33,8 @@ export function DocsView() {
   return (
     <div className={cx('docs-view', railOpen && 'has-rail')}>
       {doc ? (
-        <div className="docs-scroll">
-          <PageEditor key={doc.id} doc={doc} />
+        <div key={doc.id} className="docs-scroll">
+          <PageEditor doc={doc} />
         </div>
       ) : (
         <EmptyView view="docs" text={docId ? 'This page does not exist (any more).' : undefined}>
@@ -206,7 +206,7 @@ function PageItem({ doc, depth, children }: { doc: Document; depth: number; chil
             {unseen && <span className="dot-agent" aria-label="Changed by the agent" />}
           </button>
         )}
-        <button ref={more} type="button" className="page-tree-more" aria-label={`Actions for ${doc.name}`} aria-haspopup="menu" onClick={() => setMenu(true)}>
+        <button ref={more} type="button" className="page-tree-more" aria-label={`Actions for ${doc.name}`} aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(true)}>
           <Ellipsis size={14} strokeWidth={1.7} aria-hidden />
         </button>
         {menu && (

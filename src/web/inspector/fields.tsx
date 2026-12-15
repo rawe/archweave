@@ -17,19 +17,23 @@ export function InlineText({
   label,
   autoFocus,
   onFocused,
+  onAdvance,
   allowEmpty = true,
   maxLength,
   multiline = true,
   lineBreaks = false,
 }: {
   value: string;
-  onCommit: (value: string) => void;
+  /** Returns false when it saved nothing (the text normalized to the stored value), so the field shows that value again. */
+  onCommit: (value: string) => void | boolean;
   placeholder?: string;
   className?: string;
   mono?: boolean;
   label: string;
   autoFocus?: boolean;
   onFocused?: () => void;
+  /** Continue into the page body on Enter or ArrowDown at the end of the field. */
+  onAdvance?: () => void;
   allowEmpty?: boolean;
   maxLength?: number;
   /** Wraps like text and grows with it (the default, so nothing is ever cut off); Enter still commits. */
@@ -52,13 +56,19 @@ export function InlineText({
     const el = ref.current;
     if (!multiline || !el || typeof ResizeObserver === 'undefined') return;
     let width = el.clientWidth;
+    let frame = 0;
     const ro = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
-      fitHeight(el);
+      // Changing the observed height during resize delivery would trigger another notification in the same frame.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitHeight(el));
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [multiline]);
 
   useEffect(() => {
@@ -83,7 +93,7 @@ export function InlineText({
     const next = draft.trim();
     if (!changed || next === value.trim()) return setDraft(value);
     if (!next && !allowEmpty) return setDraft(value);
-    onCommit(next);
+    if (onCommit(next) === false) setDraft(value);
   };
 
   const Tag = multiline ? 'textarea' : 'input';
@@ -104,9 +114,12 @@ export function InlineText({
       }}
       onBlur={commit}
       onKeyDown={(e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        if (e.key === 'Enter' && !(lineBreaks && e.shiftKey)) {
+        if (e.nativeEvent.isComposing) return;
+        const advance = onAdvance && e.key === 'ArrowDown' && e.currentTarget.selectionStart === draft.length;
+        if ((e.key === 'Enter' && !(lineBreaks && e.shiftKey)) || advance) {
           e.preventDefault();
           e.currentTarget.blur();
+          onAdvance?.();
         } else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();

@@ -56,13 +56,21 @@ export function EmbedBlock({ node, updateAttributes, selected }: ReactNodeViewPr
         />
       )}
       {caption !== null && (
-        <input
+        <textarea
+          rows={1}
+          maxLength={400}
           className="page-embed-caption"
           value={caption}
           placeholder="Caption"
           aria-label="Caption"
           autoFocus={caption === ''}
-          onChange={(e) => updateAttributes({ caption: e.target.value })}
+          onChange={(e) => updateAttributes({ caption: e.target.value.replace(/\n/g, ' ') })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
         />
       )}
     </NodeViewWrapper>

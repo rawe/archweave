@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { PanelLeftClose, PanelLeft } from 'lucide-react';
 import type { ViewKey } from '../../shared/model.ts';
 import { useNarrow } from '../lib/useMedia.ts';
-import { IconButton } from './primitives.tsx';
+import { FilterField, IconButton } from './primitives.tsx';
 import { VIEWS } from '../../shared/labels.ts';
 
 /**
@@ -51,20 +51,7 @@ export function Rail({
         <h1 className="rail-title">{VIEWS[view].name}</h1>
       </header>
       <div className="rail-top">
-        <input
-          className="rail-filter"
-          value={filter}
-          placeholder={placeholder}
-          aria-label={`Filter ${label.toLowerCase()}`}
-          onChange={(e) => onFilter(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              onFilter('');
-              (e.target as HTMLElement).blur();
-            }
-          }}
-        />
+        <FilterField label={placeholder} value={filter} onChange={onFilter} />
       </div>
       <div
         className="rail-list"

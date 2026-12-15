@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { Model } from '../../src/shared/model.ts';
 import { StaticRender } from '../../src/web/docs/embeds/EmbedView.tsx';
-import { PageStatic } from '../../src/web/docs/PageStatic.tsx';
+import { blockHtml, PageStatic } from '../../src/web/docs/PageStatic.tsx';
 import { useStore } from '../../src/web/state/store.ts';
 
 vi.mock('../../src/web/api.ts', () => ({ ApiError: class extends Error {}, api: {} }));
@@ -61,6 +61,23 @@ const model = Model.parse({
 describe('a page rendered for the HTML export', () => {
   useStore.setState({ model });
   const html = renderToStaticMarkup(createElement(StaticRender.Provider, { value: true }, createElement(PageStatic, { doc: model.documents[0]! })));
+
+  it('keeps the title and optional introduction together above the body', () => {
+    expect(html).not.toContain('page-summary');
+    const doc = { ...model.documents[0]!, summary: 'How <orders> travel.' };
+    const output = renderToStaticMarkup(createElement(PageStatic, { doc }));
+    expect(output).toContain('<header class="page-head"><h1 class="page-title">Guide</h1><p class="page-summary">How &lt;orders&gt; travel.</p></header>');
+  });
+
+  it('colors known code languages and keeps code literal for every language', () => {
+    const render = (lang: string) => blockHtml(['~~~' + lang, 'const label = "<button>";', '~~~'].join('\n'), () => undefined);
+    expect(render('ts')).toContain('<span class="hljs-keyword">const</span>');
+    expect(render('unknown')).not.toContain('hljs-');
+    for (const language of ['ts', 'unknown', '']) {
+      expect(render(language)).toContain('&lt;button&gt;');
+      expect(render(language)).not.toContain('<button>');
+    }
+  });
 
   it('includes list results and live requirement cards, leaving out editing controls', () => {
     const updated = Model.parse({

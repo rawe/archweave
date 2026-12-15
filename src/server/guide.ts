@@ -251,6 +251,8 @@ export const DOCUMENTS_GUIDE = `# Writing documents in ArchWeave
 
 A document is a page of prose about the architecture: an overview, a design note, an onboarding guide. Pages live in a tree (\`parent\`, \`order\`). The human writes them in a block editor in the Documents view; you read and edit the same pages through \`get_document\`, \`get_context\` and \`apply_changes\`.
 
+Use \`name\` for the title and optionally \`summary\` for a short introduction in plain text (up to 280 characters). Both appear above the body in the editor and exports. Avoid repeating them in the first block.
+
 ## The block list
 A document's body is a list of blocks, each with a stable \`id\`:
 - a text block: \`md\`, exactly one top-level Markdown block (a paragraph, a heading, a whole list, a quote, a code block, a divider);
