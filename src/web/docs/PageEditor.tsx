@@ -178,6 +178,8 @@ function revealBlock(editor: Editor, blockId: string) {
 
 function PageHead({ doc, editor }: { doc: Document; editor: Editor | null }) {
   const [addingSummary, setAddingSummary] = useState(false);
+  // Keeps the field while the human edits it, even when an agent clears the summary meanwhile.
+  const [summaryFocused, setSummaryFocused] = useState(false);
   const [selectTitle] = useState(() => doc.name === 'Untitled' && !doc.blocks.length);
   const focusBody = () => editor?.commands.focus('start');
   return (
@@ -194,8 +196,15 @@ function PageHead({ doc, editor }: { doc: Document; editor: Editor | null }) {
         onAdvance={focusBody}
       />
       <PageMenu doc={doc} onAddSummary={() => setAddingSummary(true)} />
-      {(doc.summary || addingSummary) && (
-        <div className="page-summary" onBlur={() => setAddingSummary(false)}>
+      {(doc.summary || addingSummary || summaryFocused) && (
+        <div
+          className="page-summary"
+          onFocus={() => setSummaryFocused(true)}
+          onBlur={() => {
+            setAddingSummary(false);
+            setSummaryFocused(false);
+          }}
+        >
           <InlineText
             value={doc.summary}
             label="Page summary"

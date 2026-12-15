@@ -35,9 +35,12 @@ export function movePageTo(doc: Document, drop: PageDrop) {
   if (patches?.length) void commit({ summary: `Moved page ${doc.name}`, documents: patches });
 }
 
-export function renamePage(doc: Document, name: string) {
+/** Returns false when the name, with its whitespace collapsed, is empty or unchanged. */
+export function renamePage(doc: Document, name: string): boolean {
   const next = name.replace(/\s+/g, ' ').trim();
-  if (next && next !== doc.name) void commit({ summary: `Renamed page ${doc.name} to ${next}`, documents: [{ id: doc.id, name: next }] });
+  if (!next || next === doc.name) return false;
+  void commit({ summary: `Renamed page ${doc.name} to ${next}`, documents: [{ id: doc.id, name: next }] });
+  return true;
 }
 
 /**

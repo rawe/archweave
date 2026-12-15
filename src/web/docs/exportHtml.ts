@@ -77,11 +77,11 @@ body{background:var(--surface);margin:0}
   body{background:#fff}
   .${COLUMN_CLASS}{padding:0;zoom:.9}
   .page-head,.page-static-embed,blockquote,pre,tr,img,svg{break-inside:avoid}
-  .page-head,.page-static-block:has(> :is(h1,h2,h3,h4):last-child){break-after:avoid}
+  .page-head,.page-static-block:has(> :is(h1,h2,h3,h4,h5,h6):last-child){break-after:avoid}
   p,li{orphans:3;widows:3}
   .page-prose,.embed-cap{print-color-adjust:exact}
   thead{display:table-header-group}
-  h1,h2,h3,h4{break-after:avoid}
+  h1,h2,h3,h4,h5,h6{break-after:avoid}
 }`;
 
 /** Pseudo-classes and pseudo-elements left out when asking whether a selector matches the markup. */

@@ -24,7 +24,8 @@ export function InlineText({
   lineBreaks = false,
 }: {
   value: string;
-  onCommit: (value: string) => void;
+  /** Returns false when it saved nothing (the text normalized to the stored value), so the field shows that value again. */
+  onCommit: (value: string) => void | boolean;
   placeholder?: string;
   className?: string;
   mono?: boolean;
@@ -92,7 +93,7 @@ export function InlineText({
     const next = draft.trim();
     if (!changed || next === value.trim()) return setDraft(value);
     if (!next && !allowEmpty) return setDraft(value);
-    onCommit(next);
+    if (onCommit(next) === false) setDraft(value);
   };
 
   const Tag = multiline ? 'textarea' : 'input';
